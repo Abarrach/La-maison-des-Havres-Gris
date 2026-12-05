@@ -60,4 +60,13 @@ return [
         'max_score' => 300000,
         'cooldown'  => 2,
     ],
+    // Brise-Glace (2026-12-04) : casse-briques sans fin, le glacier descend jusqu'à la défaite.
+    // Plancher calé sur le banc d'essai (jeux/tests/brise_glace.test.cjs) : depuis que la roche
+    // s'éboule au lieu de faire perdre (2026-12-05), le meilleur joueur simulé atteint ~90 000 ;
+    // 300 000 garde la marge × 3, et score_ceiling() suit ensuite le record réel (× 3). Ne pas serrer.
+    'brise_glace' => [
+        'name'      => 'Brise-Glace',
+        'max_score' => 300000,
+        'cooldown'  => 2,
+    ],
 ];

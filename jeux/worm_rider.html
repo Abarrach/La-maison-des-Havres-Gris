@@ -31,6 +31,7 @@ canvas {
     box-shadow: 0 0 60px rgba(205,164,52,0.08), 0 0 120px rgba(180,120,30,0.04);
     cursor: crosshair; display: block;
 }
+#game { width: 800px; height: 400px; }
 .game-header {
     display: flex; align-items: center; gap: 14px;
     width: 100%; max-width: 800px; padding: 10px 16px; box-sizing: border-box;
@@ -104,6 +105,18 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const W = 800, H = 400;
 const GAME_ID = 'worm_rider';
+
+// Netteté sur écrans haute densité (2026-12) : la toile est tracée à la densité réelle de
+// l'écran (plafonnée à 2), toutes les coordonnées du jeu restent en 800 × 400. Purement visuel :
+// la partie (tick) ne lit jamais la taille de la toile.
+let DPR = 1;
+function ajusteDensite() {
+    const d = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    if (d === DPR && canvas.width === Math.round(W * d)) return;
+    DPR = d; canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+}
+ajusteDensite();
+window.addEventListener('resize', ajusteDensite);
 
 // ---- Delta-time ----
 const TARGET_FPS = 60, FRAME_DUR = 1000 / TARGET_FPS;
@@ -474,6 +487,38 @@ function updateScoreDisplay() { document.getElementById('score-display').textCon
 // ============================================================
 //  DRAWING
 // ============================================================
+// Teintes des dunes [crête, pied], de la plus lointaine à la plus proche (2026-12).
+const DUNE_TEINTES = [['#8f4c27', '#5c2c16'], ['#bd6d36', '#7b411f'], ['#dc9d4f', '#985b27']];
+function tracerCrete(c, layer) {
+    const pts = layer.points;
+    c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p = pts[i], n = pts[i + 1];
+        c.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+    }
+}
+function tracerDune(c, layer) {
+    const pts = layer.points;
+    c.beginPath(); c.moveTo(-20, H);
+    c.lineTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p = pts[i], n = pts[i + 1];
+        c.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+    }
+    c.lineTo(W + 30, H); c.closePath();
+}
+function tracerRocher(c, ob) {
+    c.beginPath();
+    c.moveTo(ob.x, ob.y + ob.h);
+    c.lineTo(ob.x + 2, ob.y + ob.h * .35);
+    c.lineTo(ob.x + ob.w * .28, ob.y + ob.h * .08);
+    c.lineTo(ob.x + ob.w * .57, ob.y);
+    c.lineTo(ob.x + ob.w * .82, ob.y + ob.h * .18);
+    c.lineTo(ob.x + ob.w, ob.y + ob.h * .43);
+    c.lineTo(ob.x + ob.w - 2, ob.y + ob.h);
+    c.closePath();
+}
+
 function drawSky() {
     const scroll = gameState === 'playing' ? gameSpeed : .28;
     const twilight = Math.min(.52, distance / 32000);
@@ -493,6 +538,17 @@ function drawSky() {
     ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(sunX, sunY, 15, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,193,96,.045)';
     ctx.beginPath(); ctx.moveTo(sunX - 16, sunY + 7); ctx.lineTo(355, H); ctx.lineTo(620, H); ctx.closePath(); ctx.fill();
+    // Rayons qui ondulent lentement (2026-12).
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+        const a = 1.95 + i * .27 + Math.sin(frameCount * .0045 + i * 1.9) * .045, ouv = .035 + (i % 2) * .02;
+        ctx.fillStyle = 'rgba(255,190,110,' + (.026 + (i % 3) * .008) + ')';
+        ctx.beginPath(); ctx.moveTo(sunX, sunY);
+        ctx.lineTo(sunX + Math.cos(a - ouv) * 560, sunY + Math.sin(a - ouv) * 560);
+        ctx.lineTo(sunX + Math.cos(a + ouv) * 560, sunY + Math.sin(a + ouv) * 560);
+        ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
 
     // Mesas lointaines, larges et facettées.
     for (const m of bgMesas) {
@@ -508,7 +564,16 @@ function drawSky() {
         ctx.lineTo(m.x + m.w * (m.top + .12), base); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = 'rgba(255,160,84,.09)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(m.x + 7, base - m.h * .27); ctx.lineTo(m.x + m.w - 8, base - m.h * .25); ctx.stroke();
+        // Arête tournée vers le soleil, d'autant plus vive que la mesa en est proche.
+        const prox = Math.max(0, 1 - Math.abs(m.x + m.w / 2 - sunX) / 430);
+        ctx.strokeStyle = 'rgba(255,196,120,' + (.07 + prox * .3) + ')'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(m.x + m.w * m.top, topY); ctx.lineTo(m.x + m.w * Math.min(.82, m.top + .34), topY + 2);
+        ctx.lineTo(m.x + m.w * .9, base - m.h * .18); ctx.lineTo(m.x + m.w, base); ctx.stroke();
     }
+    // Brume d'horizon : le pied des mesas se fond dans l'air chaud (profondeur).
+    const brume = ctx.createLinearGradient(0, 236, 0, 334);
+    brume.addColorStop(0, 'rgba(238,146,72,0)'); brume.addColorStop(1, 'rgba(238,146,72,.24)');
+    ctx.fillStyle = brume; ctx.fillRect(0, 236, W, 98);
 
     // Trois nappes de dunes parallaxes.
     for (let layerIndex = 0; layerIndex < bgDunes.length; layerIndex++) {
@@ -520,17 +585,22 @@ function drawSky() {
             const i = frameCount + layer.points.length;
             layer.points.push({ x: last.x + 62, y: layer.base - Math.sin(i * .71 + layerIndex) * layer.amp * (.55 + Math.random() * .35) });
         }
-        ctx.fillStyle = layer.color;
-        ctx.beginPath(); ctx.moveTo(-20, H);
-        const pts = layer.points;
-        ctx.lineTo(pts[0].x, pts[0].y);
-        for (let i = 0; i < pts.length - 1; i++) {
-            const p = pts[i], n = pts[i + 1];
-            ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
-        }
-        ctx.lineTo(W + 30, H); ctx.closePath(); ctx.fill();
+        // Modelé (2026-12) : clair en crête, sombre en pied, au lieu d'un aplat. Contours inchangés.
+        const teinte = DUNE_TEINTES[layerIndex];
+        const modele = ctx.createLinearGradient(0, layer.base - layer.amp, 0, H);
+        modele.addColorStop(0, teinte[0]); modele.addColorStop(1, teinte[1]);
+        ctx.fillStyle = modele;
+        tracerDune(ctx, layer); ctx.fill();
         ctx.strokeStyle = layerIndex === 2 ? 'rgba(255,218,145,.18)' : 'rgba(255,177,90,.08)';
         ctx.lineWidth = 1; ctx.stroke();
+        // Crête prise par le soleil : plus vive sous le soleil, éteinte à contre-jour.
+        const fort = [.12, .2, .34][layerIndex];
+        const crete = ctx.createLinearGradient(0, 0, W, 0);
+        crete.addColorStop(0, 'rgba(255,214,150,' + fort * .22 + ')');
+        crete.addColorStop(sunX / W, 'rgba(255,238,196,' + fort + ')');
+        crete.addColorStop(1, 'rgba(255,214,150,' + fort * .55 + ')');
+        ctx.strokeStyle = crete; ctx.lineWidth = layerIndex === 2 ? 2 : 1.4;
+        tracerCrete(ctx, layer); ctx.stroke();
     }
 
     // Sol proche texturé et crêtes balayées par le vent.
@@ -604,15 +674,7 @@ function drawObstacle(ob) {
         const rockGrad = ctx.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
         rockGrad.addColorStop(0, '#9b562d'); rockGrad.addColorStop(.42, '#5a2c19'); rockGrad.addColorStop(1, '#24110c');
         ctx.fillStyle = rockGrad;
-        ctx.beginPath();
-        ctx.moveTo(ob.x, ob.y + ob.h);
-        ctx.lineTo(ob.x + 2, ob.y + ob.h * .35);
-        ctx.lineTo(ob.x + ob.w * .28, ob.y + ob.h * .08);
-        ctx.lineTo(ob.x + ob.w * .57, ob.y);
-        ctx.lineTo(ob.x + ob.w * .82, ob.y + ob.h * .18);
-        ctx.lineTo(ob.x + ob.w, ob.y + ob.h * .43);
-        ctx.lineTo(ob.x + ob.w - 2, ob.y + ob.h);
-        ctx.closePath(); ctx.fill();
+        tracerRocher(ctx, ob); ctx.fill();
         ctx.fillStyle = 'rgba(230,139,75,.22)';
         ctx.beginPath();
         ctx.moveTo(ob.x + 2, ob.y + ob.h * .35); ctx.lineTo(ob.x + ob.w * .57, ob.y);
@@ -633,7 +695,7 @@ function drawObstacle(ob) {
         bodyGrad.addColorStop(0, '#211015'); bodyGrad.addColorStop(.55, '#6a2630'); bodyGrad.addColorStop(1, '#1a0b0d');
         ctx.fillStyle = bodyGrad; ctx.beginPath(); ctx.moveTo(ob.x,cy); ctx.quadraticCurveTo(cx,cy-ob.h*.65,ob.x+ob.w,cy);
         ctx.quadraticCurveTo(cx,cy+ob.h*.55,ob.x,cy); ctx.fill();
-        ctx.fillStyle = '#ff3b25'; ctx.shadowBlur = 8; ctx.shadowColor = '#ff2a16';
+        ctx.fillStyle = '#ff3b25'; ctx.shadowBlur = 8 * DPR; ctx.shadowColor = '#ff2a16';
         ctx.beginPath(); ctx.arc(ob.x + ob.w * .76, cy - 1, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(255,128,75,.22)'; ctx.lineWidth = 1;
         for (let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(ob.x-4-i*8,cy+i-1);ctx.lineTo(ob.x-18-i*13,cy+i*2);ctx.stroke();}
@@ -661,7 +723,7 @@ function drawSpiceItem(sp) {
     if (sp.collected) return;
     sp.sparkle += 0.08;
     const glow = .62 + Math.sin(sp.sparkle) * .28;
-    ctx.save(); ctx.shadowBlur = 16; ctx.shadowColor = '#ffb52d';
+    ctx.save(); ctx.shadowBlur = 16 * DPR; ctx.shadowColor = '#ffb52d';
     const aura = ctx.createRadialGradient(sp.x,sp.y,1,sp.x,sp.y,15);
     aura.addColorStop(0,`rgba(255,238,155,${glow*.55})`);aura.addColorStop(1,'rgba(255,150,20,0)');
     ctx.fillStyle=aura;ctx.beginPath();ctx.arc(sp.x,sp.y,15,0,Math.PI*2);ctx.fill();
@@ -797,13 +859,111 @@ function drawWorm() {
     }
 }
 
+// ============================================================
+//  OMBRE ET LUMIÈRES (2026-12, purement visuel)
+// ============================================================
+// Ombre portée du ver sur le sable : de plus en plus nette quand il descend vers le sol —
+// la distance au bord du bas se lit d'un coup d'œil.
+function drawOmbreVer() {
+    const sol = H - 27;
+    ctx.save();
+    for (let i = 0; i < worm.segs.length; i++) {
+        const sg = worm.segs[i], hauteur = Math.max(0, sol - sg.y);
+        const a = Math.max(0, 1 - hauteur / 175) * .085;
+        if (a < .01) continue;
+        const r = segRadius(i) * (1.2 + hauteur / 150);
+        ctx.fillStyle = 'rgba(46,18,6,' + a + ')';
+        ctx.beginPath(); ctx.ellipse(sg.x, sol + 10, r, 2.5 + a * 30, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+}
+
+// Calque de lumière au quart de la résolution. Les sources (épice, ver en boost, œil des
+// thoptères, gerbes d'étincelles) n'éclairent que ce qui renvoie la lumière — dunes, sol,
+// roches — grâce à un masque retracé à chaque image avec les MÊMES contours que le décor : le
+// ciel reste intact et la lumière ne déborde jamais d'un obstacle (les falaises sont même
+// rentrées de 6 px), donc la silhouette des zones qui tuent ne change pas à l'œil.
+const LUM_ECH = 4;
+const lumCalque = document.createElement('canvas'), lumMasque = document.createElement('canvas');
+lumCalque.width = lumMasque.width = W / LUM_ECH; lumCalque.height = lumMasque.height = H / LUM_ECH;
+const lumC = lumCalque.getContext('2d'), lumM = lumMasque.getContext('2d');
+const LUM_REFLET = [.4, .7, 1];   // part de lumière renvoyée par chaque nappe de dunes (lointaine → proche)
+
+function drawLumieres() {
+    const sources = [];
+    for (const sp of spiceItems) {
+        if (sp.collected || sp.x < -100 || sp.x > W + 100) continue;
+        sources.push(sp.x, sp.y, 100, '255,186,70', .5 * (.78 + Math.sin(sp.sparkle) * .22));
+    }
+    if (gameState === 'playing' && boosting) {
+        const h = worm.segs[0];
+        sources.push(h.x + 14, h.y + 6, 200, '255,165,72', .6);
+    }
+    for (const ob of obstacles) if (ob.type === 'thopter') sources.push(ob.x + ob.w * .76, ob.y + ob.h / 2, 62, '255,58,28', .5);
+    // Étincelles : quelques lueurs brèves, plafonnées (une gerbe de 38 particules ne doit pas
+    // embraser une falaise entière).
+    for (let i = 0, n = 0; i < particles.length && n < 8; i += 3) {
+        const p = particles[i];
+        if (p.glow && p.life > 6) { sources.push(p.x, p.y, 40, '255,196,96', Math.min(.12, p.life / 260)); n++; }
+    }
+    if (!sources.length) return;
+
+    const k = 1 / LUM_ECH;
+    // Masque : ce qui peut renvoyer la lumière.
+    lumM.setTransform(1, 0, 0, 1, 0, 0); lumM.globalCompositeOperation = 'source-over';
+    lumM.clearRect(0, 0, lumMasque.width, lumMasque.height);
+    lumM.setTransform(k, 0, 0, k, 0, 0);
+    for (let li = 0; li < bgDunes.length; li++) {
+        tracerDune(lumM, bgDunes[li]);
+        lumM.globalCompositeOperation = 'destination-out'; lumM.fillStyle = '#fff'; lumM.fill();
+        lumM.globalCompositeOperation = 'source-over'; lumM.fillStyle = 'rgba(255,255,255,' + LUM_REFLET[li] + ')'; lumM.fill();
+    }
+    lumM.fillStyle = '#fff'; lumM.fillRect(0, H - 29, W, 29);
+    for (const ob of obstacles) {
+        if (ob.type === 'pillars') {
+            const topH = ob.gapY - ob.gapSize / 2, botY = ob.gapY + ob.gapSize / 2;
+            lumM.globalCompositeOperation = 'destination-out'; lumM.fillStyle = '#fff';
+            lumM.fillRect(ob.x - 6, 0, ob.w + 12, topH + 8); lumM.fillRect(ob.x - 6, botY - 8, ob.w + 12, H - botY + 8);
+            lumM.globalCompositeOperation = 'source-over'; lumM.fillStyle = 'rgba(255,255,255,.75)';
+            lumM.fillRect(ob.x + 6, 0, ob.w - 12, Math.max(0, topH - 6)); lumM.fillRect(ob.x + 6, botY + 6, ob.w - 12, Math.max(0, H - botY - 6));
+        } else if (ob.type === 'rock') {
+            tracerRocher(lumM, ob);
+            lumM.globalCompositeOperation = 'destination-out'; lumM.fillStyle = '#fff'; lumM.fill();
+            lumM.globalCompositeOperation = 'source-over'; lumM.fillStyle = 'rgba(255,255,255,.85)'; lumM.fill();
+        }
+    }
+    lumM.globalCompositeOperation = 'source-over';
+
+    // Lumières, additionnées puis découpées par le masque.
+    lumC.setTransform(1, 0, 0, 1, 0, 0); lumC.globalCompositeOperation = 'source-over';
+    lumC.clearRect(0, 0, lumCalque.width, lumCalque.height);
+    lumC.setTransform(k, 0, 0, k, 0, 0); lumC.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < sources.length; i += 5) {
+        const x = sources[i], y = sources[i + 1], r = sources[i + 2], col = sources[i + 3], a = sources[i + 4];
+        const g = lumC.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(' + col + ',' + a + ')');
+        g.addColorStop(.42, 'rgba(' + col + ',' + a * .38 + ')');
+        g.addColorStop(1, 'rgba(' + col + ',0)');
+        lumC.fillStyle = g; lumC.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    lumC.setTransform(1, 0, 0, 1, 0, 0);
+    lumC.globalCompositeOperation = 'destination-in'; lumC.drawImage(lumMasque, 0, 0);
+    lumC.globalCompositeOperation = 'source-over';
+
+    // À la tombée de la nuit, les lumières ressortent davantage.
+    const nuit = Math.min(.52, distance / 32000);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, .85 + nuit * .3);
+    ctx.drawImage(lumCalque, 0, 0, W, H);
+    ctx.restore();
+}
+
 function drawParticles() {
     for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.vx *= p.drag || 1; p.vy = p.vy * (p.drag || 1) + (p.gravity || 0);
         p.x += p.vx; p.y += p.vy; p.life--;
         if (p.life <= 0) { particles.splice(i, 1); continue; }
-        if (p.glow) { ctx.shadowBlur = p.glow; ctx.shadowColor = p.color.replace(/,$/, '1)'); }
+        if (p.glow) { ctx.shadowBlur = p.glow * DPR; ctx.shadowColor = p.color.replace(/,$/, '1)'); }
         ctx.fillStyle = p.color + Math.min(1, p.life / 30) + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
@@ -876,7 +1036,7 @@ function drawHUD() {
     ctx.font='8px "Segoe UI",sans-serif';ctx.fillStyle='rgba(255,203,59,.8)';ctx.fillText('×'+spiceMultiplier().toFixed(2)+' pts distance',23,63);
 
     ctx.textAlign='center';ctx.font='bold 22px "Segoe UI",sans-serif';ctx.fillStyle='rgba(255,222,160,.9)';
-    ctx.shadowBlur=8;ctx.shadowColor='rgba(0,0,0,.6)';ctx.fillText(totalScore(),W/2,34);ctx.shadowBlur=0;
+    ctx.shadowBlur=8*DPR;ctx.shadowColor='rgba(0,0,0,.6)';ctx.fillText(totalScore(),W/2,34);ctx.shadowBlur=0;
     ctx.font='8px "Segoe UI",sans-serif';ctx.fillStyle='rgba(235,190,122,.5)';ctx.fillText('SCORE',W/2,47);
     if(combo>1){ctx.font='bold 13px "Segoe UI",sans-serif';ctx.fillStyle='#ffb52d';ctx.fillText('FRÔLEMENT  x'+combo,W/2,66);}
 
@@ -899,7 +1059,7 @@ function drawMenu() {
     ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
     ctx.save(); ctx.textAlign = 'center';
     ctx.font='10px "Segoe UI",sans-serif';ctx.fillStyle='rgba(255,199,105,.58)';ctx.fillText('—  LES SABLES D’ARRAKIS  —',W/2,76);
-    ctx.font='900 43px "Segoe UI",sans-serif';ctx.fillStyle='#ffd071';ctx.shadowBlur=18;ctx.shadowColor='rgba(255,124,35,.34)';ctx.fillText('WORM RIDER',W/2,121);ctx.shadowBlur=0;
+    ctx.font='900 43px "Segoe UI",sans-serif';ctx.fillStyle='#ffd071';ctx.shadowBlur=18*DPR;ctx.shadowColor='rgba(255,124,35,.34)';ctx.fillText('WORM RIDER',W/2,121);ctx.shadowBlur=0;
     ctx.strokeStyle='rgba(255,189,90,.36)';ctx.beginPath();ctx.moveTo(W/2-118,136);ctx.lineTo(W/2+118,136);ctx.stroke();
     ctx.font='14px "Segoe UI",sans-serif';ctx.fillStyle='#d7b17b';ctx.fillText('Chevauche Shai-Hulud à travers le désert profond',W/2,162);
     ctx.fillStyle='rgba(12,5,3,.64)';ctx.fillRect(W/2-250,184,500,76);ctx.strokeStyle='rgba(205,137,61,.28)';ctx.strokeRect(W/2-249.5,184.5,499,75);
@@ -922,7 +1082,7 @@ function drawDead() {
     ctx.globalAlpha = fadeIn;
     ctx.textAlign = 'center';
     ctx.font='bold 13px "Segoe UI",sans-serif';ctx.fillStyle='rgba(220,125,95,.72)';ctx.fillText('LA CHEVAUCHÉE S’ACHÈVE',W/2,105);
-    ctx.font='900 52px "Segoe UI",sans-serif';ctx.fillStyle='#ffca55';ctx.shadowBlur=15;ctx.shadowColor='rgba(255,91,32,.25)';ctx.fillText(finalScore,W/2,163);ctx.shadowBlur=0;
+    ctx.font='900 52px "Segoe UI",sans-serif';ctx.fillStyle='#ffca55';ctx.shadowBlur=15*DPR;ctx.shadowColor='rgba(255,91,32,.25)';ctx.fillText(finalScore,W/2,163);ctx.shadowBlur=0;
     ctx.font='10px "Segoe UI",sans-serif';ctx.fillStyle='rgba(227,188,126,.55)';ctx.fillText('SCORE',W/2,180);
     ctx.fillStyle='rgba(14,6,4,.68)';ctx.fillRect(W/2-150,198,300,48);ctx.strokeStyle='rgba(200,124,58,.28)';ctx.strokeRect(W/2-149.5,198.5,299,47);
     ctx.font='13px "Segoe UI",sans-serif';ctx.fillStyle='#cba36e';ctx.fillText(Math.floor(distance/10)+' m   ·   '+spiceCount+' épice'+(spiceCount>1?'s':''),W/2,218);
@@ -1138,13 +1298,16 @@ function tick() {
 //  DRAW
 // ============================================================
 function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.save();
     if (shakeTimer > 0) {
         shakeTimer--;
         ctx.translate((Math.random()-0.5)*shakeIntensity, (Math.random()-0.5)*shakeIntensity);
     }
     drawSky();
+    drawOmbreVer();
     for (const ob of obstacles) drawObstacle(ob);
+    drawLumieres();
     for (const sp of spiceItems) drawSpiceItem(sp);
     drawParticles();
     drawSpeedEffects();

@@ -8,6 +8,19 @@
     // la poussière ou du feu, et le garder unique le rend lisible au premier coup d'œil.
     const COLORS = { normal: '#ff7a55', fast: '#ffc94f', split: '#e08ad0', armored: '#d8cbb4' };
     const OR = '#f5deb3', OR_VIF = '#ffe6b0', AMBRE = '#cda434';
+    const RVB = { normal: '255,122,85', fast: '255,201,79', split: '224,138,208', armored: '216,203,180' };
+
+    // Surfaces qui renvoient la lumière des explosions : falaises et plateau du fond peint
+    // (silhouettes relevées à la main sur rempart_arrakis.webp, en coordonnées de jeu) et
+    // montagnes lointaines, qui n'en renvoient qu'un peu. Le ciel n'en reçoit JAMAIS : un halo
+    // dans le ciel élargirait à l'œil la zone qu'une explosion détruit vraiment.
+    const SURFACES = [
+        { reflet: .14, points: [[250,560],[250,505],[290,490],[310,505],[345,512],[410,515],[420,512],[480,510],[560,515],[620,516],[650,507],[670,515],[700,520],[750,520],[750,560]] },
+        { reflet: .9, points: [[0,640],[0,285],[10,288],[22,295],[32,330],[40,355],[55,356],[70,357],[85,362],[95,380],[100,420],[110,410],[122,412],[128,432],[150,432],[165,440],[178,475],[195,492],[215,505],[235,525],[250,545],[262,562],[262,640]] },
+        { reflet: .9, points: [[960,640],[960,350],[948,355],[935,372],[920,385],[908,400],[900,422],[890,448],[880,452],[872,488],[862,500],[852,478],[842,482],[832,500],[820,518],[800,528],[775,535],[752,555],[745,562],[745,640]] },
+        { reflet: 1, points: [[0,562],[960,562],[960,640],[0,640]] }
+    ];
+    const LUM_ECH = 4;      // calque de lumière au quart de la résolution : une lueur est floue par nature
 
     // Générateur déterministe : le décor doit être identique d'une partie à l'autre
     // (et dans les tests), seuls le vent et le temps le font bouger.
@@ -51,7 +64,7 @@
         return { etoiles, voiles, grains, cretes, vent: 0, rafale: 0 };
     }
     class View {
-        constructor(canvas, background, buildings, battery) {
+        constructor(canvas, background, buildings, battery, options = {}) {
             this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.background = background;
             this.buildings = buildings;
             this.battery = battery;
@@ -60,6 +73,9 @@
             this.pulseFlash = 0; this.impactFlash = 0; this.aim = null;
             this.sky = makeSky(); this.skyTime = 0; this.tempete = 0;
             this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // Décor seulement : rien de ce qui suit n'est lu par le moteur de jeu.
+            this.eclairs = []; this.fumees = []; this.villes = null; this.lum = null; this.bouffee = null;
+            this.makeCanvas = options.makeCanvas || (typeof document !== 'undefined' && document.createElement ? () => document.createElement('canvas') : null);
         }
         events(events) {
             for (const e of events) {
@@ -96,8 +112,11 @@
                 if (e.type === 'overheat') this.labels.push({ x:480,y:470,text:'SURCHAUFFE — REFROIDISSEMENT',life:1.5,color:'#ff9279' });
                 if (e.type === 'cooled') this.labels.push({ x:480,y:470,text:'CANONS DISPONIBLES',life:.8,color:'#e8c88a' });
                 if (e.type === 'pulse') this.pulseFlash = .5;
+                // Éclairs : lumière brève renvoyée par le décor (le ciel, lui, ne s'allume pas).
+                if (e.type === 'impact') this.eclairs.push({ x: e.x, y: e.y - 40, r: 280, a: .45, rvb: '255,112,60', age: 0, life: .8 });
+                if (e.type === 'split') this.eclairs.push({ x: e.x, y: e.y, r: 130, a: .15, rvb: '224,150,220', age: 0, life: .25 });
             }
-            this.particles = this.particles.slice(-420); this.labels = this.labels.slice(-24);
+            this.particles = this.particles.slice(-420); this.labels = this.labels.slice(-24); this.eclairs = this.eclairs.slice(-24);
         }
         advance(dt) {
             this.skyTime += dt;
@@ -127,6 +146,20 @@
             }
             for (const p of this.particles) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 65; }
             this.particles = this.particles.filter(p => p.age < p.life);
+            for (const l of this.eclairs) l.age += dt;
+            this.eclairs = this.eclairs.filter(l => l.age < l.life);
+            // Fumée des bâtiments touchés : la base raconte les coups reçus. Fine, basse et
+            // couchée par le vent — jamais un panache opaque devant les missiles en approche.
+            if (!this.reduced && this.villes) {
+                for (const v of this.villes) {
+                    const taux = v.hp >= 3 ? 0 : v.hp === 2 ? 4 : v.hp === 1 ? 9 : 5;
+                    if (taux && Math.random() < taux * dt) this.fumees.push({
+                        x: v.x + (Math.random() - .5) * (v.hp > 0 ? 54 : 76), y: v.hp > 0 ? 486 + Math.random() * 22 : 546,
+                        vx: -5 - Math.random() * 8, vy: -13 - Math.random() * 9, age: 0, life: 2.4 + Math.random() * 1.6, r: 5 + Math.random() * 4 });
+                }
+            }
+            for (const f of this.fumees) { f.age += dt; f.x += (f.vx - this.sky.vent * .22) * dt; f.y += f.vy * dt; f.vy *= 1 - .3 * dt; }
+            this.fumees = this.fumees.filter(f => f.age < f.life).slice(-120);
             for (const f of this.labels) { f.life -= dt; if (!this.reduced) f.y -= dt * 24; }
             this.labels = this.labels.filter(f => f.life > 0);
             this.bannerLife = Math.max(0, this.bannerLife - dt);
@@ -382,8 +415,108 @@
             c.globalAlpha = 1;
         }
 
+        // Calque de lumière : explosions, réacteurs, tirs, bouches à feu et incendies éclairent
+        // les falaises, le plateau, les bâtiments et les batteries — jamais le ciel. Même
+        // principe que Worm Rider et Brise-Glace : lumières additionnées au quart de
+        // résolution, découpées par le masque des surfaces, puis ajoutées à l'image.
+        lumieres(g) {
+            if (!this.makeCanvas) return;
+            const L = LUM_ECH, w = 960 / L, h = 640 / L;
+            if (!this.lum) {
+                const fab = () => { const t = this.makeCanvas(); t.width = w; t.height = h; return t; };
+                this.lum = { masque: fab(), calque: fab(), cle: '' };
+            }
+            const { masque, calque } = this.lum;
+            const plaque = !!(this.background && this.background.width > 0);
+            const atlas = !!(this.buildings && this.buildings.complete && this.buildings.naturalWidth > 0);
+            // Le masque ne change que si un bâtiment tombe ou qu'une image finit de charger.
+            const cle = (plaque ? 'P' : '-') + (atlas ? 'A' : '-') + g.cities.map(v => v.hp > 0 ? 1 : 0).join('');
+            if (cle !== this.lum.cle) { this.lum.cle = cle; this.masque(masque.getContext('2d'), g, plaque, atlas); }
+            const c = calque.getContext('2d');
+            c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+            c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+            c.globalCompositeOperation = 'lighter';
+            const source = (x, y, r, a, rvb) => {
+                if (a < .01) return;
+                a = Math.min(1, a); x /= L; y /= L; r /= L;
+                const d = c.createRadialGradient(x, y, 0, x, y, r);
+                d.addColorStop(0, 'rgba(' + rvb + ',' + a.toFixed(3) + ')');
+                d.addColorStop(.42, 'rgba(' + rvb + ',' + (a * .38).toFixed(3) + ')');
+                d.addColorStop(1, 'rgba(' + rvb + ',0)');
+                c.fillStyle = d; c.fillRect(x - r, y - r, r * 2, r * 2);
+            };
+            for (const b of g.blasts) {
+                const k = b.max > 0 ? b.r / b.max : 0;
+                if (b.chain.emergency) source(b.x, b.y, 900, .26 * k, '150,228,250');
+                else source(b.x, b.y, 220, (.2 + (b.age < .12 ? .12 : 0)) * k, '255,176,96');
+            }
+            for (const e of g.enemies) {
+                if (e.y < 260) continue;            // trop haut : aucune surface à portée
+                const v = Math.hypot(e.vx, e.vy) || 1;
+                source(e.x - e.vx / v * 14, e.y - e.vy / v * 14, 80, .1, RVB[e.kind] || RVB.normal);
+            }
+            for (const s of g.shots) source(s.x, s.y, 60, .09, '255,228,180');
+            for (const t of this.turrets.values()) if (t.kick > .05) source(t.x + Math.sin(t.angle) * 34, t.y - Math.cos(t.angle) * 34, 110, .24 * t.kick, '255,206,140');
+            for (const l of this.eclairs) source(l.x, l.y, l.r, l.a * (1 - l.age / l.life), l.rvb);
+            const t = this.skyTime;
+            g.cities.forEach((v, i) => {           // un bâtiment à un point de vie brûle
+                if (v.hp > 1) return;
+                const vacille = this.reduced ? .85 : .78 + .14 * Math.sin(t * 9.3 + i * 2) + .08 * Math.sin(t * 23 + i);
+                source(v.x, v.hp ? 512 : 545, v.hp ? 120 : 85, (v.hp ? .17 : .11) * vacille, '255,112,48');
+            });
+            c.globalCompositeOperation = 'destination-in';
+            c.drawImage(masque, 0, 0);
+            c.globalCompositeOperation = 'source-over';
+            const m = this.ctx;
+            m.save(); m.globalCompositeOperation = 'lighter'; m.globalAlpha = 1;
+            m.drawImage(calque, 0, 0, 960, 640);
+            m.restore();
+        }
+        // Masque des surfaces éclairables (blanc = renvoie la lumière), en coordonnées de jeu.
+        masque(c, g, plaque, atlas) {
+            const L = LUM_ECH;
+            c.setTransform(1 / L, 0, 0, 1 / L, 0, 0); c.globalAlpha = 1;
+            c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 960, 640);
+            c.fillStyle = '#fff';
+            c.filter = 'blur(2px)';     // px du calque, soit ~8 px de jeu ; simplement ignoré là où le filtre n'existe pas
+            for (const s of plaque ? SURFACES : SURFACES.slice(-1)) {
+                c.globalAlpha = s.reflet; c.beginPath();
+                s.points.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+                c.closePath(); c.fill();
+            }
+            // Bâtiments : leur silhouette exacte (alpha du sprite), placée comme dans building().
+            c.filter = 'none'; c.globalAlpha = .9;
+            g.cities.forEach((v, i) => {
+                if (v.hp <= 0) { c.beginPath(); c.moveTo(v.x - 48, 558); c.lineTo(v.x - 28, 547); c.lineTo(v.x - 2, 539); c.lineTo(v.x + 20, 551); c.lineTo(v.x + 50, 558); c.fill(); }
+                else if (atlas) { const cell = this.buildings.naturalWidth / 3; c.drawImage(this.buildings, i * cell, 0, cell, this.buildings.naturalHeight, v.x - 68, 449, 136, 128); }
+                else c.fillRect(v.x - 53, 500, 106, 64);
+            });
+            for (const b of g.launchers) { c.beginPath(); c.arc(b.x, b.y, 21, 0, Math.PI * 2); c.fill(); }
+            c.globalAlpha = 1;
+        }
+        // Fumée des bâtiments touchés : bouffées douces, brun sombre, jamais opaques.
+        dessineFumees() {
+            if (!this.fumees.length) return;
+            const c = this.ctx;
+            if (!this.bouffee && this.makeCanvas) {
+                const b = this.makeCanvas(); b.width = b.height = 48;
+                const bc = b.getContext('2d'), d = bc.createRadialGradient(24, 24, 0, 24, 24, 24);
+                // Gris-brun plus clair que le ciel : une fumée noire disparaît dans le crépuscule.
+                d.addColorStop(0, 'rgba(132,116,104,1)'); d.addColorStop(.5, 'rgba(122,105,92,.6)'); d.addColorStop(1, 'rgba(110,94,82,0)');
+                bc.fillStyle = d; bc.fillRect(0, 0, 48, 48); this.bouffee = b;
+            }
+            for (const f of this.fumees) {
+                const k = f.age / f.life, r = f.r * (1 + k * 2.8);
+                c.globalAlpha = .5 * Math.min(1, k * 5) * (1 - k) ** .8;
+                if (this.bouffee) c.drawImage(this.bouffee, f.x - r, f.y - r, r * 2, r * 2);
+                else this.circle(f.x, f.y, r, null, '#7a6a5e');
+            }
+            c.globalAlpha = 1;
+        }
+
         draw(g, active = true) {
             const c = this.ctx;
+            this.villes = g.cities;
             c.setTransform(this.canvas.width / 960, 0, 0, this.canvas.height / 640, 0, 0);
             c.globalAlpha = 1; c.clearRect(0, 0, 960, 640);
             this.decor(g);
@@ -395,10 +528,17 @@
                 if(!this.turrets.has(launcher.x))this.turrets.set(launcher.x,{...launcher,angle:0,kick:0});
                 this.turret(this.turrets.get(launcher.x),g.overheated);
             }
+            this.lumieres(g);
+            this.dessineFumees();
             for (const s of g.shots) {
                 this.line([[s.sx,s.sy],[s.x,s.y]], '#ffd18a40', 1);
                 const len = Math.hypot(s.tx - s.sx, s.ty - s.sy) || 1;
                 this.line([[s.x - (s.tx - s.sx)/len*22,s.y - (s.ty - s.sy)/len*22],[s.x,s.y]], '#ffe6b0', 2.5);
+                c.globalCompositeOperation = 'lighter';
+                const tete = c.createRadialGradient(s.x, s.y, 0, s.x, s.y, 9);
+                tete.addColorStop(0, 'rgba(255,240,205,.8)'); tete.addColorStop(1, 'rgba(255,190,110,0)');
+                c.fillStyle = tete; c.beginPath(); c.arc(s.x, s.y, 9, 0, Math.PI * 2); c.fill();
+                c.globalCompositeOperation = 'source-over';
                 this.circle(s.tx, s.ty, 5, '#ffe6b080');
                 this.line([[s.tx - 9,s.ty],[s.tx + 9,s.ty]], '#ffe6b080');
                 this.line([[s.tx,s.ty - 9],[s.tx,s.ty + 9]], '#ffe6b080');
@@ -406,6 +546,22 @@
             for (const b of g.blasts) {
                 if (b.r < .5) continue;
                 const emergency = b.chain.emergency;
+                // Feu : cœur blanc qui refroidit vers l'orange en vieillissant. Il reste à
+                // l'intérieur du cercle — le bord de l'explosion doit rester sa vraie portée.
+                const k = Math.max(0, 1 - b.age / b.life);
+                const feu = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+                if (emergency) {
+                    feu.addColorStop(0, 'rgba(205,246,255,' + (.16 * k).toFixed(3) + ')');
+                    feu.addColorStop(1, 'rgba(120,220,250,0)');
+                } else {
+                    feu.addColorStop(0, 'rgba(255,240,205,' + (.55 * k).toFixed(3) + ')');
+                    feu.addColorStop(.35, 'rgba(255,186,96,' + (.3 * k).toFixed(3) + ')');
+                    feu.addColorStop(.75, 'rgba(232,110,44,' + (.12 * k).toFixed(3) + ')');
+                    feu.addColorStop(1, 'rgba(200,80,30,0)');
+                }
+                c.globalCompositeOperation = 'lighter';
+                c.fillStyle = feu; c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+                c.globalCompositeOperation = 'source-over';
                 const grad = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
                 grad.addColorStop(0, emergency ? '#bdf9ff11' : '#fff3c43a');
                 grad.addColorStop(.75, emergency ? '#7fe8ff08' : '#ffb65a12');
@@ -417,17 +573,29 @@
                 const color = COLORS[e.kind];
                 this.line([[e.sx,e.sy],[e.x,e.y]], color + '35');
                 const speed = Math.hypot(e.vx, e.vy) || 1;
-                const trail = e.kind === 'fast' ? 52 : 30;
-                this.line([[e.x-e.vx/speed*trail,e.y-e.vy/speed*trail],[e.x-e.vx/speed*12,e.y-e.vy/speed*12]], color + '88', e.kind==='fast'?1:3);
+                const trail = e.kind === 'fast' ? 52 : 30, ux = e.vx / speed, uy = e.vy / speed;
+                // Traînée : même tracé qu'avant, mais elle se dissipe au lieu de s'arrêter net.
+                const queue = c.createLinearGradient(e.x - ux * trail, e.y - uy * trail, e.x - ux * 12, e.y - uy * 12);
+                queue.addColorStop(0, color + '00'); queue.addColorStop(1, color + 'b0');
+                this.line([[e.x - ux * trail, e.y - uy * trail], [e.x - ux * 12, e.y - uy * 12]], queue, e.kind === 'fast' ? 1 : 3);
+                // Réacteur : petite flamme additive derrière la munition (elle ne la masque pas).
+                const fx = e.x - ux * 15, fy = e.y - uy * 15, fr = (e.kind === 'fast' ? 4 : 6.5) * (this.reduced ? 1 : .85 + Math.random() * .3);
+                const flamme = c.createRadialGradient(fx, fy, 0, fx, fy, fr);
+                flamme.addColorStop(0, 'rgba(255,244,214,.95)'); flamme.addColorStop(.45, 'rgba(255,170,84,.5)'); flamme.addColorStop(1, 'rgba(255,110,40,0)');
+                c.globalCompositeOperation = 'lighter';
+                c.fillStyle = flamme; c.beginPath(); c.arc(fx, fy, fr, 0, Math.PI * 2); c.fill();
+                c.globalCompositeOperation = 'source-over';
                 c.save(); c.translate(e.x,e.y); c.rotate(Math.atan2(e.vy,e.vx) - Math.PI/2);
                 this.munition(e.kind,e.hp);
                 c.restore();
                 if (e.y > 430) this.circle(e.x,e.y,16,color + '66');
             }
+            c.globalCompositeOperation = 'lighter';
             for (const p of this.particles) {
                 c.globalAlpha = Math.max(0, 1 - p.age/p.life);
                 this.line([[p.x - p.vx*.025,p.y - p.vy*.025],[p.x,p.y]], p.color, 2);
             }
+            c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
             for (const f of this.labels) {
                 c.globalAlpha = Math.min(1, f.life * 3);

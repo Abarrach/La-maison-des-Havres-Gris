@@ -210,6 +210,14 @@ body::after { display: none; }
                 <div class="record-line" id="record-dernier_rempart">—</div>
             </div>
         </a>
+        <a href="brise_glace.html" class="game-card">
+            <div class="game-thumb">🧊<img src="img/thumb_brise_glace.jpg" alt="" onerror="this.remove()"></div>
+            <div class="game-info">
+                <h3>Brise-Glace</h3>
+                <p>Fosse Polaire : renvoie la charge thermique et brise le glacier avant qu'il n'engloutisse ton buggy !</p>
+                <div class="record-line" id="record-brise_glace">—</div>
+            </div>
+        </a>
         <!-- Les prochains jeux s'ajoutent ici -->
     </div>
     </div>
@@ -237,7 +245,7 @@ body::after { display: none; }
 <script>
 (function () {
     const me = localStorage.getItem('user') || '';
-    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner: 'Spice Runner', sandstorm_memory: 'Sandstorm Memory', worm_rider: 'Worm Rider', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart' };
+    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner: 'Spice Runner', sandstorm_memory: 'Sandstorm Memory', worm_rider: 'Worm Rider', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart', brise_glace: 'Brise-Glace' };
     let currentFilter = '';
     let currentScope = 'weekly'; // 'weekly' = classement de la semaine (remis à zéro chaque mardi 05:00 UTC) · 'alltime' = Hall of Fame
 
@@ -321,7 +329,7 @@ body::after { display: none; }
     // Tabs
     function renderTabs() {
         const tabs = document.getElementById('lb-tabs');
-        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner', name: 'Spice Runner' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider', name: 'Worm Rider' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }];
+        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner', name: 'Spice Runner' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider', name: 'Worm Rider' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }, { id: 'brise_glace', name: 'Brise-Glace' }];
         tabs.innerHTML = all.map(g =>
             `<button class="lb-tab ${g.id === currentFilter ? 'active' : ''}" data-game="${g.id}">${esc(g.name)}</button>`
         ).join('');

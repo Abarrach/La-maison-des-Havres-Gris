@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1620">
+<title>Brise-Glace · Havres Gris</title>
+<script src="../auth-guard.js"></script>
+<style>
+/* Palette commune aux mini-jeux du hub (cadre or et sable) ; le bleu glace est la couleur du JEU,
+   pas de l'interface : il n'apparaît que dans la scène et dans les indicateurs qui en parlent. */
+:root{color-scheme:dark;--bg:#0a0402;--gold:#cda434;--text:#f5deb3;--muted:#7c5e2a;--ice:#9fd3ee;--ice-deep:#3d6b85;--night:#0b1620;--line:#3a2a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px 'Segoe UI',system-ui,sans-serif;background-image:radial-gradient(ellipse at 50% -20%,#5a3c1466,transparent 65%);min-height:100vh}
+button,a{touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#ffffff08;border-radius:1px;padding:10px 15px}
+button:hover{background:#ffffff17}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+header{max-width:1200px;margin:auto;padding:24px 22px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #2a1c0c;margin-bottom:20px}
+header a{color:var(--muted);text-decoration:none;font-size:13px}
+.eyebrow{font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+h1{font-family:'Cinzel',Georgia,serif;letter-spacing:.22em;font-size:29px;font-weight:500;color:var(--gold);text-transform:uppercase;margin:4px 0}
+header .tag{color:var(--muted);font-size:12px}
+main{max-width:1200px;margin:auto;padding:0 22px 25px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px}
+.stage{position:relative;aspect-ratio:3/2;overflow:hidden;border:1px solid #3a2a12;background:var(--night);box-shadow:0 20px 70px #0009;border-radius:2px}
+canvas#game{width:100%;height:100%;display:block;touch-action:none;cursor:none}
+.overlay canvas,.panel canvas{cursor:default}
+/* HUD : bandeau AU-DESSUS de la scène. Posé sur le canvas, il mangeait les premières rangées de glace dès que la fenêtre rétrécissait (tailles CSS fixes, canvas à l'échelle). */
+.hud{position:relative;padding:9px 18px 8px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:15px;background:linear-gradient(#0b1b28,#08141e);border:1px solid #3a2a12;border-bottom:1px solid #9fd3ee33}
+.hud label{display:block;color:#9fc4d8;font-size:10px;letter-spacing:.15em}
+.hud strong{font-size:25px;font-weight:500;font-variant-numeric:tabular-nums;color:#f2fbff;text-shadow:0 1px 6px #000a}
+.hud small{display:block;font-size:11px;margin-top:3px;color:#b6d3e2}
+.hud .mid{text-align:center}.hud .mid .ligne{display:flex;gap:12px;align-items:baseline;justify-content:center}
+.hud .lives{font-size:18px;letter-spacing:.2em;color:#ffd27a;text-shadow:0 0 8px #ff9a4a88}
+.hud .volley{font-size:12px;color:#cfe3ee;transition:color .2s}
+.hud .volley.chaud{color:#ffd36a;text-shadow:0 0 8px #ffd36a77}
+.hud .fx{display:flex;gap:6px;justify-content:center;margin-top:5px;min-height:24px}
+.hud .fx span{position:relative;width:24px;height:24px;border-radius:50%;background:#08141ecc;border:1.5px solid var(--c,#9fd3ee);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hud .fx img{width:17px;height:17px}
+.hud .fx i{position:absolute;left:0;bottom:0;height:3px;background:var(--c,#9fd3ee);width:100%}
+.hud .fx span.fin{animation:clignote .25s steps(2) infinite}
+@keyframes clignote{50%{opacity:.35}}
+.hud .right{text-align:right}
+.hud .right strong{font-size:18px;color:var(--ice);font-family:'Cinzel',Georgia,serif;letter-spacing:.08em}
+.meter{width:130px;height:5px;background:#ffffff1a;margin:5px 0 0 auto;border:1px solid #9fd3ee40}
+.meter i{display:block;height:100%;width:0;background:var(--ice);transition:width .3s,background .3s}
+/* Cartes (démarrage, pause, fin) */
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#06101a66;backdrop-filter:blur(2px);padding:22px}
+.panel{position:relative;max-width:480px;text-align:center;padding:24px 30px 26px;background:linear-gradient(145deg,#1d1208f5,#0d0704f5);border:1px solid #cda43480;border-top:3px solid var(--gold);box-shadow:0 15px 70px #0008}
+.panel:before{content:"◆";display:block;color:var(--gold);font-size:13px;margin-bottom:10px}
+.panel h2{font-family:'Cinzel',Georgia,serif;font-weight:400;font-size:32px;margin:8px 0 12px;color:var(--text)}
+.panel p{color:#d8c6a0;line-height:1.55;font-size:14px}
+.panel .big-score{font-family:'Cinzel',Georgia,serif;font-size:44px;color:var(--gold)}
+.panel .cause{font-size:12px;color:var(--ice);letter-spacing:.06em;margin:-4px 0 6px}
+.primary{background:linear-gradient(110deg,#a8812c,#e6c765);color:#1a0d03;border:0;font-weight:700;padding:13px 23px}
+.primary:hover{background:linear-gradient(110deg,#c19a3c,#f5dc8d)}
+.panel .hint{font-size:11px;color:var(--muted)}
+.blocs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px auto 6px;max-width:520px}
+.blocs>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.blocs canvas{width:72px;height:28px}
+.blocs span{font-size:10px;line-height:1.35;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.bonus-row{display:flex;justify-content:center;gap:6px;margin:10px 0 16px;flex-wrap:wrap}
+.bonus-row img{width:30px;height:30px;padding:3px;background:#0f2433;border:1px solid #9fd3ee55;border-radius:6px;cursor:help;transition:border-color .12s,background .12s}
+.bonus-row img:hover{border-color:#9fd3ee;background:#16384d}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}
+.result-grid>div{padding:8px 5px;border:1px solid #cda43425;background:#0a040233}
+.result-grid b{display:block;font-size:18px;font-weight:500;color:var(--text)}
+.result-grid small{display:block;font-size:10px;color:var(--muted)}
+/* Sous la scène */
+.controls{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
+.controls .help{font-size:11px;color:var(--muted);margin-left:auto}
+kbd{font:inherit;border:1px solid #ffffff30;padding:1px 4px;border-radius:3px}
+.save{font-size:12px;min-height:18px;color:var(--muted);margin:5px 0}.save.error{color:#ffac95}
+aside{border-top:1px solid var(--line);padding-top:16px}
+aside h2{font-size:11px;letter-spacing:.13em;font-weight:500;color:var(--gold);margin:0 0 15px}
+.tabs{display:flex;gap:5px;margin-bottom:12px}.tabs button{font-size:10px;padding:7px 9px}.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+ol{padding:0;list-style:none;margin:0}
+ol li{display:flex;gap:8px;justify-content:space-between;font-size:12px;border-bottom:1px solid #ffffff0b;padding:9px 0}
+ol li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol li b{color:var(--gold);font-weight:500;font-variant-numeric:tabular-nums}
+footer{font-size:10px;color:#7c8f9b;line-height:1.6;margin-top:14px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}header{padding-top:12px;margin-bottom:12px}.tag{display:none}.controls .help{display:none}}
+@media(max-width:550px){.hud .fx span{width:18px;height:18px}.hud .fx img{width:12px;height:12px}main{padding:0 6px 15px}header{padding:12px 10px}h1{font-size:18px}.hud{padding:6px 10px;gap:6px}.hud strong{font-size:18px}.hud label{font-size:8px;letter-spacing:.05em}.hud small{font-size:8px}.hud .lives{font-size:13px}.hud .right strong{font-size:12px}.meter{width:70px}
+  .overlay{padding:6px}.panel{max-height:100%;overflow-y:auto;padding:8px 14px}.panel:before{display:none}.panel h2{font-size:22px;margin:5px 0}.panel p{font-size:11px;margin:6px 0}.panel .big-score{font-size:30px}
+  /* Sur téléphone la scène ne fait que ~240 px de haut : on retire le décoratif pour que le bouton reste visible sans défiler */
+  #intro .blocs,#intro .objets,#intro .bonus-row,.panel .eyebrow,#ending .hint,#advice{display:none}.panel h2{font-size:19px}.panel .big-score{font-size:25px}.primary{padding:10px 18px}.panel .cause{margin:0 0 2px;font-size:11px}
+  .result-grid{gap:3px;margin:6px 0}.result-grid>div{padding:3px 1px}.result-grid b{font-size:13px}.result-grid small{font-size:7.5px;line-height:1.2}.hud .right strong{white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">Havres Gris · Fosse Polaire</div><h1>Brise-Glace</h1></div><span class="tag">Le glacier avance. Votre buggy ne recule pas.</span><a href="hub.html">← Hub de jeux</a></header>
+<main>
+<div class="layout">
+<section aria-label="Jeu de casse-glace">
+<div class="hud" aria-hidden="true">
+  <div><label>SCORE</label><strong id="score">0</strong><small id="best">Record personnel : —</small></div>
+  <div class="mid"><label>CHARGES</label><div class="ligne"><div class="lives" id="lives">◆◆◆</div><div class="volley" id="volley">Volée —</div></div><div class="fx" id="fx"></div></div>
+  <div class="right"><label id="strate">STRATE 01</label><strong id="strate-nom">Givre de surface</strong><div class="meter"><i id="glacier"></i></div><small id="glacier-label">AVANCÉE DU GLACIER</small></div>
+</div>
+<div class="stage">
+<canvas id="game" width="960" height="640" tabindex="0" aria-label="Déplacez le buggy avec la souris, le doigt ou les flèches pour renvoyer la charge thermique contre le glacier. Clic ou Espace : lancer. P : pause. Échap : libérer la souris."></canvas>
+<div class="overlay" id="intro"><div class="panel">
+  <div class="eyebrow">Fosse Polaire · forage d'urgence</div>
+  <h2>Brisez le glacier.</h2>
+  <p>Renvoyez la <b>charge thermique</b> avec votre buggy et brisez la glace <b>avant qu'elle n'atteigne la ligne de forage</b>. Le glacier ne s'arrête jamais.</p>
+  <div class="blocs">
+    <div><canvas data-bloc="givre" width="144" height="56" aria-hidden="true"></canvas><span>Givre</span></div>
+    <div><canvas data-bloc="ancienne" width="144" height="56" aria-hidden="true"></canvas><span>Glace ancienne<br>trois coups</span></div>
+    <div><canvas data-bloc="chromium" width="144" height="56" aria-hidden="true"></canvas><span>Chromium<br>débris à saisir</span></div>
+    <div><canvas data-bloc="isotope" width="144" height="56" aria-hidden="true"></canvas><span>Isotopes<br>explosent</span></div>
+    <div><canvas data-bloc="roche" width="144" height="56" aria-hidden="true"></canvas><span>Roche<br>seule une explosion</span></div>
+  </div>
+  <p class="hint objets">Objets pris dans la glace : brisez le bloc, attrapez-les.</p>
+  <div class="bonus-row"><img src="img/brise_glace/multi.webp" alt="" data-bonus="multi"><img src="img/brise_glace/chauffe.webp" alt="" data-bonus="chauffe"><img src="img/brise_glace/tailleray.webp" alt="" data-bonus="tailleray"><img src="img/brise_glace/large.webp" alt="" data-bonus="large"><img src="img/brise_glace/thermique.webp" alt="" data-bonus="thermique"><img src="img/brise_glace/froidvif.webp" alt="" data-bonus="froidvif"><img src="img/brise_glace/vie.webp" alt="" data-bonus="vie"></div>
+  <button class="primary" id="start">Lancer le forage</button>
+  <p class="hint">Souris, doigt ou <kbd>←</kbd> <kbd>→</kbd> · <kbd>Espace</kbd> lancer · <kbd>Échap</kbd> libère la souris · <span id="intro-best">Aucun record</span></p>
+</div></div>
+<div class="overlay" id="paused" hidden><div class="panel"><div class="eyebrow">Forage suspendu</div><h2>Pause</h2><p>Le glacier vous attend. Reprenez quand vous êtes prêt.</p><button class="primary" id="resume">Reprendre</button></div></div>
+<div class="overlay" id="ending" hidden><div class="panel"><div class="eyebrow">Fin du forage</div><h2 id="end-title">Le froid a gagné…</h2><div class="cause" id="end-cause"></div><div class="big-score" id="end-score">0</div><div class="result-grid" id="stats"></div><p id="advice"></p><button class="primary" id="restart">Relancer le forage</button><p class="hint">Chaque essai repart à armes égales. Seule votre maîtrise progresse.</p></div></div>
+</div>
+<div class="controls"><button id="pause" disabled>Pause · P</button><button id="sound" aria-pressed="true">Son activé</button><span class="help">Le bord du buggy renvoie en biais · une charge derrière le glacier = <b>Percée</b> · <kbd>P</kbd> pause</span></div>
+<div class="save" id="save" role="status" aria-live="polite"></div><button id="retry-save" hidden>Réessayer l'enregistrement</button>
+</section>
+<aside><div class="lb"><h2>CLASSEMENT DE GUILDE</h2><div class="tabs"><button data-scope="weekly" aria-pressed="true">Semaine</button><button data-scope="alltime" aria-pressed="false">Hall of Fame</button></div><ol id="leaderboard"><li>Chargement…</li></ol></div></aside>
+</div>
+<footer>Brise-Glace · Édition guilde 1.0 · Création de fan inspirée des casse-briques (Breakout, Arkanoid) et de la Fosse Polaire de Dune: Awakening. Non affiliée à Funcom, Atari ou Taito. Icônes d'objets issues de Dune: Awakening © Funcom ; décor et buggy : illustrations originales générées par IA pour la guilde ; glace, lueurs et effets dessinés par le jeu ; sons synthétisés.</footer>
+</main>
+<script src="brise_glace_engine.js?v=2"></script>
+<script src="brise_glace_view.js?v=2"></script>
+<script src="brise_glace.js?v=4"></script>
+<script src="../dune-tip.js" defer></script>
+</body>
+</html>

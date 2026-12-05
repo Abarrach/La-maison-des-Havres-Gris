@@ -63,7 +63,7 @@ const lire = (f) => { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return (
 const materiaux = {};
 for (const [id, r] of Object.entries(lire(F_ITEMS))) {
   const n = r && r.StaticData && r.StaticData.Name;
-  if (n && n.SourceString) materiaux[id] = n.SourceString;
+  if (n && n.SourceString) materiaux[id] = n.SourceString.trim();   // 1.6 : « Industrial Thermocore » arrive avec une espace finale
 }
 const nomMateriau = (id) => materiaux[id] || id;
 

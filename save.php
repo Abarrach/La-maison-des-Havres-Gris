@@ -120,6 +120,8 @@ switch ($action) {
         $note = trim($data['note'] ?? '');
         $sietch = trim($data['sietch'] ?? '');
         $instance = trim($data['instance'] ?? '');
+        // Fosse Polaire : numéro d'instance seulement (une autre valeur est ignorée).
+        if ($mapId === 'polar_cap' && !preg_match('/^[1-9][0-9]{0,3}$/', $instance)) $instance = '';
 
         if ($user === '') jerr("missing_user");
         requireBaseOwner($user);   // un joueur ne pose que SA base ; un admin pose aussi les POI
@@ -180,6 +182,12 @@ switch ($action) {
 
         if (array_key_exists('note', $data)) $b['note'] = substr(trim((string)$data['note']), 0, 500);
         if (array_key_exists('sietch', $data) && $carte === 'hagga') $b['sietch'] = substr(trim((string)$data['sietch']), 0, 60);
+        // Fosse Polaire : instance NUMÉROTÉE (« Instance N » de la fenêtre de voyage du jeu), 1 à 9999.
+        if (array_key_exists('instance', $data) && $carte === 'polar_cap') {
+            $num = trim((string)$data['instance']);
+            if ($num !== '' && !preg_match('/^[1-9][0-9]{0,3}$/', $num)) jerr("instance_invalide");
+            $b['instance'] = $num;
+        }
         if (array_key_exists('instance', $data) && $carte === 'deep_desert') {
             $inst = (string)$data['instance'];
             if (!in_array($inst, ['pvp', 'pve'], true)) jerr("instance_invalide");

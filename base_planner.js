@@ -12,8 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot53chassis';
-import { createMeshFactory } from './planner_mesh.js?v=lot53chassis';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot54polaire';
+import { createMeshFactory } from './planner_mesh.js?v=lot54polaire';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -351,7 +351,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot53chassis' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot54polaire' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -7157,11 +7157,25 @@ const MATERIAL_FR = {
   'Spice Melange': "Mélange d'Épice",
   'Steel Ingot': "Lingot d'acier",
   'Thermoelectric Cooler': 'Refroidisseur thermoélectrique',
+  // 1.6 (Fosse Polaire) : matériaux des nouveaux posables, noms FR du jeu (CDT_BaseItems)
+  'Deuterium': 'Deutérium',
+  'Chromium Ingot': 'Lingot de chromium',
+  'Fluid Efficient Industrial Pump': 'Pompe industrielle super efficace',
+  'Cryo Adapters': 'Cryo-adaptateurs',
+  'Cryo Insulated Foam': 'Mousse cryo-isolée',
+  'Insulated Polymer Sheeting': 'Bâche en polymère isolée',
+  'Industrial Thermocore': 'Thermocœur industriel',
+  'Cold Resistant Grease': 'Graisse résistante au froid',
+  'Thermocore': 'Thermocœur',
+  'Heating Coil': 'Bobine chauffante',
+  'Plasteel Composite Gun Parts': 'Pièces d\'arme composites en plastacier',
+  'Off-world Medical Supplies': "Fournitures médicales d'autres planètes",
+  'Atmospheric Filtered Fabric': 'Tissu atmosphérique filtré',
 };
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot53chassis');
+    const r = await fetch('planner_costs.json?v=lot54polaire');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();

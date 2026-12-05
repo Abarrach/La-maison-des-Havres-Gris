@@ -107,6 +107,10 @@ async function getJson(url, tries = 5) {
       let group = null;
       for (const c of it.categories) { const p = c.split('/'); if (p[0] === 'items' && GROUPS.includes(p[1])) { group = p[1]; break; } }
       if (!group) continue;
+      // 1.6 : gaming.tools classe deux SCHÉMAS d'utilitaires uniques parmi les objets
+      // (« Cellule d'énergie de prospecteur » en double, catégorie nue « utility ») : un plan
+      // n'est pas un objet équipable, on l'écarte de l'Optimiseur.
+      if (/_schematic$/i.test(it.id)) continue;
       let sub = group;
       for (const c of it.categories) { const p = c.split('/'); if (p[1] === group && p.length > 2) { const cand = p.slice(1).join('/'); if (cand.length > sub.length) sub = cand; } }
       items.push({ id: it.id, name: it.name, icon: it.iconPath, tier: it.tier, rarity: it.rarity, group, cat: sub, stats: compactStats(it.stats) });

@@ -1,0 +1,29 @@
+{
+  "_note": "Cibles COMPLÉMENTAIRES pour un aperçu de patch (client de test PTC) : domaines qu'extract.config.json ne lit pas, mais dont la page polarcap.html a besoin. À lancer EN PLUS d'extract.config.json, vers un dossier de sortie À PART (jamais l'export du site). Voir README, « Dataminer le client de test (PTC) ».",
+  "mapstructtypes": "../mapstructtypes.json",
+  "locale": "fr",
+  "targets": [
+    { "id": "weapons", "path": "Content/Dune/Weapons/CDT_WeaponsAndMods", "mode": "file", "note": "stats d'armes : ligne <arme>_Frame" },
+    { "id": "weapons_dt", "path": "Content/Dune/Weapons/DT_WeaponsAndMods_", "mode": "dir", "note": "tables composant CDT_WeaponsAndMods" },
+    { "id": "items_all", "path": "Systems/Items/", "mode": "dir", "note": "toutes les tables d'objets (véhicules, tenues, schémas…)" },
+    { "id": "crafting_all", "path": "Systems/Crafting/", "mode": "dir" },
+    { "id": "techknowledge", "path": "Systems/TechKnowledge/", "mode": "dir", "note": "arbre technologique (déblocages, coûts en points d'intel)" },
+    { "id": "static_markers", "path": "Systems/StaticMarkers/", "mode": "dir" },
+    { "id": "fullscreen_map", "path": "Systems/FullscreenMap/", "mode": "dir", "note": "lieux de carte, légendes" },
+    { "id": "contracts", "path": "Systems/Contracts/", "mode": "dir" },
+    { "id": "mnemonic", "path": "Systems/MnemonicRecall/", "mode": "dir", "note": "cartes de parcours (histoire)" },
+    { "id": "globaldist", "path": "Systems/GlobalDistribution/", "mode": "dir", "note": "ressources par carte" },
+    { "id": "heatmaps", "path": "Content/Dune/Tools/HeatmapTool/Baking/PolarCap_1_", "mode": "dir", "note": "cartes de densité 1024² par ressource + froid (HeatMapData, indices de palette rangés par mots de 32 bits)" },
+    { "id": "trading","path": "Systems/Trading/", "mode": "dir", "note": "marchands : DT_VendorTable (articles, prix, monnaie, stock)" },
+    { "id": "currency", "path": "Systems/Currency/", "mode": "dir", "note": "monnaies : DT_Currencies (« Ice » = glace traitée)" },
+    { "id": "npc_configs", "path": "Content/Dune/AI/Config/DT_NPCConfigs_", "mode": "dir", "note": "PNJ : nom affiché + table de marchand (lien depuis BP_AiSpawnLocation.NPCType)" },
+    { "id": "npc_configs_cdt", "path": "Content/Dune/AI/Config/CDT_NPCConfigs", "mode": "file" },
+    { "id": "maps_tables", "path": "Content/Dune/Maps/Arrakis/*/DataTables/", "mode": "dir", "note": "cadrage des cartes (FullscreenMapData)" },
+    { "id": "lieux_marker", "path": "Maps/Arrakis/PolarCap_1/SubLevels/*Marker", "mode": "file", "ext": ".umap", "note": "positions des lieux (acteurs DuneStaticMarkerActor)" },
+    { "id": "lieux_gameplay", "path": "Maps/Arrakis/PolarCap_1/SubLevels/*Gameplay", "mode": "file", "ext": ".umap" },
+    { "id": "lieux_volumes", "path": "Maps/Arrakis/PolarCap_1/SubLevels/*Volumes", "mode": "file", "ext": ".umap" },
+    { "id": "lieux_secret", "path": "Maps/Arrakis/PolarCap_1/SubLevels/*SecretLocation", "mode": "file", "ext": ".umap" },
+    { "id": "froid", "path": "Content/DLC/B1C4/Systems/Coldness", "mode": "dir", "note": "système du froid : DT_ClothingColdnessItemTable (protection contre le froid des tenues)" },
+    { "id": "armes_bp", "path": "Content/Dune/Weapons/Blueprints/Weapons", "mode": "dir", "note": "blueprints d'armes : modules par défaut (3D assemblée de la page)" }
+  ]
+}

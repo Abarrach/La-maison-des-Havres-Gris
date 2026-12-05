@@ -164,6 +164,9 @@ for (const [nomPiste, metier] of PISTES) {
       if (pct) e.suffixe = '%';
     }
     if (prev && prev.is_landsraad_favorable) e.is_landsraad_favorable = true;
+    // Marques de la page (badge « 1.6 », ❄ Fosse Polaire) : posées à la main dans metiers.json.
+    if (prev && prev.nouveau) e.nouveau = prev.nouveau;
+    if (prev && prev.polaire) e.polaire = true;
     e.cout_epice = k.m_Cost;
     sortie.push(e);
   }

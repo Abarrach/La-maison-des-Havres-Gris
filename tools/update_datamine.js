@@ -608,6 +608,18 @@ function diffSorties(avant, apres) {
 const echant = (arr, n = 8) => arr.slice(0, n).join(', ') + (arr.length > n ? `, … (+${arr.length - n})` : '');
 
 // ── Analyse de fraîcheur ────────────────────────────────────────────────────
+// Chemins (relatifs à Content/Dune) que l'étape `export` réécrit : les cibles de
+// tools/extract/extract.config.json. Une source hors de ces cibles (Maps/Biomes, cible
+// différée) ne devient jamais « à jour » par ce biais.
+const CIBLES_EXPORT = (() => {
+  const conf = readJson(path.join(ROOT, 'tools/extract/extract.config.json'));
+  return ((conf && conf.targets) || []).map(t => String(t.path || '').replace(/\/+$/, '')).filter(Boolean);
+})();
+function couvertParExport(rel) {
+  const r = rel.replace(/\.json$/, '').replace(/\/+$/, '');
+  return CIBLES_EXPORT.some(c => r === c || r.startsWith(c + '/') || r.startsWith(c));
+}
+
 /**
  * Verdict d'une étape. Trois états possibles, dans cet ordre de priorité :
  *   export  — le pak du jeu est plus récent que l'export FModel ⇒ RÉ-EXPORTER d'abord,
@@ -637,7 +649,15 @@ function analyser(step, ctx) {
   // Périmés côté export : ceux dont le pak est plus récent (marge de 1 h pour absorber
   // l'écart entre le téléchargement Steam et l'horodatage des fichiers extraits).
   const MARGE = 3600 * 1000;
-  let aReexporter = pak ? srcs.filter(s => !s.horsExport && (!s.mtime || pak.ms - s.mtime > MARGE)) : [];
+  // DuneExtract ne réécrit une table QUE si son contenu change (pour garder les dates comme
+  // signal). Après un patch qui touche peu de tables, les autres gardent leur date d'avant le
+  // patch : sans cette exception, toute étape qui en lit une restait « à ré-exporter » pour
+  // toujours, y compris celles dont une AUTRE source avait réellement changé (2026-11-27 :
+  // 59 missions Landsraad, construction et véhicules jamais régénérés). Si l'export a tourné
+  // sur la build actuelle du jeu, une source qu'il couvre est à jour, quelle que soit sa date.
+  const exportCourant = !!(etat.steps.export && jeu.buildId && etat.steps.export.game_build_id === jeu.buildId);
+  let aReexporter = pak ? srcs.filter(s => !s.horsExport && !(exportCourant && couvertParExport(s.rel))
+    && (!s.mtime || pak.ms - s.mtime > MARGE)) : [];
   // Un dossier parent déjà listé couvre ses enfants : ne pas demander deux fois le même
   // export (LootTables et LootTables/Loot_DifficultyScaled, par exemple).
   aReexporter = aReexporter.filter(s => !aReexporter.some(a => a !== s && s.rel.startsWith(a.rel + '/')));

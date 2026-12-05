@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fosse Polaire (Polar Cap) — aperçu dataminé | Havres Gris</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+    "three":         "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --or-vif:#f3c44f; --or-base:#d4a23b; --or-sombre:#8b6e3b;
+  --brun-bordure:#3b2a16; --brun-fond:rgba(20,12,4,.88);
+  --texte-beige:#f5deb3; --texte-doux:#c9b48d; --bg-page:#0a0603;
+  --glace:#9fd3ee; --glace-sombre:#3d6b85; --glace-fond:rgba(30,52,66,.35);
+  --vert:#1d9e75; --corail:#d85a30; --violet:#9b6dd4;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg-page);}
+body{font-family:'Inter','Segoe UI',sans-serif;color:var(--texte-beige);min-height:100vh;height:auto;overflow-y:auto;font-size:14px;line-height:1.45;}
+
+/* ── En-tête ─────────────────────────────────────────────── */
+header{background:rgba(10,6,3,.92);backdrop-filter:blur(10px);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--brun-bordure);position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-title{color:var(--or-vif);font-family:'Cinzel',serif;font-size:1.2em;font-weight:700;letter-spacing:1px;}
+.logo-sub{color:var(--glace);font-size:.72em;letter-spacing:.5px;}
+.btn-menu{background:linear-gradient(180deg,#443311 0%,#221100 100%);border:1px solid var(--or-base);color:var(--or-vif);padding:9px 18px;text-decoration:none;font-size:.78em;font-weight:bold;border-radius:4px;transition:all .3s;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.btn-menu:hover{background:var(--or-base);color:#000;}
+
+.btn{border:1px solid var(--or-base);background:linear-gradient(180deg,#443311,#221100);color:var(--or-vif);padding:10px 20px;border-radius:5px;font-weight:600;cursor:pointer;font-family:inherit;font-size:.9em;text-decoration:none;}
+.btn:hover{background:var(--or-base);color:#000;}
+.btn.glace{border-color:var(--glace);color:var(--glace);background:linear-gradient(180deg,#1d3442,#0d1a22);}
+.btn.glace:hover{background:var(--glace);color:#06121a;}
+
+/* ── Héros ───────────────────────────────────────────────── */
+main{max-width:1400px;margin:0 auto;padding:22px 20px 60px;}
+.hero{display:flex;gap:24px;align-items:center;background:linear-gradient(120deg,rgba(30,52,66,.45),rgba(20,12,4,.88) 55%);border:1px solid var(--brun-bordure);border-radius:10px;padding:20px 24px;margin-bottom:18px;}
+.hero img{width:110px;border-radius:8px;flex-shrink:0;filter:drop-shadow(0 0 14px rgba(159,211,238,.3));}
+.hero h1{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.7em;letter-spacing:1px;}
+.hero .sous{color:var(--texte-doux);margin:4px 0 12px;max-width:760px;}
+.hero .avert{display:inline-block;border:1px solid #6b4a25;background:rgba(232,179,106,.08);color:#e8b36a;border-radius:5px;padding:5px 10px;font-size:.8em;}
+.chiffres{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.chiffre{min-width:110px;background:linear-gradient(180deg,#1a1008,#0d0705);border:1px solid var(--brun-bordure);border-radius:8px;padding:8px 12px;}
+.chiffre .val{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.5em;line-height:1.1;}
+.chiffre .lab{font-size:.7em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── Onglets ─────────────────────────────────────────────── */
+.barre{position:sticky;top:64px;z-index:50;background:rgba(10,6,3,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--brun-bordure);margin:0 -20px 18px;padding:10px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.onglet{background:none;border:1px solid var(--brun-bordure);color:var(--texte-doux);padding:7px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:.84em;display:flex;gap:6px;align-items:center;}
+.onglet:hover{border-color:var(--or-sombre);color:var(--texte-beige);}
+.onglet.actif{border-color:var(--glace);color:var(--glace);background:var(--glace-fond);}
+.onglet .n{font-size:.78em;color:var(--or-sombre);}
+.onglet.actif .n{color:var(--glace);}
+.recherche{background:#0d0705;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:6px;padding:8px 12px;font-family:inherit;min-width:220px;}
+.recherche:focus{outline:none;border-color:var(--or-base);}
+
+/* ── Sections et fiches ──────────────────────────────────── */
+.intro{color:var(--texte-doux);margin-bottom:16px;max-width:900px;}
+.groupe{margin-bottom:26px;}
+.groupe h3{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1em;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--brun-bordure);padding-bottom:6px;margin-bottom:12px;display:flex;gap:8px;align-items:baseline;}
+.groupe h3 .n{color:var(--or-sombre);font-family:'Inter';font-size:.8em;text-transform:none;letter-spacing:0;}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;}
+.carte-f{display:flex;gap:10px;background:rgba(20,12,4,.75);border:1px solid var(--brun-bordure);border-radius:8px;padding:10px;cursor:pointer;transition:border-color .15s,background .15s;text-align:left;font-family:inherit;color:inherit;width:100%;}
+.carte-f:hover,.carte-f:focus-visible{border-color:var(--or-base);background:rgba(205,164,52,.06);outline:none;}
+.carte-f .vig{width:72px;height:72px;flex-shrink:0;border-radius:6px;background:radial-gradient(circle at 50% 40%,#2a2016,#0d0705);border:1px solid var(--brun-bordure);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.carte-f .vig img{max-width:100%;max-height:100%;}
+.carte-f .vig .sans{color:var(--or-sombre);font-size:1.6em;}
+.carte-f .corps{min-width:0;flex:1;}
+.carte-f .nom{font-weight:600;font-size:.92em;color:var(--texte-beige);}
+.carte-f .meta{font-size:.72em;color:var(--or-sombre);margin:2px 0 4px;display:flex;gap:6px;flex-wrap:wrap;}
+.carte-f .court{font-size:.78em;color:var(--texte-doux);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.pastille{display:inline-block;font-size:.68em;padding:1px 6px;border-radius:9px;border:1px solid var(--brun-bordure);color:var(--texte-doux);white-space:nowrap;}
+.pastille.p3d{border-color:var(--glace-sombre);color:var(--glace);}
+.pastille.rare{border-color:#2f5a8a;color:#7fb2ea;}
+.pastille.unique,.pastille.legendaire{border-color:#8a6a2f;color:var(--or-vif);}
+.pastille.epique{border-color:#5d3d82;color:#c6a3ec;}
+.pastille.prov{border-color:#6b4a25;color:#e8b36a;}
+.pastille.plan{border-color:#2d5a45;color:#7fd1a8;}
+.vide{color:var(--or-sombre);font-style:italic;padding:20px 0;}
+.uniq{color:var(--or-vif);font-weight:600;}
+.liste-simple{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+/* ── Arbre de progression des métiers ─────────────────────── */
+.arbre-barre{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.arbre-note{font-size:.8em;color:var(--texte-doux);}
+.arbre-note b{color:var(--glace);}
+.arbre-legende{display:flex;gap:12px;align-items:center;font-size:.75em;color:var(--texte-doux);flex-wrap:wrap;}
+.arbre-legende label{cursor:pointer;display:flex;gap:5px;align-items:center;}
+.arbre{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;}
+.piste{background:rgba(20,12,5,.85);border:1px solid var(--brun-bordure);border-radius:8px;padding:8px;min-width:0;}
+.piste-tete{text-align:center;padding:4px 0 8px;border-bottom:1px solid var(--brun-bordure);margin-bottom:8px;}
+.piste-tete .nom{font-family:'Cinzel',serif;color:var(--or-vif);letter-spacing:1px;text-transform:uppercase;font-size:.95em;}
+.piste-tete .bilan{font-size:.72em;color:var(--texte-doux);margin-top:2px;}
+.piste-tete .bilan b{color:var(--glace);}
+.palier{display:grid;grid-template-columns:30px 1fr auto;gap:2px 6px;align-items:baseline;padding:4px 6px;margin-bottom:4px;border:1px solid var(--brun-bordure);border-left:3px solid var(--brun-bordure);border-radius:4px;background:linear-gradient(90deg,#201408,#1a1007);opacity:.62;font-size:.78em;width:100%;text-align:left;font-family:inherit;color:inherit;}
+.palier .niv{grid-row:span 2;align-self:center;text-align:center;font-weight:700;color:#888;background:#000;border:1px solid #333;border-radius:3px;font-size:.85em;padding:1px 0;}
+.palier .t{font-weight:600;color:var(--texte-beige);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.palier .cout{color:#c084fc;font-size:.9em;white-space:nowrap;}
+.palier .v{grid-column:2 / 4;color:var(--texte-doux);font-size:.92em;}
+.palier.nouveau{opacity:1;border-color:var(--glace-sombre);border-left-color:var(--glace);background:linear-gradient(90deg,rgba(30,58,76,.75),rgba(20,30,38,.6));box-shadow:0 0 10px rgba(159,211,238,.12);cursor:pointer;}
+.palier.nouveau:hover,.palier.nouveau:focus-visible{border-color:var(--glace);outline:none;}
+.palier.nouveau .niv{color:var(--glace);border-color:var(--glace-sombre);}
+.palier.nouveau .t{color:#fff;white-space:normal;}
+.palier.nouveau .t::before{content:'NOUVEAU';font-size:.7em;letter-spacing:1px;color:#0a0603;background:var(--glace);border-radius:3px;padding:0 4px;margin-right:5px;vertical-align:1px;}
+.repli{font-size:.72em;color:var(--or-sombre);text-align:center;padding:2px 0 6px;font-style:italic;}
+.arbre-lire{font-size:.86em;color:var(--texte-doux);background:var(--glace-fond);border:1px solid var(--glace-sombre);border-radius:8px;padding:10px 14px;margin-bottom:16px;line-height:1.55;}
+.arbre-lire b{color:var(--texte-beige);}
+.arbre-sous{font-family:'Cinzel',serif;color:var(--or-base);font-size:.9em;letter-spacing:1px;text-transform:uppercase;margin:22px 0 8px;}
+.frise{display:grid;gap:10px;margin-bottom:6px;}
+.frise-ligne{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;}
+.frise-nom{font-family:'Cinzel',serif;color:var(--or-vif);text-transform:uppercase;letter-spacing:1px;font-size:.88em;padding-top:12px;}
+.frise-nom small{display:block;font-family:'Inter';text-transform:none;letter-spacing:0;color:var(--glace);font-size:.82em;}
+.frise-axe{position:relative;height:14px;margin:0 9px;}
+.frise-axe span{position:absolute;transform:translateX(-50%);font-size:.7em;color:var(--or-sombre);}
+.frise-barre{position:relative;height:38px;margin:0 9px;}
+.frise-barre::before{content:'';position:absolute;left:0;right:0;top:24px;height:4px;background:#3b2a16;border-radius:2px;}
+.fr-a{position:absolute;top:20px;width:2px;height:12px;background:#8b6e3b;transform:translateX(-1px);}
+.fr-n{position:absolute;top:18px;width:16px;height:16px;border-radius:50%;background:var(--glace);border:2px solid #0a0603;box-shadow:0 0 8px rgba(159,211,238,.55);transform:translateX(-50%);cursor:pointer;padding:0;}
+.fr-n b{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);font-size:.66em;color:var(--glace);font-family:'Inter';}
+.fr-n:hover,.fr-n:focus-visible{background:#fff;outline:none;}
+.frise-noms{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;}
+.fr-chip{font-family:inherit;font-size:.74em;color:var(--texte-doux);background:rgba(30,58,76,.45);border:1px solid var(--glace-sombre);border-radius:12px;padding:2px 10px;cursor:pointer;text-align:left;}
+.fr-chip b{color:#fff;font-weight:600;}
+.fr-chip:hover,.fr-chip:focus-visible{border-color:var(--glace);outline:none;}
+@media (max-width:700px){.frise-ligne{grid-template-columns:1fr;gap:2px}.frise-nom{padding-top:0}}
+.cle-nouveau{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--glace);vertical-align:-2px;}
+.cle-actuel{display:inline-block;width:12px;height:12px;border-radius:2px;background:#3b2a16;vertical-align:-2px;}
+
+/* ── Carte ───────────────────────────────────────────────── */
+.carte-zone{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;}
+.carte-cadre{position:relative;aspect-ratio:1/1;border:1px solid var(--brun-bordure);border-radius:8px;overflow:hidden;background:#111;}
+.carte-cadre img.fond{width:100%;height:100%;display:block;filter:saturate(.85) brightness(.92);}
+.pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid rgba(0,0,0,.75);cursor:pointer;transition:transform .12s;box-shadow:0 0 0 1px rgba(255,255,255,.25);}
+.pin:hover,.pin.vu{transform:scale(1.6);z-index:5;}
+.pin.donjon{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:4px;transform:rotate(45deg);}
+.pin.donjon:hover,.pin.donjon.vu{transform:rotate(45deg) scale(1.4);}
+/* ── Filière du froid ─────────────────────────────────────── */
+.fil-intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;}
+.fil-intro div{background:var(--glace-fond);border:1px solid var(--glace-sombre);border-radius:8px;padding:10px 12px;font-size:.84em;color:var(--texte-doux);line-height:1.5;}
+.fil-intro b{color:var(--texte-beige);}
+.filiere{position:relative;overflow-x:auto;overflow-y:hidden;padding-bottom:22px;}
+.fil-cols{position:relative;display:grid;gap:56px;min-width:980px;z-index:1;}
+.fil-col h4{font-family:'Cinzel',serif;color:var(--or-base);font-size:.78em;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;text-align:center;}
+.fil-col .noeuds{display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:100%;}
+.fil-n{display:flex;gap:8px;align-items:center;background:rgba(20,12,4,.92);border:1px solid var(--brun-bordure);border-left:3px solid var(--or-sombre);border-radius:6px;padding:6px 8px;cursor:pointer;font-family:inherit;color:inherit;text-align:left;width:100%;transition:opacity .15s,border-color .15s;}
+.fil-n:hover,.fil-n:focus-visible{border-color:var(--glace);outline:none;}
+.fil-n .ic{width:34px;height:34px;flex-shrink:0;border-radius:5px;display:flex;align-items:center;justify-content:center;background:#0d0705;overflow:hidden;}
+.fil-n .ic img{max-width:100%;max-height:100%;}
+.fil-n .ic img.glyphe{width:22px;height:22px;}
+.fil-n .t{flex:1;min-width:0;font-size:.8em;font-weight:600;color:var(--texte-beige);line-height:1.25;}
+.fil-n .s{display:block;font-size:.88em;font-weight:400;color:var(--or-sombre);}
+.fil-n .via{display:block;margin-top:3px;font-size:.86em;font-weight:500;color:#e8b36a;line-height:1.3;}
+.fil-n.lieu{border-left-color:#7fe0d0;}
+.fil-n.ressource{border-left-color:var(--glace);}
+.fil-n.machine{border-left-color:#e8b36a;}
+.fil-n.usage{border-left-color:var(--or-vif);}
+.filiere.focus .fil-n:not(.actif){opacity:.22;}
+.fil-svg{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:visible;}
+.fil-svg path{fill:none;stroke:rgba(159,211,238,.28);stroke-width:1.6;transition:stroke .15s,opacity .15s;}
+.fil-svg path.fort{stroke:rgba(243,196,79,.45);}
+.filiere.focus .fil-svg path{opacity:.08;}
+.filiere.focus .fil-svg path.actif{opacity:1;stroke:var(--glace);stroke-width:2.4;}
+.fil-trace{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:6px 12px;border:1px solid var(--glace-sombre);border-radius:16px;background:rgba(30,58,76,.45);font-size:.8em;color:var(--texte-doux);width:fit-content;}
+.fil-trace[hidden]{display:none;}
+.fil-trace b{color:#fff;}
+.fil-trace button{font-family:inherit;font-size:1em;background:none;border:1px solid var(--brun-bordure);border-radius:10px;color:var(--texte-doux);padding:1px 8px;cursor:pointer;}
+.fil-trace button:hover{border-color:var(--glace);color:#fff;}
+.fil-n.choisi{box-shadow:0 0 0 2px var(--glace),0 0 14px rgba(159,211,238,.35);}
+/* ── Quoi farmer (recherche de l'onglet Filière + fenêtre) ─────────────── */
+.farm-cherche{background:linear-gradient(180deg,rgba(30,58,76,.55),rgba(20,12,4,.6));border:1px solid var(--glace-sombre);border-radius:10px;padding:14px 16px;margin-bottom:16px;}
+.farm-cherche label{display:block;font-family:'Cinzel',serif;color:var(--glace);font-size:1.02em;letter-spacing:.5px;margin-bottom:8px;}
+.farm-cherche p{font-size:.82em;color:var(--texte-doux);margin-top:8px;line-height:1.5;}
+.farm-cherche p b{color:var(--texte-beige);}
+.farm-champ{position:relative;max-width:560px;}
+.farm-champ input{width:100%;font-family:inherit;font-size:1em;padding:9px 12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid var(--glace-sombre);border-radius:6px;outline:none;}
+.farm-champ input:focus{border-color:var(--glace);box-shadow:0 0 12px rgba(159,211,238,.2);}
+.farm-sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:#0f0a05;border:1px solid var(--glace-sombre);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.6);overflow:hidden;}
+.farm-sugg[hidden]{display:none;}
+.farm-sugg .fs{display:flex;gap:10px;align-items:center;width:100%;padding:6px 10px;background:none;border:0;border-bottom:1px solid rgba(59,42,22,.6);color:var(--texte-beige);font-family:inherit;font-size:.9em;text-align:left;cursor:pointer;}
+.farm-sugg .fs:last-child{border-bottom:0;}
+.farm-sugg .fs:hover,.farm-sugg .fs.actif{background:var(--glace-fond);color:#fff;}
+.farm-sugg .fs img,.farm-sugg .fs-ic{width:28px;height:28px;object-fit:contain;flex-shrink:0;}
+.farm-sugg .fs small{display:block;font-size:.8em;color:var(--or-sombre);}
+.farm-ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:.8em;color:var(--texte-doux);}
+.fm h2{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.4em;padding-right:30px;}
+.fm h4{font-size:.74em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px;}
+.fm-tete{display:flex;gap:14px;align-items:center;}
+.fm-img{width:64px;height:64px;object-fit:contain;flex-shrink:0;background:#0d0705;border:1px solid var(--brun-bordure);border-radius:8px;}
+.fm-qte{margin-top:14px;font-size:.9em;color:var(--texte-beige);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.fm-qte small{color:var(--texte-doux);}
+.fm-t{width:100%;border-collapse:collapse;font-size:.88em;}
+.fm-t td{padding:6px;border-bottom:1px solid rgba(59,42,22,.6);vertical-align:top;}
+.fm-t td.ic{width:34px;padding-right:0;}
+.fm-t td.ic img{width:30px;height:30px;object-fit:contain;display:block;}
+.fm-t td.q{text-align:right;color:var(--or-vif);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;font-size:1.05em;}
+.fm-t .eau td{color:var(--glace);}
+.lien-farm{font-family:inherit;font-size:1em;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left;}
+.lien-farm:hover{color:var(--glace);text-decoration:underline;}
+.lien-farm.voir{color:#9fe0a8;font-size:.92em;margin-left:4px;}
+.lien-farm.nom{font-weight:600;color:var(--texte-beige);}
+.ors{display:flex;flex-direction:column;gap:2px;margin-top:3px;}
+.or{font-size:.84em;color:var(--texte-doux);line-height:1.35;}
+.or b{font-weight:600;margin-right:2px;}
+.or i{font-style:normal;color:var(--or-sombre);}
+.or-m b{color:#ffd36a;}
+.or-g b{color:#9fe0a8;} .or-b b{color:#e8c36a;} .or-r b{color:#c6a3ec;} .or-a b{color:#e8a06a;} .or-x b{color:#d08a80;}
+.or .lien-farm{color:#d9c4f0;}
+.ors.large{gap:6px;}
+.ors.large .or{font-size:.92em;}
+.fm .qual{font-style:normal;font-size:.8em;color:var(--or-sombre);}
+.fm-etapes{margin:0;padding-left:22px;font-size:.88em;display:flex;flex-direction:column;gap:5px;}
+.fm-etapes li{line-height:1.5;}
+.fm-etapes li::marker{color:var(--or-sombre);}
+.fm-etapes .st{color:#e8b36a;}
+.fm-etapes img{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:4px;}
+.fm-etapes b{color:var(--or-vif);}
+.fm-etapes small{color:var(--texte-doux);}
+.fm-etapes li.final .lien-farm{color:var(--glace);font-weight:600;}
+.fr-chip .chip-ic{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:5px;}
+.btn-mini.farm{border-color:var(--glace-sombre);color:var(--glace);}
+.lp .ors{margin-top:2px;}
+.lp .lien-farm.nom{font-weight:400;}
+.stats.prod th{font-size:.78em;color:var(--or-sombre);text-align:left;font-weight:600;padding:4px 8px;border-bottom:1px solid var(--brun-bordure);}
+.stats.prod td{vertical-align:top;text-align:left;}
+.stats.prod td small{color:var(--texte-doux);}
+.stats.prod td:last-child{white-space:normal;text-align:left;color:inherit;}
+.stats.prod td:nth-child(2),.stats.prod td:nth-child(3){white-space:nowrap;color:var(--or-vif);}
+.retour{font-family:inherit;font-size:.82em;background:rgba(20,12,4,.9);border:1px solid var(--brun-bordure);border-radius:14px;color:var(--texte-doux);padding:4px 12px;cursor:pointer;margin-bottom:12px;}
+.retour:hover{border-color:var(--glace);color:#fff;}
+.mini-carte{position:relative;aspect-ratio:1/1;max-width:420px;border:1px solid var(--brun-bordure);border-radius:8px;overflow:hidden;}
+.mini-carte img.fond{width:100%;height:100%;display:block;}
+.fen-lieux{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;align-items:start;}
+@media (max-width:760px){.fen-lieux{grid-template-columns:1fr}}
+.vue-carte{display:flex;gap:6px;margin-bottom:10px;align-items:center;flex-wrap:wrap;}
+.vue-carte button{font-family:inherit;font-size:.8em;padding:5px 14px;border-radius:14px;border:1px solid var(--brun-bordure);background:rgba(20,12,4,.75);color:var(--texte-doux);cursor:pointer;}
+.vue-carte button.actif{border-color:var(--glace);color:#fff;background:rgba(30,58,76,.6);}
+.vue-carte label{font-size:.78em;color:var(--texte-doux);display:flex;gap:6px;align-items:center;margin-left:auto;}
+.carte-cadre canvas.terrain{width:100%;height:100%;display:block;cursor:grab;}
+.carte-cadre canvas.terrain:active{cursor:grabbing;}
+.terrain-etat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--texte-doux);font-size:.9em;pointer-events:none;}
+.terrain-etat[hidden]{display:none;}
+.terrain-aide{position:absolute;right:10px;bottom:10px;background:rgba(10,6,3,.75);border:1px solid var(--brun-bordure);border-radius:4px;padding:4px 8px;font-size:.7em;color:var(--texte-doux);pointer-events:none;}
+.terrain-bulle{position:absolute;pointer-events:none;background:rgba(10,6,3,.92);border:1px solid var(--glace-sombre);border-radius:4px;padding:4px 8px;font-size:.78em;color:var(--texte-beige);white-space:nowrap;transform:translate(-50%,-130%);}
+.terrain-bulle[hidden]{display:none;}
+.echelle{position:absolute;left:12px;bottom:12px;background:rgba(10,6,3,.8);border:1px solid var(--brun-bordure);border-radius:4px;padding:4px 8px;font-size:.72em;color:var(--texte-doux);}
+.echelle .barre-e{height:4px;background:var(--texte-beige);margin-top:3px;}
+.legende{display:flex;flex-direction:column;gap:6px;}
+.filtre{display:flex;align-items:center;gap:8px;background:rgba(20,12,4,.75);border:1px solid var(--brun-bordure);border-radius:6px;padding:7px 10px;cursor:pointer;font-family:inherit;color:var(--texte-beige);font-size:.85em;text-align:left;}
+.filtre.off{opacity:.4;}
+.filtre .pt{width:12px;height:12px;border-radius:50%;border:2px solid rgba(0,0,0,.7);flex-shrink:0;}
+.filtre .n{margin-left:auto;color:var(--or-sombre);font-size:.85em;}
+.lieux-liste{margin-top:10px;max-height:420px;overflow-y:auto;border-top:1px solid var(--brun-bordure);padding-top:8px;}
+.lieu{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:4px;font-size:.8em;cursor:pointer;}
+.lieu .case{color:var(--glace);font-variant-numeric:tabular-nums;margin-left:6px;}
+.pin.icone{width:24px;height:24px;margin:-12px 0 0 -12px;display:flex;align-items:center;justify-content:center;}
+.pin.icone img{width:16px;height:16px;pointer-events:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.9));}
+.pin.icone.donjon{width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;transform:none;box-shadow:0 0 0 2px var(--or-vif),0 0 10px rgba(243,196,79,.6);}
+.pin.icone.donjon img{width:20px;height:20px;}
+.pin.icone.donjon:hover,.pin.icone.donjon.vu{transform:scale(1.4);}
+.grille-carte{position:absolute;inset:0;pointer-events:none;}
+/* Guide rapide (2026-11-30) : s'y rendre et survivre au froid, en une page. */
+.guide{display:flex;flex-direction:column;gap:18px;}
+.g-tete{background:linear-gradient(135deg,rgba(30,58,76,.55),rgba(20,12,4,.6));border:1px solid var(--glace-sombre);border-radius:10px;padding:18px 22px;}
+.g-tete h2{font-family:'Cinzel',serif;color:var(--glace);letter-spacing:2px;margin:0 0 6px;font-size:1.35em;}
+.g-tete p{color:var(--texte-doux);margin:0;font-size:.9em;}
+.g-frise{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;counter-reset:etape;padding-top:8px;}
+.g-etape{position:relative;background:rgba(20,12,4,.65);border:1px solid var(--brun-bordure);border-radius:10px;padding:18px 14px 14px;}
+.g-etape::before{counter-increment:etape;content:counter(etape);position:absolute;top:-12px;left:14px;width:26px;height:26px;border-radius:50%;background:var(--glace);color:#10202a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85em;}
+.g-etape .ic{font-size:1.6em;}
+.g-etape h3{margin:4px 0 6px;font-size:.98em;color:#fff;}
+.g-etape p{margin:0;color:var(--texte-doux);font-size:.84em;line-height:1.45;}
+.g-etape b{color:#fff;}
+.g-etape q{color:var(--glace);quotes:'« ' ' »';}
+.g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+.g-bloc{background:rgba(20,12,4,.65);border:1px solid var(--brun-bordure);border-radius:10px;padding:14px 16px;}
+.g-bloc h3{margin:0 0 10px;font-family:'Cinzel',serif;color:var(--or-vif);font-size:1em;letter-spacing:1px;}
+.g-bloc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+.g-bloc ul + ul{margin-top:7px;}
+.g-bloc li{font-size:.86em;color:var(--texte-doux);padding-left:22px;position:relative;line-height:1.45;}
+.g-bloc li::before{content:'❄';position:absolute;left:0;color:var(--glace);}
+.g-bloc li.check::before{content:'☐';color:var(--or-vif);}
+.g-bloc li b{color:#fff;font-weight:600;}
+.g-cout{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 2px 22px;}
+.g-cout span{font-size:.78em;background:rgba(30,58,76,.45);border:1px solid var(--glace-sombre);border-radius:12px;padding:2px 9px;color:#fff;}
+.g-alerte{border-color:#8a4a1e;background:rgba(70,28,8,.45);}
+.g-alerte h3{color:#f0a060;}
+.g-liens{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.g-source{font-size:.78em;color:var(--texte-doux);margin:0;}
+/* Plan de progression (2026-12-03) : phases numérotées, quête principale en liste ordonnée. */
+.g-plan{display:flex;flex-direction:column;gap:12px;}
+.g-phase{border-left:3px solid var(--glace-sombre);padding:2px 0 2px 14px;}
+.g-phase h4{margin:0 0 6px;color:var(--glace);font-size:.95em;letter-spacing:.5px;}
+.g-phase ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;}
+.g-phase ol li{font-size:.86em;color:var(--texte-doux);line-height:1.45;}
+.g-phase ol li b{color:#fff;font-weight:600;}
+.g-phase ol li q{color:var(--glace);quotes:'« ' ' »';}
+.g-phase li{padding-left:2px !important;}
+.g-phase li::before{content:none !important;}
+.g-phase ul li{font-size:1em !important;}
+.g-phase ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;list-style:disc;}
+.g-phase .g-liens{margin-top:6px;}
+.g-court{font-size:.9em;color:#fff;background:rgba(30,58,76,.35);border:1px solid var(--glace-sombre);border-radius:8px;padding:10px 14px;margin:0 0 4px;}
+.g-intel td:last-child{color:var(--or-vif);font-weight:600;}
+.g-source a{color:var(--glace);}
+/* « Où tombe » (2026-11-30) : encart de recherche de la carte, façon Désert profond. */
+.ou-tombe{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap;}
+.ou-tombe input{flex:1;min-width:240px;max-width:460px;background:rgba(0,0,0,.35);border:1px solid var(--glace-sombre);border-radius:6px;color:#fff;padding:7px 10px;font-family:inherit;font-size:.9em;}
+.ou-tombe input:focus{outline:none;border-color:var(--glace);}
+.ou-tombe .aide{font-size:.78em;color:var(--texte-doux);}
+.ot-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:.9em;}
+.ot-l b{color:#fff;font-weight:600;}
+.rar{font-size:.76em;border-radius:10px;padding:1px 8px;border:1px solid var(--brun-bordure);color:var(--texte-doux);}
+.rar.r2{border-color:#3d6b85;color:var(--glace);}
+.rar.r3{border-color:var(--or-vif);color:var(--or-vif);}
+.mini-carte .pin.ultra{box-shadow:0 0 0 3px var(--or-vif),0 0 10px rgba(243,196,79,.8);}
+.g-src{font-size:.75em;color:#7fd1a8;margin-left:4px;cursor:help;vertical-align:1px;}
+.g-src.m{color:#e8b36a;}
+.g-legende{margin-top:8px !important;font-size:.8em !important;}
+.g-large{grid-column:1/-1;}
+.g-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:10px 0;}
+.g-table{width:100%;border-collapse:collapse;font-size:.8em;}
+.g-table caption{text-align:left;color:var(--glace);font-weight:600;padding:0 0 5px;}
+.g-table th{color:var(--texte-doux);font-weight:500;text-align:right;padding:3px 5px;border-bottom:1px solid var(--brun-bordure);font-size:.92em;}
+.g-table td{text-align:right;padding:3px 5px;color:#fff;border-bottom:1px solid rgba(255,255,255,.05);}
+.g-table td:first-child{text-align:left;}
+.g-table td .btn-mini{font-size:.95em;padding:2px 8px;white-space:normal;text-align:left;}
+.g-table tr.tot td{font-weight:700;color:var(--or-vif);border-top:1px solid var(--or-sombre);}
+/* Zones interdites à la construction (2026-11-28) : calque activable, 2D (SVG) et 3D (texture). */
+.zones-interdites{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.zones-interdites path{fill:rgba(214,48,40,.5);stroke:none;}
+.calque-img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.calque-chaleur{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.calque-chaleur path{fill:rgba(255,150,40,.42);}
+.calque-chaleur circle{fill:#ffb347;stroke:#5a1e00;stroke-width:.0015;}
+.vue-carte button.zones.chaud.actif{border-color:#ff9a3c;background:rgba(90,45,10,.6);}
+.vue-carte button.zones.froid.actif{border-color:#78beff;background:rgba(20,50,90,.6);}
+.choix-densite select{font-family:inherit;font-size:1em;background:#0d0705;color:var(--texte-beige);border:1px solid var(--brun-bordure);border-radius:5px;padding:3px 6px;}
+.note-zones.chaud{border-left-color:#ff9a3c;background:rgba(90,45,10,.22);}
+.note-zones.froid{border-left-color:#78beff;background:rgba(20,50,90,.25);}
+.note-zones.densite{border-left-color:var(--or-base);background:rgba(60,40,10,.3);}
+.vue-carte button.zones.actif{border-color:#d6463c;background:rgba(90,22,18,.6);}
+.note-zones{margin:0 0 10px;padding:8px 12px;border-left:3px solid #d6463c;background:rgba(90,22,18,.22);font-size:.82em;color:var(--texte-beige);border-radius:0 6px 6px 0;}
+.note-zones b{color:#ff9a8f;}
+.grille-carte .gl{position:absolute;background:rgba(255,255,255,.13);}
+.grille-carte .gt{position:absolute;font-size:.62em;color:rgba(255,255,255,.55);text-shadow:0 0 3px #000;font-weight:600;}
+.lieu-fiche{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;}
+.lieu-fiche .vig-lieu{width:140px;height:140px;border-radius:8px;border:1px solid var(--brun-bordure);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.lieu-fiche .vig-lieu img{max-width:100%;max-height:100%;}
+.lieu-fiche .vig-lieu img.glyphe{width:64px;height:64px;}
+.lieu-butin{margin-top:14px;}
+.lieu-butin .grille{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));}
+@media (max-width:700px){.lieu-fiche{grid-template-columns:1fr}}
+.lieu:hover,.lieu.vu{background:rgba(205,164,52,.1);}
+.lieu .alt{color:var(--or-sombre);white-space:nowrap;}
+.note{font-size:.76em;color:var(--or-sombre);margin-top:10px;}
+
+/* ── Fenêtre de fiche ────────────────────────────────────── */
+.voile{position:fixed;inset:0;z-index:300;background:rgba(5,3,1,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;}
+.voile[hidden]{display:none;}
+.fenetre{background:#140c05;border:1px solid var(--or-sombre);border-radius:10px;max-width:980px;width:100%;max-height:92vh;overflow-y:auto;position:relative;box-shadow:0 10px 60px rgba(0,0,0,.6);}
+.fermer{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--texte-doux);font-size:1.6em;cursor:pointer;line-height:1;z-index:2;}
+.fermer:hover{color:var(--or-vif);}
+.fiche{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;padding:22px;}
+.fiche .visuel{background:radial-gradient(circle at 50% 40%,#2a2016,#0a0603 75%);border:1px solid var(--brun-bordure);border-radius:8px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.fiche .visuel img{max-width:92%;max-height:92%;}
+.fiche h2{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.4em;padding-right:30px;}
+.fiche .meta{margin:6px 0 12px;display:flex;gap:6px;flex-wrap:wrap;}
+.fiche .court{color:var(--glace);font-size:.9em;margin-bottom:10px;}
+.fiche .desc{color:var(--texte-doux);white-space:pre-line;margin-bottom:14px;font-size:.92em;}
+.fiche h4{font-size:.74em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 6px;}
+.stats{width:100%;border-collapse:collapse;font-size:.86em;}
+.stats td{padding:4px 6px;border-bottom:1px solid rgba(59,42,22,.6);}
+.stats td:last-child{text-align:right;color:var(--or-vif);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ingr{display:flex;flex-wrap:wrap;gap:6px;}
+.ingr span{background:rgba(0,0,0,.3);border:1px solid var(--brun-bordure);border-radius:5px;padding:3px 8px;font-size:.8em;}
+.ingr b{color:var(--or-vif);font-weight:600;}
+.btn-3d{margin-top:12px;width:100%;}
+.modeles-pack{margin-top:10px;display:flex;flex-direction:column;gap:5px;}
+.mp-titre{font-size:.82em;color:var(--texte-doux);}
+.mp-btn{width:100%;text-align:left;font-size:.85em;padding:5px 9px;}
+
+/* ── Liens et liste de préparation (2026-11-28) ──────── */
+#fiche{padding:22px;}
+#fiche .fiche{padding:0;}
+.fiche-actions{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px;}
+.btn-mini{font-family:inherit;font-size:.8em;background:rgba(20,12,4,.9);border:1px solid var(--brun-bordure);border-radius:14px;color:var(--texte-doux);padding:4px 12px;cursor:pointer;white-space:nowrap;}
+.btn-mini:hover{border-color:var(--glace);color:#fff;}
+.btn-mini.on{border-color:#2d5a45;color:#7fd1a8;}
+.btn-mini.danger:hover{border-color:var(--corail);color:#f0a080;}
+.btn-liste{font-family:inherit;font-size:.84em;background:var(--glace-fond);border:1px solid var(--glace-sombre);border-radius:6px;color:var(--glace);padding:7px 12px;cursor:pointer;white-space:nowrap;}
+.btn-liste:hover{border-color:var(--glace);color:#fff;}
+.btn-liste b{color:#fff;}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:600;background:#10202a;border:1px solid var(--glace);color:#fff;padding:8px 16px;border-radius:18px;font-size:.85em;box-shadow:0 6px 30px rgba(0,0,0,.5);pointer-events:none;}
+.toast[hidden]{display:none;}
+.lp h2{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.4em;padding-right:30px;}
+.lp h4{font-size:.74em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px;}
+.lp .desc{color:var(--texte-doux);font-size:.88em;margin:6px 0 4px;max-width:760px;}
+.lp-objets{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+.lp-obj{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:rgba(20,12,4,.75);border:1px solid var(--brun-bordure);border-radius:6px;padding:5px 8px;}
+.lp-obj img,.lp-ico{width:36px;height:36px;object-fit:contain;}
+.lp-obj .nom{font-size:.9em;cursor:pointer;}
+.lp-obj .nom:hover{color:var(--or-vif);}
+.lp-q{display:flex;align-items:center;gap:4px;}
+.lp-q button{width:24px;height:24px;border-radius:50%;border:1px solid var(--brun-bordure);background:#0d0705;color:var(--texte-beige);cursor:pointer;font-size:.9em;line-height:1;}
+.lp-q button:hover{border-color:var(--or-base);}
+.lp-q input{width:52px;background:#0d0705;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:4px;padding:3px 4px;text-align:center;font-family:inherit;}
+.lp-raff{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:.82em;color:var(--texte-doux);margin-top:14px;}
+.lp-raff button{font-family:inherit;font-size:1em;background:none;border:1px solid var(--brun-bordure);color:var(--texte-doux);border-radius:5px;padding:3px 10px;cursor:pointer;}
+.lp-raff button.actif{border-color:var(--glace);color:var(--glace);background:var(--glace-fond);}
+.lp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;}
+@media (max-width:800px){.lp-cols{grid-template-columns:1fr}}
+.lp table{width:100%;border-collapse:collapse;font-size:.85em;}
+.lp td{padding:4px 6px;border-bottom:1px solid rgba(59,42,22,.6);vertical-align:middle;}
+.lp td.q{text-align:right;color:var(--or-vif);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;}
+.lp td.ic{width:30px;padding-right:0;}
+.lp td.ic img{width:26px;height:26px;object-fit:contain;display:block;}
+.lp td .st{display:block;font-size:.8em;color:var(--or-sombre);}
+.lp td.ctl{width:1%;white-space:nowrap;}
+.lp tr.final td{color:var(--glace);}
+.lp .eau td{color:var(--glace);}
+.lp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;}
+.lp .vide-l{color:var(--texte-doux);font-style:italic;padding:14px 0;}
+
+/* ── Visionneuse 3D ──────────────────────────────────────── */
+#vue3d .fenetre{max-width:1100px;overflow:hidden;}
+#vue3d-toile{width:100%;height:min(72vh,720px);display:block;background:radial-gradient(ellipse at 50% 35%,#2b2a2a,#0c0907 75%);cursor:grab;}
+#vue3d-toile:active{cursor:grabbing;}
+.vue3d-barre{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--brun-bordure);font-size:.82em;color:var(--texte-doux);}
+.vue3d-barre b{color:var(--or-vif);font-family:'Cinzel',serif;}
+#vue3d-etat{position:absolute;inset:0 0 50px 0;display:flex;align-items:center;justify-content:center;color:var(--texte-doux);pointer-events:none;}
+#vue3d-etat[hidden]{display:none;}   /* sinon display:flex l'emporte sur l'attribut hidden */
+
+@media (max-width:900px){
+  .carte-zone{grid-template-columns:1fr;}
+  .fiche{grid-template-columns:1fr;}
+  .fiche .visuel{max-width:260px;margin:0 auto;width:100%;}
+  .hero{flex-direction:column;text-align:center;}
+  .chiffres{justify-content:center;}
+}
+</style>
+</head>
+<body>
+<script src="auth-guard.js"></script>
+<script src="dune-tip.js" defer></script>
+<script src="page-guard.js" data-page="polarcap" data-defaut="wip"></script>
+
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="#9fd3ee" aria-hidden="true"><path d="M12 2l1.8 4.2L18 5l-1.2 4.2L21 11l-4.2 1.8L18 17l-4.2-1.2L12 21l-1.8-4.2L6 18l1.2-4.2L3 12l4.2-1.8L6 6l4.2 1.2L12 2zm0 6a4 4 0 100 8 4 4 0 000-8z"/></svg>
+    <div>
+      <div class="logo-title">Fosse Polaire</div>
+      <div class="logo-sub">Mise à jour 1.6 — données du jeu</div>
+    </div>
+  </div>
+  <a href="menu.html" class="btn-menu">Menu</a>
+</header>
+
+<main id="contenu">
+  <section class="hero">
+    <img src="polarcap/img/tarot.webp" alt="Carte de tarot de la Fosse Polaire">
+    <div>
+      <h1>La Fosse Polaire</h1>
+      <p class="sous">Tout ce qu'apporte la mise à jour 1.6 : une nouvelle carte glacée au nord d'Arrakis (« Polar Sink » en anglais, « Polar Cap » dans les fichiers du jeu ; la calotte polaire n'en est que la région la plus froide), la faction des convoyeurs d'eau, le froid comme nouvel ennemi, et l'équipement qui va avec.</p>
+      <span class="avert" id="builds"></span>
+      <div class="chiffres" id="chiffres"></div>
+    </div>
+  </section>
+
+  <div class="barre">
+    <nav class="onglets" id="onglets" aria-label="Rubriques"></nav>
+    <input class="recherche" id="recherche" type="search" placeholder="Rechercher (nom, description)…" aria-label="Rechercher">
+    <button class="btn-liste" id="btn-liste" data-ouvrir-liste data-tip="Les objets que vous visez, et tout ce qu’il faut réunir pour les fabriquer">🧰 Ma liste <b id="btn-liste-n">0</b></button>
+  </div>
+
+  <div id="rubrique"></div>
+</main>
+
+<!-- Fiche détaillée -->
+<div class="voile" id="voile-fiche" hidden>
+  <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="fiche-nom">
+    <button class="fermer" data-fermer aria-label="Fermer">×</button>
+    <div id="fiche"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Visionneuse 3D -->
+<div class="voile" id="vue3d" hidden>
+  <div class="fenetre" role="dialog" aria-modal="true" aria-label="Modèle 3D">
+    <button class="fermer" data-fermer aria-label="Fermer">×</button>
+    <canvas id="vue3d-toile"></canvas>
+    <div id="vue3d-etat">Chargement du modèle…</div>
+    <div class="vue3d-barre">
+      <span><b id="vue3d-nom"></b> — glisser pour tourner, molette pour zoomer.
+        <span data-tip="Textures et matériaux du jeu. La peinture personnalisable est montrée dans sa couleur de base, sans la teinture de faction ; ni usure ni saleté.">Peinture par défaut ⓘ</span></span>
+      <label><input type="checkbox" id="vue3d-tourne" checked> Rotation auto</label>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ── Données ────────────────────────────────────────────────────────────────
+const BASE = 'polarcap/';
+let DATA = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Texte du jeu : échappé, puis les mots « unique » du jeu (⟦…⟧) mis en valeur.
+const texte = s => esc(s).replace(/⟦(.*?)⟧/g, '<span class="uniq">$1</span>');
+const sansMarques = s => String(s ?? '').replace(/[⟦⟧]/g, '');
+
+// ── Rubriques ──────────────────────────────────────────────────────────────
+const fiches = new Map();      // id unique → { f, section }
+let rubrique = null;
+
+function pastilles(f) {
+  const p = [];
+  if (f.rarete) p.push(`<span class="pastille ${esc(f.rarete.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))}">${esc(f.rarete)}</span>`);
+  if (f.palier) p.push(`<span class="pastille">Palier ${esc(f.palier)}</span>`);
+  if (f.niveau != null) p.push(`<span class="pastille">Niveau ${esc(f.niveau)}</span>`);
+  if (f.rangs) p.push(`<span class="pastille">${f.rangs.length} rangs</span>`);
+  if (f.emprise) p.push(`<span class="pastille" data-tip="Place au sol et hauteur, en blocs de construction (l × L × H)">▦ ${esc(f.emprise)}</span>`);
+  if (f.modele) p.push('<span class="pastille p3d">3D</span>');
+  if (f.plan) p.push('<span class="pastille plan">Plan</span>');
+  if (f.provisoire) p.push('<span class="pastille prov" data-tip="Texte encore provisoire chez Funcom dans les fichiers du jeu">Provisoire</span>');
+  return p.join('');
+}
+
+function carteFiche(f, cle) {
+  const vig = f.img ? `<img src="${BASE + esc(f.img)}" alt="" loading="lazy">`
+    : f.modele ? `<span class="sans" data-vignette3d="${esc(f.modele)}">◇</span>` : '<span class="sans">◇</span>';
+  const court = f.court || (f.desc ? sansMarques(f.desc).slice(0, 140) : '') || (f.stats ? f.stats.map(s => s.join(' ')).join(' · ') : '');
+  return `<button class="carte-f" data-fiche="${esc(cle)}">
+    <span class="vig">${vig}</span>
+    <span class="corps">
+      <span class="nom">${texte(f.nom)}</span>
+      <span class="meta">${pastilles(f)}</span>
+      <span class="court">${esc(sansMarques(court))}</span>
+    </span>
+  </button>`;
+}
+
+function rendreSection(s, filtre) {
+  let html = `<p class="intro">${esc(s.intro || '')}</p>`;
+  if (s.extra && s.extra.arbre && !filtre) html += rendreArbre(s);
+  let n = 0;
+  for (const [gi, g] of s.groupes.entries()) {
+    const items = g.items.filter(f => !filtre || filtre(f));
+    if (!items.length) continue;
+    n += items.length;
+    html += `<div class="groupe"><h3>${esc(g.titre)} <span class="n">${items.length}</span></h3><div class="grille">`;
+    for (const f of items) html += carteFiche(f, `${s.id}|${gi}|${g.items.indexOf(f)}`);
+    html += '</div></div>';
+  }
+  if (s.extra && s.extra.presentes && !filtre) {
+    html += `<div class="groupe"><h3>Ressources présentes sur la carte <span class="n">${s.extra.presentes.length}</span></h3><div class="liste-simple">`
+      + s.extra.presentes.map(r => `<span class="pastille">${esc(r)}</span>`).join('') + '</div></div>';
+  }
+  if (!n) html += '<p class="vide">Rien ne correspond à la recherche dans cette rubrique.</p>';
+  return html;
+}
+
+// Arbre de progression : les cinq pistes comme sur la page Métiers, tous les paliers du
+// client de test, les nouveaux en bleu glace (cliquables → fiche). Option : replier les
+// suites de talents actuels pour ne garder que les nouveautés à leur place.
+let arbreReplie = false;          // par défaut : arbre complet, déplié (demande de la guilde)
+function rendreArbre(s) {
+  const a = s.extra.arbre;
+  const cleFiche = new Map();
+  s.groupes.forEach((g, gi) => g.items.forEach((f, i) => cleFiche.set(f.id, `${s.id}|${gi}|${i}`)));
+  const LIB = { BonusBasic: 'mission de base', BonusShort: 'mission courte', BonusLong: 'mission longue' };
+  const xp = Object.entries(a.xpMission?.apres || {}).map(([k, v]) => {
+    const av = a.xpMission.avant?.[k];
+    const lib = LIB[k] || k;
+    return av == null ? `${lib} <b>${v}</b> (nouveau)` : av === v ? `${lib} ${v}` : `${lib} ${av} → <b>${v}</b>`;
+  });
+  const total = a.pistes.reduce((n, p) => n + p.paliers.filter(k => k.nouveau).length, 0);
+  // Frise 1 → 100 par métier : un trait ocre par talent actuel, un point bleu par nouveau ;
+  // sous la frise, les nouveaux talents regroupés par nom (un talent à rangs = un seul nom).
+  const pos = n => ((Math.min(100, Math.max(1, n)) - 1) / 99 * 100).toFixed(2) + '%';
+  let frise = '<div class="frise"><div class="frise-ligne"><div></div><div class="frise-axe">'
+    + [1, 25, 50, 75, 100].map(n => `<span style="left:${pos(n)}">${n}</span>`).join('') + '</div></div>';
+  for (const p of a.pistes) {
+    const nouv = p.paliers.filter(k => k.nouveau);
+    frise += `<div class="frise-ligne"><div class="frise-nom">${esc(p.nom)}<small>+${nouv.length} talents</small></div><div><div class="frise-barre">`;
+    for (const k of p.paliers) {
+      const tip = esc(`Niv. ${k.niv} — ${sansMarques(k.nom)}${k.val ? ' (' + k.val + ')' : ''}`);
+      if (!k.nouveau) { frise += `<span class="fr-a" style="left:${pos(k.niv)}" data-tip="${tip}"></span>`; continue; }
+      const cle = k.fiche && cleFiche.get(k.fiche);
+      frise += `<button class="fr-n" style="left:${pos(k.niv)}" data-tip="${tip}"${cle ? ` data-fiche="${esc(cle)}"` : ''}><b>${k.niv}</b></button>`;
+    }
+    const parNom = new Map();
+    for (const k of nouv) { if (!parNom.has(k.nom)) parNom.set(k.nom, []); parNom.get(k.nom).push(k); }
+    frise += '</div><div class="frise-noms">' + [...parNom].map(([nom, ks]) => {
+      const cle = ks[0].fiche && cleFiche.get(ks[0].fiche);
+      const rangs = ks.length > 1 ? ` · ${ks.length} rangs cumulables` : '';
+      return `<button class="fr-chip"${cle ? ` data-fiche="${esc(cle)}"` : ''} data-tip="${esc(sansMarques(ks[0].desc || ''))}"><b>${texte(nom)}</b> <span>${ks[0].val ? esc(ks[0].val) + ' · ' : ''}niv. ${ks.map(k => k.niv).join(', ')}${rangs}</span></button>`;
+    }).join('') + '</div></div></div>';
+  }
+  frise += '</div>';
+  let html = `<div class="groupe"><h3>Arbre de progression <span class="n">${total} nouveaux talents</span></h3>
+    <div class="arbre-lire"><b>Comment lire.</b> Chaque métier monte du niveau 1 à 100 avec l'XP de piste ; à certains niveaux, un talent se débloque contre de l'épice (💎).
+      La mise à jour <b>ne modifie aucun talent existant</b> : il en ajoute 6 par métier, sur des niveaux qui n'avaient rien jusqu'ici.
+      Sur la frise, chaque trait ocre est un talent actuel, chaque point bleu un nouveau (survol = détail, clic = fiche).
+      Un même talent à plusieurs niveaux est un talent à rangs : chaque rang s'ajoute au précédent.`
+    + (xp.length ? `<br>XP de piste par mission du Landsraad : ${xp.join(' · ')}.` : '') + `</div>
+    ${frise}
+    <h4 class="arbre-sous">Détail par métier, comme sur la page Métiers</h4>
+    <div class="arbre-barre">
+      <div class="arbre-note">Chaque colonne liste les talents de la piste par niveau croissant.</div>
+      <div class="arbre-legende"><span><span class="cle-nouveau"></span> Nouveau</span><span><span class="cle-actuel"></span> Actuel</span>
+        <label><input type="checkbox" id="arbre-replie"${arbreReplie ? ' checked' : ''}> Replier les talents actuels</label></div>
+    </div><div class="arbre">`;
+  for (const p of a.pistes) {
+    const nouv = p.paliers.filter(k => k.nouveau).length;
+    html += `<div class="piste"><div class="piste-tete"><div class="nom">${esc(p.nom)}</div>
+      <div class="bilan">${p.avant.n} → <b>${p.apres.n}</b> paliers · 💎 ${p.avant.cout} → <b>${p.apres.cout}</b></div></div>`;
+    let suite = [];
+    const vider = () => {
+      if (!suite.length) return;
+      html += `<div class="repli">⋯ ${suite.length} talent${suite.length > 1 ? 's' : ''} actuel${suite.length > 1 ? 's' : ''} (niv. ${suite[0].niv}${suite.length > 1 ? '–' + suite[suite.length - 1].niv : ''})</div>`;
+      suite = [];
+    };
+    for (const k of p.paliers) {
+      if (!k.nouveau && arbreReplie) { suite.push(k); continue; }
+      vider();
+      const cle = k.fiche && cleFiche.get(k.fiche);
+      const tip = esc(sansMarques(k.desc || ''));
+      const corps = `<span class="niv">${k.niv}</span><span class="t">${texte(k.nom)}</span><span class="cout">💎 ${k.cout}</span>`
+        + `<span class="v">${esc(k.val || '')}</span>`;
+      html += cle
+        ? `<button class="palier nouveau" data-fiche="${esc(cle)}" data-tip="${tip}">${corps}</button>`
+        : `<div class="palier${k.nouveau ? ' nouveau' : ''}" data-tip="${tip}">${corps}</div>`;
+    }
+    vider();
+    html += '</div>';
+  }
+  return html + '</div></div>';
+}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'arbre-replie') { arbreReplie = e.target.checked; afficher(rubrique); }
+});
+
+// Vignettes 3D : pour les objets dont le jeu n'a pas (encore) d'icône — le badge « WIP » de
+// Funcom est écarté par le générateur — on rend le modèle 3D une fois, en image. Le rendu
+// vit dans le module de la visionneuse (window.vignette3D), chargé après ce script.
+function remplirVignettes(racine) {
+  const cases = [...racine.querySelectorAll('[data-vignette3d]')];
+  if (!cases.length) return;
+  if (!window.vignette3D) { addEventListener('vignette3d-prete', () => remplirVignettes(racine), { once: true }); return; }
+  (async () => {
+    for (const c of cases) {
+      const url = await window.vignette3D(c.dataset.vignette3d);
+      if (!url || !c.isConnected) continue;
+      const img = document.createElement('img');
+      img.src = url; img.alt = ''; img.title = 'Vignette tirée du modèle 3D (le jeu n’a pas encore d’icône)';
+      c.replaceWith(img);
+    }
+  })();
+}
+
+// ── Filière du froid ───────────────────────────────────────────────────────
+// Graphe data.filiere (tools/build_apercu_polarcap.js) : lieux → ressources → transformations →
+// usages. Colonnes par profondeur (plus long chemin depuis un lieu) ; usages et machines à
+// droite. Survol : la chaîne amont et aval s'allume. Clic : fiche, carte filtrée ou liste.
+let filiereSurvol = null;            // circuit allumé (reste allumé en quittant la case)
+const exemplesFarm = ['IsotopeGenerator_Placeable', 'IceRefinery_Placeable', 'ChromiumIngot', 'IsotopeFuel', 'PolarCapComponent1'];
+function rendreFiliere() {
+  const F = DATA.filiere;
+  if (!F) return '<p class="vide">Filière indisponible.</p>';
+  const N = new Map(F.noeuds.map(n => [n.id, n]));
+  const avant = new Map(), apres = new Map();
+  for (const l of F.liens) { (apres.get(l.de) || apres.set(l.de, []).get(l.de)).push(l); (avant.get(l.vers) || avant.set(l.vers, []).get(l.vers)).push(l); }
+  // Profondeur = plus long chemin depuis les lieux.
+  const prof = new Map();
+  const p = id => { if (prof.has(id)) return prof.get(id); prof.set(id, 0); const v = Math.max(0, ...(avant.get(id) || []).map(l => p(l.de) + 1)); prof.set(id, v); return v; };
+  for (const n of F.noeuds) p(n.id);
+  const derniere = Math.max(...F.noeuds.filter(n => n.type === 'ressource').map(n => prof.get(n.id))) + 1;
+  for (const n of F.noeuds) if (n.type === 'usage' || n.type === 'machine') prof.set(n.id, derniere);
+  const cols = Array.from({ length: derniere + 1 }, () => []);
+  for (const n of F.noeuds) cols[prof.get(n.id)].push(n);
+  // Ordre dans les colonnes : barycentre des voisins, deux allers-retours (moins de croisements).
+  const rang = new Map();
+  const placer = () => cols.forEach(c => c.forEach((n, i) => rang.set(n.id, i)));
+  cols[0].sort((a, b) => (apres.get(b.id) || []).length - (apres.get(a.id) || []).length);
+  placer();
+  const bary = (n, voisins) => { const v = voisins.get(n.id) || []; return v.length ? v.reduce((t, l) => t + rang.get(voisins === avant ? l.de : l.vers), 0) / v.length : rang.get(n.id); };
+  for (let k = 0; k < 3; k++) {
+    for (let c = 1; c < cols.length; c++) { cols[c].sort((a, b) => bary(a, avant) - bary(b, avant)); placer(); }
+    for (let c = cols.length - 2; c >= 0; c--) { cols[c].sort((a, b) => bary(a, apres) - bary(b, apres)); placer(); }
+  }
+  const nbLieux = cat => DATA.carte ? DATA.carte.lieux.filter(l => l.cat === cat).length : 0;
+  const iconeLieu = cat => { const l = DATA.carte && DATA.carte.lieux.find(x => x.cat === cat && x.icone); return l ? l.icone : null; };
+  const sousTitre = n => n.type === 'lieu' ? (n.cat ? `${nbLieux(n.cat)} sur la carte` : (n.note || 'Butin')) :
+    n.type === 'usage' ? `${n.objets.length} objet${n.objets.length > 1 ? 's' : ''}` :
+    n.type === 'machine' ? 'Machine (combustible)' :
+    (avant.get(n.id) || []).some(l => l.via) ? 'Transformé' : 'Ressource / composant';
+  // Station(s) de fabrication, écrites DANS la case d'arrivée : sur les liens, elles passaient
+  // sous les cases voisines et devenaient illisibles.
+  const stations = n => [...new Set((avant.get(n.id) || []).flatMap(l => l.via || []))].filter(v => v !== 'combustible');
+  const icone = n => {
+    if (n.img) return `<img src="${BASE + esc(n.img)}" alt="">`;
+    const ic = n.type === 'lieu' && n.cat ? iconeLieu(n.cat) : null;
+    if (ic) return `<img class="glyphe" src="${BASE + esc(ic)}" alt="">`;
+    return { lieu: '⌖', usage: '⚙', machine: '⚡' }[n.type] || '◇';
+  };
+  const fond = n => n.type === 'lieu' && n.cat ? (CATS[n.cat] || ['', '#0d0705'])[1] : '#0d0705';
+  const titres = cols.map((c, i) => i === 0 ? 'Où les trouver' : i === cols.length - 1 ? 'À quoi ça sert' : i === 1 ? 'Récolte & butin' : 'Transformation');
+  const parRess = F.noeuds.filter(n => n.type === 'ressource').length;
+  let h = `<p class="intro">Le froid est le nouvel ennemi de la Fosse Polaire : il faut s'en protéger (tenues isolées, talent « Survie dans le froid »), chauffer ses machines et ses véhicules. Tout repose sur ${parRess} ressources nouvelles, reliées ici à leurs lieux et à leurs usages, d'après les recettes et les tables de butin du jeu.</p>
+  <div class="farm-cherche">
+    <label for="farm-q">⛏ Quoi farmer ? Partez d'un objet, d'une machine ou d'un matériau</label>
+    <div class="farm-champ"><input type="search" id="farm-q" placeholder="Ex. : générateur isotopique, lingot de chromium, thermocœur…" autocomplete="off" spellcheck="false" role="combobox" aria-controls="farm-sugg" aria-autocomplete="list">
+    <div class="farm-sugg" id="farm-sugg" role="listbox" hidden></div></div>
+    <div class="farm-ex">Exemples : ${exemplesFarm.filter(x => DATA.atelier[x]).map(x => `<button class="fr-chip" data-farm="${esc(x)}">${esc(nomA(x))}</button>`).join('')}</div>
+    <p>Vous obtenez ce qu'il faut réunir jusqu'aux ressources brutes, <b>où les trouver sur la carte</b> (gisements par zone, butin par type de lieu, recyclage) et les machines à faire tourner, dans l'ordre.</p>
+  </div>
+  <div class="fil-intro">
+    <div><b>Survolez</b> une case : sa chaîne complète s'allume, d'où elle vient jusqu'à ce qu'elle permet de fabriquer.</div>
+    <div><b>Cliquez</b> : une ressource ou une machine ouvre « quoi farmer », un lieu ouvre la carte sur ce type de lieu, un usage liste les objets concernés.</div>
+    <div>Sous chaque ressource transformée, en orange : la <b>station</b> qui la fabrique (raffinerie, recycleur) et les ingrédients d'appoint.</div>
+  </div>
+  <div class="fil-trace" id="fil-trace" hidden>Circuit affiché : <b id="fil-trace-nom"></b><button data-effacer-circuit>✕ Effacer</button></div>
+  <div class="filiere" id="filiere"><svg class="fil-svg" id="fil-svg"></svg>
+  <div class="fil-cols" style="grid-template-columns:repeat(${cols.length},minmax(170px,1fr))">`;
+  cols.forEach((c, i) => {
+    h += `<div class="fil-col"><h4>${esc(titres[i])}</h4><div class="noeuds">`;
+    for (const n of c) {
+      const st = stations(n);
+      const via = st.length ? `<span class="via">⚙ ${esc(st.join(' · '))}${n.avec ? `<br>+ ${esc(n.avec.join(', '))}` : ''}</span>` : '';
+      h += `<button class="fil-n ${n.type}" data-noeud="${esc(n.id)}"><span class="ic" style="background:${fond(n)}">${icone(n)}</span><span class="t">${esc(n.nom)}<span class="s">${esc(sousTitre(n))}</span>${via}</span></button>`;
+    }
+    h += '</div></div>';
+  });
+  h += `</div></div>`;
+  return h;
+}
+// Liens tracés après mise en page (positions réelles des cases).
+function tracerFiliere() {
+  const zone = document.getElementById('filiere'), svg = document.getElementById('fil-svg');
+  if (!zone || !svg) return;
+  const F = DATA.filiere, base = zone.getBoundingClientRect();
+  const boite = id => { const el = zone.querySelector(`[data-noeud="${CSS.escape(id)}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { x1: r.left - base.left + zone.scrollLeft, x2: r.right - base.left + zone.scrollLeft, y: r.top - base.top + r.height / 2 }; };
+  const cols = zone.querySelector('.fil-cols');
+  svg.setAttribute('width', cols.scrollWidth); svg.setAttribute('height', cols.offsetHeight);
+  let h = '';
+  F.liens.forEach((l, i) => {
+    const a = boite(l.de), b = boite(l.vers); if (!a || !b) return;
+    const x1 = a.x2, x2 = b.x1, dx = Math.max(40, (x2 - x1) / 2);
+    h += `<path data-lien="${i}" class="${l.via ? 'fort' : ''}" d="M${x1},${a.y} C${x1 + dx},${a.y} ${x2 - dx},${b.y} ${x2},${b.y}"/>`;
+
+  });
+  svg.innerHTML = h;
+  surlignerFiliere(filiereSurvol);     // le retracé efface les classes : on remet la surbrillance
+}
+function surlignerFiliere(id) {
+  filiereSurvol = id;
+  const zone = document.getElementById('filiere'); if (!zone) return;
+  zone.classList.toggle('focus', !!id);
+  zone.querySelectorAll('.actif,.choisi').forEach(x => x.classList.remove('actif', 'choisi'));
+  const bandeau = document.getElementById('fil-trace');
+  if (bandeau) {
+    bandeau.hidden = !id;
+    const n = id && DATA.filiere.noeuds.find(x => x.id === id);
+    document.getElementById('fil-trace-nom').textContent = n ? n.nom : '';
+  }
+  if (!id) return;
+  const choisi = zone.querySelector(`[data-noeud="${CSS.escape(id)}"]`); if (choisi) choisi.classList.add('choisi');
+  const F = DATA.filiere, garde = new Set([id]), liensVus = new Set();
+  const marcher = (dep, sens) => { const pile = [dep]; while (pile.length) { const c = pile.pop(); F.liens.forEach((l, i) => { const [de, vers] = sens ? [l.de, l.vers] : [l.vers, l.de]; if (de === c) { liensVus.add(i); if (!garde.has(vers)) { garde.add(vers); pile.push(vers); } } }); } };
+  marcher(id, true); marcher(id, false);
+  garde.forEach(n => { const el = zone.querySelector(`[data-noeud="${CSS.escape(n)}"]`); if (el) el.classList.add('actif'); });
+  liensVus.forEach(i => zone.querySelectorAll(`[data-lien="${i}"]`).forEach(x => x.classList.add('actif')));
+}
+document.addEventListener('mouseover', e => {
+  if (rubrique !== 'filiere') return;
+  const n = e.target.closest('.fil-n');
+  if (n && n.dataset.noeud !== filiereSurvol) surlignerFiliere(n.dataset.noeud);   // en sortant : on garde
+});
+document.addEventListener('click', e => {
+  if (rubrique !== 'filiere') return;
+  // Effacer : bouton du bandeau, ou clic dans le vide du schéma.
+  if (e.target.closest('[data-effacer-circuit]') || (e.target.closest('#filiere') && !e.target.closest('.fil-n'))) surlignerFiliere(null);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fil-n'); if (!b) return;
+  const n = DATA.filiere.noeuds.find(x => x.id === b.dataset.noeud); if (!n) return;
+  const cleDe = id => { for (const s of DATA.sections) for (const [gi, g] of s.groupes.entries()) { const ii = g.items.findIndex(f => f.id === id); if (ii >= 0) return `${s.id}|${gi}|${ii}`; } return null; };
+  surlignerFiliere(n.id);           // le circuit cliqué reste allumé derrière la fenêtre
+  if (n.type === 'lieu') {
+    // Même libellé que le butin de DATA.sources : la fenêtre liste alors tout ce qu'on y trouve.
+    if (n.nom === 'Gisements de glace') return ouvrirFarm('GlacialIce');
+    return ouvrirTypeLieu(n.nom);
+  }
+  if (n.type === 'usage') {
+    const cartes = n.objets.map(id => { const k = cleDe(id); if (!k) return ''; const [sid, gi, ii] = k.split('|'); return carteFiche(DATA.sections.find(s => s.id === sid).groupes[+gi].items[+ii], k); }).join('');
+    return montrerFenetre(`<h2 id="fiche-nom">${esc(n.nom)}</h2><p class="desc" style="margin:6px 0 12px">${n.objets.length} objets fabriqués avec les ressources de la filière. Cliquez pour la fiche, « ← Retour » pour revenir à cette liste.</p><div class="grille">${cartes}</div>`);
+  }
+  const cle = n.fiche || n.id;
+  if (DATA.atelier[cle]) return ouvrirFarm(cle);   // ressource ou machine : quoi farmer (la fiche est à un clic)
+  const k = cleDe(cle);
+  if (k) ouvrirFiche(k);
+});
+addEventListener('resize', () => { if (rubrique === 'filiere') tracerFiliere(); });
+
+function filtreRecherche() {
+  const q = document.getElementById('recherche').value.trim().toLowerCase();
+  if (!q) return null;
+  return f => [f.nom, f.court, f.desc, f.id].some(v => v && String(v).toLowerCase().includes(q));
+}
+
+// ── Guide rapide (2026-11-30, demande de la guilde ; revu le même jour contre le datamine) ──────
+// Chaque affirmation porte sa source : ◆ = lu dans les fichiers du jeu (DATA ou tables citées
+// ci-dessous), ⓜ = d'après le guide de method.gg, non vérifiable dans le client.
+//   · accès : DA_SQ_WaterWars (étapes FR du parcours « Sang et glace », accès et survie SEULEMENT,
+//     pas d'histoire) ; condition m_TargetIntelPointsSpent = 1200 ;
+//   · fabricateur polaire : nœud DA_BLD_C4PolarFabricator_Placeable, m_IntelPointsCost = 0 ;
+//   · coûts, sources, zones, abris : DATA (à jour à chaque régénération) ;
+//   · talent « Survie dans le froid » : 5 rangs de +5 (metiers.json), soit +25.
+function rendreGuide() {
+  const A = DATA.atelier;
+  const D = '<span class="g-src" data-tip="Vérifié dans les fichiers du jeu">◆</span>';
+  const M = '<span class="g-src m" data-tip="D\'après le guide de method.gg, non vérifiable dans les fichiers du jeu">ⓜ</span>';
+  const cout = id => { const v = A[id] && A[id].v && A[id].v[0]; return v ? `<div class="g-cout">${v.ing.map(([k, q]) => `<span>${q} × ${esc(nomA(k))}</span>`).join('')}</div>` : ''; };
+  const fiche = (id, txt) => { const c = cleDeId(id); return c ? `<button class="btn-mini" data-fiche="${esc(c)}">${esc(txt)}</button>` : ''; };
+  const farm = id => A[id] ? `<button class="btn-mini farm" data-farm="${esc(id)}">⛏ ${esc(nomA(id))}</button>` : '';
+  const lieu = nom => { const i = DATA.carte ? DATA.carte.lieux.findIndex(l => l.nom === nom) : -1; return i >= 0 ? `<button class="btn-mini" data-lieu="${i}">📍 ${esc(nom)}</button>` : ''; };
+  const xingow = ((DATA.sources || {}).PolarCapComponent1 || {}).m;
+  const ch = (DATA.carte && DATA.carte.chaleur) || {};
+  const interdit = DATA.carte && DATA.carte.part_interdite;
+  // Coût des trois tenues isolées, pièce par pièce, et total du set (recettes du jeu).
+  const TENUES = [
+    ['Armure d\'éclaireur', 'Insulated_Combat_Choam_Light06_', ['Helmet', 'Top', 'Gloves', 'Bottom', 'Boots']],
+    ['Armure lourde', 'Insulated_Combat_Choam_Heavy06_', ['Helmet', 'Top', 'Gloves', 'Bottom', 'Shoes']],
+    ['Distille isolé', 'ExplorationSuit_Choam_06_', ['Mask', 'Top', 'Gloves', 'Boots']],
+  ];
+  const tableTenue = ([titre, pre, pieces]) => {
+    const ids = pieces.map(p => pre + p).filter(id => A[id] && A[id].v);
+    if (!ids.length) return '';
+    const res = [];
+    for (const id of ids) for (const [k] of A[id].v[0].ing) if (!res.includes(k)) res.push(k);
+    const q = (id, k) => (A[id].v[0].ing.find(x => x[0] === k) || [])[1] || 0;
+    const ligne = id => `<tr><td>${fiche(id, A[id].n) || esc(A[id].n)}</td>${res.map(k => `<td>${q(id, k) || '–'}</td>`).join('')}</tr>`;
+    return `<table class="g-table"><caption>${esc(titre)} — ${ids.length} pièces</caption>
+      <tr><th></th>${res.map(k => `<th>${esc(nomA(k))}</th>`).join('')}</tr>${ids.map(ligne).join('')}
+      <tr class="tot"><td>Total du set</td>${res.map(k => `<td>${ids.reduce((s, id) => s + q(id, k), 0)}</td>`).join('')}</tr></table>`;
+  };
+  return `<div class="guide">
+  <div class="g-tete"><h2>🧭 Aller à la Fosse Polaire sans geler</h2>
+    <p>Le chemin d'accès, ce qu'il faut emporter et les trois premiers objectifs sur place. Les noms sont ceux du jeu en français.</p>
+    <p class="g-legende">${D} vérifié dans les fichiers du jeu &nbsp;·&nbsp; ${M} d'après le guide de method.gg, non vérifiable dans les fichiers</p></div>
+
+  <div class="g-frise">
+    <div class="g-etape"><div class="ic">🔓</div><h3>Débloquer ${D}</h3><p>Avoir dépensé <b>1 200 points d'intel</b>. Le contrat <q>Murmures de pénurie</q> apparaît alors dans le Parcours, section <q>Sang et glace</q>.</p></div>
+    <div class="g-etape"><div class="ic">📜</div><h3>Chasse aux rumeurs ${D}</h3><p>Aller à une boutique, un village ou une ville.</p></div>
+    <div class="g-etape"><div class="ic">🍵</div><h3>Village d'Harko ${D}</h3><p>Aller voir <b>Elara</b> chez Hannivar, au village d'Harko.</p></div>
+    <div class="g-etape"><div class="ic">🛻</div><h3>Le Carrefour ${D}</h3><p>Retrouver <b>Clairby</b> au Carrefour et le laisser vous conduire à la Fosse Polaire. Il vous y attend tant que vous n'êtes pas prêt. Au départ, le jeu prévient qu'on peut ne pas revenir au bassin de Hagga avant un moment, et conseille un équipement en <b>duraluminium</b>.</p></div>
+    <div class="g-etape"><div class="ic">🔥</div><h3>Arrivée ${D}</h3><p>Se réchauffer auprès du feu de camp avant de sortir de la grotte, puis traverser la toundra sans mourir de froid jusqu'à <b>Port-Glace</b>, le comptoir de la zone.</p></div>
+    <div class="g-etape"><div class="ic">↩️</div><h3>Revenir ${M}</h3><p>Le PNJ de voyage de Port-Glace ramène au bassin de Hagga, à Arrakeen ou au village d'Harko.</p></div>
+    <div class="g-etape"><div class="ic">🚁</div><h3>Y retourner ${D}</h3><p>Pour voyager ensuite vers la Fosse Polaire, le jeu exige d'avoir avancé dans le parcours « Sang et glace » et un <b>ornithoptère équipé d'un bloc d'alimentation polaire</b>.</p></div>
+    <div class="g-etape"><div class="ic">🧭</div><h3>Choisir son instance ${D}</h3><p>La Fosse Polaire est la seule carte où l'on choisit son instance à chaque voyage. La fenêtre « Choisir une instance » range les instances par onglets <b>Guilde</b>, <b>Amis</b> et <b>Autres</b>, avec leur population (faible à pleine) et les étiquettes « Recommandée » et « Récente ». Pour jouer ensemble, prenez l'instance de l'onglet Guilde.</p></div>
+  </div>
+
+  <div class="g-grille">
+    <div class="g-bloc"><h3>🎒 Le sac avant de partir ${M}</h3><ul>
+      <li class="check"><b>Armes et armure</b> : le jeu conseille le duraluminium ${D}, le plastanium est l'idéal.</li>
+      <li class="check"><b>Base</b> : ferraille, granit ou plastone, unités de jalonnement pour plus qu'un abri.</li>
+      <li class="check"><b>Énergie</b> : cellules d'énergie pour le générateur de la base.</li>
+      <li class="check"><b>Grandes cellules de carburant</b> (option) : pour les véhicules, seulement s'il reste de la place dans l'inventaire.</li>
+      <li class="check"><b>Eau</b> : un grand literjon plein. Option : de quoi poser un piège à vent et une citerne.</li>
+      <li class="check"><b>Fibre végétale</b> : toutes les tenues isolées en demandent (de 17 à 19 pour un set complet, tableau plus bas).</li>
+      <li class="check"><b>Répliquant solido</b> : facultatif, mais pratique.</li>
+      <li class="check"><b>Fer, aluminium, titane, stravidium, jasmium</b> ${D} : aucun gisement dans la Fosse Polaire. Fer et aluminium ne s'y obtiennent qu'en recyclant les débris trouvés en butin ; titane, stravidium et jasmium, pas du tout. Apportez des lingots.</li>
+    </ul></div>
+
+    <div class="g-bloc g-alerte"><h3>⚠ Les véhicules ne démarrent pas seuls ${D}</h3><ul>
+      <li>D'après le jeu, aucun véhicule ne fonctionne sur la calotte sans son <b>bloc d'alimentation polaire</b>, fabriqué au fabricateur polaire. Bloc de moto des sables :</li>
+    </ul>${cout('SandbikeGenerator_PolarCap_6')}<div class="g-liens">${fiche('SandbikeGenerator_PolarCap_6', 'Bloc de moto')}${fiche('BuggyGenerator_PolarCap_6', 'Bloc de buggy')}</div></div>
+
+    <div class="g-bloc"><h3>🏗 Objectif 1 : une base alimentée ${D}</h3><ul>
+      <li><b>Un seul sous-fief</b> dans la zone : choisissez bien l'endroit.</li>
+      ${interdit ? `<li><b>${interdit} % de la carte est interdite à la construction</b> (toute la calotte, un grand bloc au nord-est, des couloirs entre les lieux) : vérifiez sur la carte avant de poser.</li>` : ''}
+      <li>Objectif du jeu : <q>Construire une base sur la calotte polaire et l'alimenter en énergie</q>.</li>
+    </ul><div class="g-liens"><button class="btn-mini" data-guide-carte="zones">🚫 Zones interdites</button></div></div>
+
+    <div class="g-bloc"><h3>❄ Objectif 2 : le fabricateur polaire ${D}</h3><ul>
+      <li>Dans l'arbre technologique, sans coût en points d'intel. À poser, il coûte :</li></ul>${cout('PolarFabricator_Placeable')}<ul>
+      <li><b>Lingot de chromium</b> = 6 masses de chromium, à la petite raffinerie de minerai : une raffinerie dans la base est indispensable.</li>
+      <li><b>Masse de chromium</b> : gisements de la Concession de Shakkad${(DATA.sources.ChromiumMass || {}).m ? ', ou chez Xingow' : ''}.</li>
+      <li><b>Thermocœur</b> : ne se fabrique pas. Grottes, coffres uniques, trésors enfouis${xingow ? `, ou chez Xingow à Port-Glace (${xingow[0][1]} glace traitée)` : ''}.</li>
+    </ul><div class="g-liens">${farm('ChromiumMass')}${farm('PolarCapComponent1')}${fiche('PolarFabricator_Placeable', 'Fiche du fabricateur')}</div></div>
+
+    <div class="g-bloc"><h3>🔥 Survivre au froid ${D}</h3><ul>
+      <li><b>Thermocapsule</b> : réduit l'accumulation de froid, mais l'organisme s'y habitue, et reprise trop vite elle agit moins. Se fabrique sur soi ou au fabricateur polaire :</li></ul>${cout('HeatConsumable')}<ul>
+      ${ch.abris ? `<li><b>Abris chauds et feux de camp</b> : ${ch.abris.length} abris et ${(ch.feux || []).length} feux sur la carte, calque « Chaleur ».</li>` : ''}
+      <li>Talent <b>Survie dans le froid</b> (Exploration) : 5 rangs cumulables de +5 de protection contre le froid, soit +25 au total.</li>
+    </ul><div class="g-liens">${fiche('HeatConsumable', 'Thermocapsule')}<button class="btn-mini" data-guide-carte="chaleur">🔥 Calque chaleur</button>${lieu('Port-Glace')}</div></div>
+  </div>
+
+  <div class="g-bloc g-large"><h3>🧥 Objectif 3 : une tenue isolée complète ${D}</h3><ul>
+    <li>Objectif du jeu : <q>Vous équiper d'une armure lourde ou d'éclaireur de convoyeur d'eau complète et isolée</q>, fabriquée au fabricateur polaire. Coût pièce par pièce, recettes du jeu :</li>
+  </ul><div class="g-tables">${TENUES.map(tableTenue).join('')}</div>
+  <ul><li>Le <b>froid</b> est la 9ᵉ résistance du jeu : l'Optimiseur la calcule, protection chaleur/froid comprise.</li></ul></div>
+  <div class="g-bloc g-large"><h3>🗺 Plan de progression, une fois installé</h3>
+  <p class="g-court"><b>En bref :</b> suivez la quête principale. Elle ouvre les portes de la calotte et le marchand Xingow ${M}. La quête annexe utile (celle de Cyro) se fait en chemin, et le farm se règle sur ce que demande chaque étape.</p>
+  <div class="g-plan">
+    <div class="g-phase"><h4>1 · Dans la toundra : la tenue et le farm de base</h4><ol>
+      <li><b>Tenue de convoyeur d'eau isolée</b>, d'éclaireur ou lourde ${D} : recherche sans point d'intel, 30 de protection contre le froid en set complet ${M}. Coût par pièce dans le tableau plus haut.</li>
+      <li><b>Thermocœurs et thermotissu</b> ${M} : coffres des grottes de l'ouest (Concession de Shakkad). Les deux meilleures sorties sont la Carrière de Rondo (12 à 15 coffres) et le trajet Passage souterrain → La Lucarne (6 à 7 coffres).</li>
+      <li><b>Masse de chromium</b> ${M} : autour de l'Épave du Severny Krag et dans les grottes voisines. Elle se récolte au tailleray, puis se raffine à la petite raffinerie (6 masses par lingot, sans eau ${D}).</li>
+      <li><b>Thermocapsules</b> : à fabriquer, ou à acheter 200 solaris à Port-Glace ${M}.</li>
+    </ol><div class="g-liens">${lieu('Carrière de Rondo')}${lieu('Passage souterrain')}${lieu('La Lucarne')}${lieu('Épave du Severny Krag')}${farm('PolarCapComponent1')}${farm('PolarCapComponent3')}${farm('ChromiumMass')}</div></div>
+
+    <div class="g-phase"><h4>2 · La quête principale, dans l'ordre ${D}</h4><ol>
+      <li><q>Des directives au compte-gouttes</q> : de Port-Glace vers l'épave à l'ouest, puis le site d'un crash d'ornithoptère.</li>
+      <li><q>Des ennuis comme s'il en pleuvait</q> : trois indices sur le site du crash, puis retour à Port-Glace.</li>
+      <li><q>La demeure estivale</q> :
+        <ul>
+          <li>Recherchez et fabriquez le <b>bloc d'alimentation polaire de moto</b> (40 points d'intel ${D}). La <b>graisse résistante au froid</b> se trouve dans les coffres de l'Épave du Severny Krag, et la dernière salle en contient beaucoup ${M}.</li>
+          <li>À Port-Glace, prenez le contrat de <b>Cyro</b> au tableau : c'est la quête annexe à faire ${M}.</li>
+          <li>À la Demeure de Bewt, faites le plein de <b>bobines chauffantes</b> : d'après method.gg, on ne les trouve qu'ici ${M}. La salle verrouillée (vagues d'ennemis) termine la quête de Cyro et ouvre un coffre ultra-rare ${M}.</li>
+        </ul></li>
+      <li><q>La glace doit couler à flots</q> : les tours de garde de la calotte, pour ouvrir ses portes.</li>
+      <li><q>Le cœur gelé</q> : le point d'accès des convoyeurs d'eau, puis les tunnels de la calotte. Thermocœurs industriels et fourrure de Bjondax en chemin ${M}. Dangereux en simple tenue de convoyeur d'eau ${M}.</li>
+      <li><q>Le complexe</q> : le donjon.</li>
+      <li><q>Une crise évitée de peu</q> : retour à Port-Glace.</li>
+    </ol><div class="g-liens">${lieu('Port-Glace')}${lieu('Demeure de Bewt')}${fiche('SandbikeGenerator_PolarCap_6', 'Bloc polaire de moto')}${farm('PolarCapComponent2')}${farm('PolarCapComponent9')}</div></div>
+
+    <div class="g-phase"><h4>3 · Avant la calotte : le froid sérieux</h4><ol>
+      <li><b>Distille isolé</b> ${D} : 40 points d'intel par pièce. Il apporte 75 de protection contre le froid, et les guides le jugent indispensable sur la calotte ${M}.</li>
+      <li><b>Thermocapsules puissantes</b> : deux fois plus efficaces que les normales ${M}.</li>
+      <li>Talent <b>Survie dans le froid</b> ${D} : premiers rangs aux niveaux de piste 4 et 21.</li>
+      <li><b>Kit buggy pour la glace</b> ${D} : bloc polaire de buggy et tailleray à glace de buggy (40 points d'intel chacun), plus la cabine isolée. La glace brute ne se récolte qu'au tailleray de buggy ${M}. On ne construit pas sur la calotte : les guides conseillent d'y aller en ornithoptère et d'assembler le buggy sur place ${M}.</li>
+    </ol><div class="g-liens">${fiche('ExplorationSuit_Choam_06_Top', 'Distille isolé')}${fiche('B1C4_Unique_Consumable_T2', 'Thermocapsule puissante')}${fiche('BuggyGenerator_PolarCap_6', 'Bloc polaire de buggy')}${fiche('BuggyMining_Polarcap_6', 'Tailleray à glace')}${fiche('BuggyHullFront_Insulated_6', 'Cabine isolée')}</div></div>
+
+    <div class="g-phase"><h4>4 · Ensuite : la glace, Xingow et le haut de gamme</h4><ol>
+      <li><b>Raffinerie de glace</b> (40 points d'intel ${D}) : 1 glace brute donne 1 glace traitée, la monnaie de Xingow. 10 glaces brutes donnent 1 deutérium, qui entre dans presque tous les objets haut de gamme ${M}.</li>
+      <li><b>Thermocœurs industriels</b> (70 pour la raffinerie ${D}) : dans les points de contrôle et les tours du mur de glace, pas dans les portails ${M}.</li>
+      <li><b>Xingow</b>, débloqué par la quête ${M}, vend contre de la glace traitée : chromium, thermocœurs, thermotissu, brevets de machines, et le distille isolé d'Hannivar (100 de protection, le meilleur du jeu selon method.gg ${M}).</li>
+    </ol><div class="g-liens">${fiche('IceRefinery_Placeable', 'Raffinerie de glace')}${lieu('Point de contrôle de la calotte polaire')}${farm('PolarCapComponent8')}</div></div>
+
+    <div class="g-phase"><h4>Points d'intel : ce qui en coûte ${D}</h4>
+      <p class="g-court" style="background:none;border:0;padding:0 0 6px;color:var(--texte-doux)">Dans la catégorie Polaire, 114 recherches sur 131 sont gratuites : elles se débloquent par la progression, les schémas trouvés ou les brevets achetés. Seules celles-ci coûtent des points. Comptez au moins 200 points pour l'essentiel (blocs moto et buggy, tailleray à glace, raffinerie, une partie du distille). Les points viennent des montées de niveau, jusqu'au niveau 125, du scan des lieux et des camps nettoyés ${M}.</p>
+      <table class="g-table g-intel">
+        <tr><td>Bloc d'alimentation polaire (moto, buggy, 3 ornithoptères, roue tout-terrain), chacun</td><td>40</td></tr>
+        <tr><td>Tailleray à glace de buggy</td><td>40</td></tr>
+        <tr><td>Distille isolé, par pièce</td><td>40</td></tr>
+        <tr><td>Raffinerie de glace · générateur isotopique · château d'eau, chacun</td><td>40</td></tr>
+        <tr><td>Moto des sables en chromium · buggy en chromium</td><td>40 · 60</td></tr>
+      </table></div>
+  </div></div>
+
+  <p class="g-source">◆ : parcours « Sang et glace », textes d'interface du voyage (choix d'instance, conditions, avertissement de départ), recettes, tables de butin, carte et arbre technologique du jeu en 1.6 (identiques au client de test, vérifié le 2026-12-01). ⓜ : guides de method.gg (<a href="https://www.method.gg/dune-awakening/how-to-unlock-and-get-to-the-polar-cap-new-zone-in-dune-awakening" target="_blank" rel="noopener">accès</a>, <a href="https://www.method.gg/dune-awakening/dune-awakening-blood-and-ice-walkthrough-polar-cap-campaign" target="_blank" rel="noopener">campagne</a>, <a href="https://www.method.gg/dune-awakening/how-to-get-and-use-thermocores-in-dune-awakening" target="_blank" rel="noopener">thermocœurs</a>, <a href="https://www.method.gg/dune-awakening/glacial-ice-processed-ice-and-deuterium-a-guide-to-ice-in-dune-awakening-polar-sink" target="_blank" rel="noopener">glace</a>, <a href="https://www.method.gg/dune-awakening/cold-protection-in-dune-awakening-all-items-augments-and-methods-to-survive-the-cold" target="_blank" rel="noopener">froid</a>), parus avant la sortie : à revérifier en jeu.</p>
+</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-guide-carte]'); if (!b) return;
+  if (b.dataset.guideCarte === 'zones') zonesOn = true; else chaleurOn = true;
+  afficher('carte');
+});
+
+function afficher(id) {
+  rubrique = id;
+  document.querySelectorAll('.onglet').forEach(b => b.classList.toggle('actif', b.dataset.id === id));
+  const zone = document.getElementById('rubrique');
+  const filtre = filtreRecherche();
+  if (id === 'carte') { zone.innerHTML = rendreCarte(); monterTerrain(); }
+  else if (id === 'guide') { zone.innerHTML = rendreGuide(); }
+  else if (id === 'filiere') { zone.innerHTML = rendreFiliere(); requestAnimationFrame(tracerFiliere); setTimeout(tracerFiliere, 400); }
+  else {
+    const s = DATA.sections.find(x => x.id === id);
+    zone.innerHTML = s ? rendreSection(s, filtre) : '';
+    remplirVignettes(zone);
+  }
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+
+// Recherche : filtre la rubrique ouverte, et indique le nombre de résultats par onglet.
+document.getElementById('recherche').addEventListener('input', () => {
+  const filtre = filtreRecherche();
+  document.querySelectorAll('.onglet').forEach(b => {
+    const s = DATA.sections.find(x => x.id === b.dataset.id);
+    if (!s) return;
+    const n = s.groupes.reduce((t, g) => t + g.items.filter(f => !filtre || filtre(f)).length, 0);
+    b.querySelector('.n').textContent = n;
+  });
+  if (rubrique === 'carte' && filtre) {
+    // En recherche, on quitte la carte pour la première rubrique qui a des résultats.
+    const s = DATA.sections.find(x => x.groupes.some(g => g.items.some(filtre)));
+    if (s) return afficher(s.id);
+  }
+  afficher(rubrique);
+});
+
+// ── Carte ──────────────────────────────────────────────────────────────────
+const CATS = {
+  carriere: ['Carrières de glace', '#5fb4f0'], base: ['Avant-postes', '#e0533c'], casse: ['Casses', '#e89a3c'],
+  manoir: ['Manoirs', '#c06ee8'], grotte: ['Grottes', '#7fe0d0'], epave: ['Épaves', '#f0e070'], donjon: ['Donjons', '#7fe07f'], gouffre: ['Gouffres', '#9fd3ee'], comptoir: ['Comptoirs', '#ffd36a'],
+};
+const catsOff = new Set();
+let vueCarte = '3d';             // '3d' (par défaut, demande de l'utilisateur) : terrain en relief (module en bas de page) ; '2d' : image et points
+let exagTerrain = 2;             // exagération verticale de la vue 3D
+let zonesOn = false;             // calque des zones interdites à la construction (data.carte.zones_interdites)
+let chaleurOn = false, froidOn = false;   // calques data.carte.chaleur (abris + feux) et densité « froid »
+let densiteVue = null;           // clé d'une carte de densité de ressource affichée (data.carte.densites)
+const densiteDe = cle => (DATA.carte.densites || []).find(d => d.cle === cle);
+function rendreCarte() {
+  const c = DATA.carte;
+  if (!c) return '<p class="vide">Carte indisponible.</p>';
+  const parCat = {};
+  for (const l of c.lieux) (parCat[l.cat] = parCat[l.cat] || []).push(l);
+  const pins = c.lieux.map((l, i) => catsOff.has(l.cat) ? '' :
+    `<span class="pin ${l.icone ? 'icone' : ''} ${l.cat === 'donjon' ? 'donjon' : ''}" data-lieu="${i}" style="left:${l.x * 100}%;top:${l.y * 100}%;background:${(CATS[l.cat] || ['', '#ccc'])[1]}" data-tip="${esc(l.nom)}\n${esc(l.type)} · case ${esc(l.case || '?')} · altitude ${l.z} m\nCliquer pour la fiche du lieu">${l.icone ? `<img src="${BASE + esc(l.icone)}" alt="">` : ''}</span>`).join('');
+  // Grille du site : 10 × 10 cases d'environ 400 m (colonnes 1-10, lignes A-J du haut en bas).
+  let grille = '<div class="grille-carte">';
+  for (let k = 1; k < 10; k++) grille += `<div class="gl" style="left:${k * 10}%;top:0;bottom:0;width:1px"></div><div class="gl" style="top:${k * 10}%;left:0;right:0;height:1px"></div>`;
+  for (let k = 0; k < 10; k++) grille += `<div class="gt" style="left:${k * 10 + 0.6}%;top:0.4%">${k + 1}</div><div class="gt" style="left:0.5%;top:${k * 10 + 3.6}%">${'ABCDEFGHIJ'[k]}</div>`;
+  grille += '</div>';
+  const filtres = Object.entries(CATS).filter(([k]) => parCat[k]).map(([k, [lab, col]]) =>
+    `<button class="filtre ${catsOff.has(k) ? 'off' : ''}" data-cat="${k}"><span class="pt" style="background:${col}"></span>${esc(lab)}<span class="n">${parCat[k].length}</span></button>`).join('');
+  const liste = Object.entries(CATS).filter(([k]) => parCat[k] && !catsOff.has(k)).flatMap(([k]) =>
+    parCat[k].slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(l =>
+      `<div class="lieu" data-lieu="${c.lieux.indexOf(l)}"><span>${esc(l.nom)}<span class="case">${esc(l.case || '')}</span></span><span class="alt">${esc(CATS[k][0].replace(/s$/, ''))}</span></div>`)).join('');
+  const km = c.cote_m / 1000;
+  const cadre = vueCarte === '3d'
+    ? `<div class="carte-cadre" id="cadre-3d"><div class="terrain-etat" id="terrain-etat">Chargement du relief…</div>
+        <div class="terrain-bulle" id="terrain-bulle" hidden></div>
+        <div class="terrain-aide">Glisser : tourner · clic droit : déplacer · molette : zoom</div></div>`
+    : `<div class="carte-cadre">
+      <img class="fond" src="${BASE + esc(c.fond)}" alt="Carte de la Fosse Polaire">
+      ${grille}
+      ${froidOn && densiteDe('froid') ? `<img class="calque-img" src="${BASE + esc(densiteDe('froid').img)}" alt="">` : ''}
+      ${densiteVue && densiteDe(densiteVue) ? `<img class="calque-img" src="${BASE + esc(densiteDe(densiteVue).img)}" alt="">` : ''}
+      ${zonesOn ? svgZones(c) : ""}
+      ${chaleurOn ? svgChaleur(c) : ''}
+      ${pins}
+      <div class="echelle">1 km<div class="barre-e" style="width:${100 / km}%;min-width:30px"></div></div>
+    </div>`;
+  const ouTombe = DATA.ouTombe && Object.keys(DATA.ouTombe).length
+    ? `<div class="ou-tombe"><input id="ou-tombe" list="ou-tombe-liste" placeholder="Où tombe… (arme, plan, armure, composant)" autocomplete="off" aria-label="Où tombe un objet">
+        <datalist id="ou-tombe-liste">${nomsOuTombe().map(([, n]) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+        <span class="aide">${Object.keys(DATA.ouTombe).length} objets : les lieux où ils peuvent tomber, et la rareté du coffre.</span></div>` : '';
+  return `${ouTombe}<p class="intro">La carte de la Fosse Polaire couvre <b>${km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km de côté</b>. ${c.lieux.length} lieux positionnés depuis les niveaux du jeu. Survolez un point pour son nom, cliquez pour sa fiche (case de grille, altitude, butin du donjon et du gouffre).</p>
+  <div class="vue-carte">
+    <button data-vue="2d" class="${vueCarte === '2d' ? 'actif' : ''}">Vue 2D</button>
+    <button data-vue="3d" class="${vueCarte === '3d' ? 'actif' : ''}">Vue 3D (relief)</button>
+    ${c.zones_interdites?.length ? `<button class="zones ${zonesOn ? 'actif' : ''}" data-zones aria-pressed="${zonesOn}" data-tip="Afficher les zones où le jeu interdit de construire">🚫 Zones interdites à la construction</button>` : ''}
+    ${c.chaleur ? `<button class="zones chaud ${chaleurOn ? 'actif' : ''}" data-chaleur aria-pressed="${chaleurOn}" data-tip="Abris où le froid ne mord pas, et feux de camp">🔥 Chaleur</button>` : ''}
+    ${densiteDe('froid') ? `<button class="zones froid ${froidOn ? 'actif' : ''}" data-froid aria-pressed="${froidOn}" data-tip="Carte du froid du jeu : plus c’est bleu, plus il fait froid">❄ Froid</button>` : ''}
+    ${(c.densites || []).some(d => d.cle !== 'froid') ? `<label class="choix-densite" data-tip="Où la ressource apparaît (carte de densité du jeu)">⛏ <select id="densite-vue"><option value="">Ressource : aucune</option>${c.densites.filter(d => d.cle !== 'froid').map(d => `<option value="${esc(d.cle)}" ${densiteVue === d.cle ? 'selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label>` : ''}
+    ${vueCarte === '3d' ? `<label data-tip="Exagère les hauteurs pour mieux lire le relief (×1 = réel)">Relief ×<input type="range" id="exag-terrain" min="1" max="5" step="0.5" value="${exagTerrain}"><b id="exag-val">${exagTerrain}</b></label>` : ''}
+  </div>
+  ${zonesOn ? noteZones(c) : ""}
+  ${chaleurOn ? noteChaleur(c) : ''}
+  ${froidOn ? '<p class="note-zones froid"><b>Froid</b> (en bleu, plus c’est opaque, plus il fait froid) : carte du froid du jeu (« Coldness »). Le froid monte de la toundra vers la calotte ; abris et feux le tiennent à distance.</p>' : ''}
+  ${densiteVue && densiteDe(densiteVue) ? noteDensite(densiteDe(densiteVue)) : ''}
+  <div class="carte-zone">
+    ${cadre}
+    <div>
+      <div class="legende">${filtres}</div>
+      <div class="lieux-liste">${liste}</div>
+      <p class="note">${esc(c.note)}</p>
+    </div>
+  </div>`;
+}
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-vue]');
+  if (v) { vueCarte = v.dataset.vue; afficher('carte'); return; }
+  if (e.target.closest('[data-zones]')) { zonesOn = !zonesOn; afficher('carte'); return; }
+  if (e.target.closest('[data-chaleur]')) { chaleurOn = !chaleurOn; afficher('carte'); return; }
+  if (e.target.closest('[data-froid]')) { froidOn = !froidOn; afficher('carte'); return; }
+  const vd = e.target.closest('[data-voir-densite]');
+  if (vd) { densiteVue = vd.dataset.voirDensite; fermerVoiles(document.getElementById('voile-fiche')); afficher('carte'); document.querySelector('.vue-carte')?.scrollIntoView({ block: 'start' }); return; }
+  const f = e.target.closest('.filtre');
+  if (f) { const k = f.dataset.cat; catsOff.has(k) ? catsOff.delete(k) : catsOff.add(k); afficher('carte'); }
+});
+// Calque des zones interdites : emprises au sol des volumes « DuneBlockBuildablesVolume » du jeu,
+// en coordonnées de carte 0-1 (générateur). viewBox 0-1 étiré sur le cadre carré. Un seul tracé, peint
+// une fois : les zones qui se chevauchent ne foncent pas (toutes tournent dans le même sens).
+function svgZones(c) {
+  return '<svg class="zones-interdites" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path d="' + c.zones_interdites.map(p => 'M' + p.map(q => q.join(' ')).join('L') + 'Z').join('') + '"/></svg>';
+}
+// Chaleur : abris (HeatSourceVolume : intérieurs où le froid ne mord pas) en orange, feux en points.
+function svgChaleur(c) {
+  const h = c.chaleur;
+  return '<svg class="calque-chaleur" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="' +
+    h.abris.map(p => 'M' + p.map(q => q.join(' ')).join('L') + 'Z').join('') + '"/>' +
+    h.feux.map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="0.0045"/>').join('') + '</svg>';
+}
+function noteChaleur(c) {
+  return '<p class="note-zones chaud"><b>Chaleur</b> : en orange, ' + c.chaleur.abris.length + ' abris où une source de chaleur tient le froid à distance ' +
+    '(surtout des intérieurs : manoir de Bewt, bases des convoyeurs d’eau, grottes) ; en points, ' + c.chaleur.feux.length + ' feux de camp et braseros. ' +
+    'Volumes et feux lus dans les niveaux du jeu ; certains sont en intérieur ou sous terre.</p>';
+}
+function noteDensite(d) {
+  return '<p class="note-zones densite"><b style="color:' + d.couleur + '">' + esc(d.nom) + '</b> : zones où le jeu fait apparaître ' +
+    (d.cle === 'tresors' ? 'les trésors enfouis' : 'cette ressource') + ' (carte de densité du client : plus c’est opaque, plus il y en a). ' +
+    'Le serveur tire les points exacts dans ces zones au démarrage du monde : le client ne les connaît pas.' +
+    (d.objet && DATA.atelier[d.objet] ? ' <button class="btn-mini" data-farm="' + esc(d.objet) + '">⛏ Quoi farmer</button>' : '') + '</p>';
+}
+function noteZones(c) {
+  return '<p class="note-zones"><b>Zones interdites à la construction</b> (en rouge) : ' + c.zones_interdites.length +
+    ' zones du jeu, environ <b>' + c.part_interdite + ' % de la carte</b>, dont toute la calotte glaciaire. On ne peut y poser ' +
+    'ni console de sous-fief ni extension : le jeu refuse une extension « trop proche d’une zone interdite », donc la place ' +
+    'libre autour de votre console limite aussi la taille de la base. Une seule console de sous-fief par joueur sur cette carte ' +
+    '(trois à Hagga). Emprises au sol lues dans les niveaux du jeu ; certaines zones de grotte sont souterraines et ne gênent pas en surface.</p>';
+}
+document.addEventListener('change', e => { if (e.target.id === 'densite-vue') { densiteVue = e.target.value || null; afficher('carte'); } });
+// Vue 3D : le module (bas de page) expose window.terrain3D, peut-être pas encore chargé.
+function monterTerrain() {
+  const cadre = document.getElementById('cadre-3d');
+  if (!cadre) return;
+  const lieux = DATA.carte.lieux.map((l, i) => ({ ...l, i, couleur: (CATS[l.cat] || ['', '#ccc'])[1] })).filter(l => !catsOff.has(l.cat));
+  const calques = {
+    zones: zonesOn ? DATA.carte.zones_interdites : null, chaleur: chaleurOn ? DATA.carte.chaleur : null,
+    images: [froidOn && densiteDe('froid'), densiteVue && densiteDe(densiteVue)].filter(Boolean).map(d => BASE + d.img),
+  };
+  if (window.terrain3D) window.terrain3D.monter(cadre, lieux, exagTerrain, calques);
+  else addEventListener('terrain3d-pret', () => monterTerrain(), { once: true });
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'exag-terrain') return;
+  exagTerrain = +e.target.value;
+  document.getElementById('exag-val').textContent = exagTerrain;
+  if (window.terrain3D) window.terrain3D.exagerer(exagTerrain);
+});
+
+// Survol croisé liste ↔ carte.
+document.addEventListener('mouseover', e => {
+  const l = e.target.closest('[data-lieu]');
+  document.querySelectorAll('[data-lieu].vu').forEach(x => x.classList.remove('vu'));
+  if (l) document.querySelectorAll(`[data-lieu="${l.dataset.lieu}"]`).forEach(x => x.classList.add('vu'));
+});
+
+// ── Effets d'un augment : fourchette par qualité (le craft tire une valeur dedans) ──
+const CIBLES_AUG = { BattleRifle: 'fusils de combat', Rifle: 'fusils', SMG: 'mitraillettes', Pistol: 'pistolets', Shotgun: 'fusils à pompe', LMG: 'mitrailleuses',
+  Sniper: 'fusils de précision', Dirk: 'dagues', Kindjal: 'kindjals', Sword: 'épées', Rapier: 'rapières', DualDaggers: 'doubles dagues', Disruptor: 'disrupteurs',
+  Utility: 'objets utilitaires', Stillsuit: 'distilles', ScoutArmor: 'armures légères', HeavyArmor: 'armures lourdes', Shield: 'boucliers', PowerPack: 'batteries' };
+function rendreAugment(a) {
+  const fmt = (v, u) => (v > 0 ? '+' : '') + num1(v) + u;
+  const plage = (r, u) => !r ? '—' : r.min === r.max ? fmt(r.min, u) : `${fmt(r.min, u)} à ${fmt(r.max, u)}`;
+  const qs = a.effets[0] ? [a.effets[0].qMin, a.effets[0].qMax].filter((q, i, t) => t.indexOf(q) === i) : [];
+  let h = `<h4>Effets</h4><table class="stats prod"><tr><th>Statistique</th>${qs.map(q => `<th>Qualité ${q}</th>`).join('')}</tr>`
+    + a.effets.map(e => `<tr><td>${esc(e.stat)}</td>${qs.map(q => `<td style="color:${e.malus ? '#e07a6a' : '#7fd1a8'};white-space:nowrap">${plage(q === e.qMin ? e.bas : e.haut, e.unite)}</td>`).join('')}</tr>`).join('') + '</table>';
+  const cibles = [...new Set((a.cibles || []).map(c => CIBLES_AUG[c] || c))];
+  h += `<p class="note">La valeur est tirée au hasard dans la fourchette à la fabrication. En vert : bonus, en rouge : malus.${cibles.length ? ' S’applique aux ' + esc(cibles.join(', ')) + '.' : ''}</p>`;
+  return h;
+}
+
+// ── Production d'une machine (recettes, débit, combustible, effet) ──────────
+const duree = sec => sec >= 3600 ? num1(sec / 3600) + ' h' : sec >= 60 ? num1(sec / 60) + ' min' : num1(sec) + ' s';
+const num1 = v => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const listeQ = l => l.map(([n, q]) => `${num1(q)} × ${esc(n)}`).join(' + ');
+function rendreProduction(p) {
+  let h = '';
+  const lignes = [];
+  if (p.boost) lignes.push(['Effet', `+${p.boost.pct} % de vitesse aux raffineries ${p.boost.cibles.join(', ')}`]);
+  for (const c of p.combustible || []) {
+    const parH = 3600 / c.duree;
+    lignes.push(['Combustible', `${c.nom} : 1 unité dure ${duree(c.duree)} (${parH >= 1 ? num1(parH) + ' par heure' : num1(parH * 24) + ' par jour'})`]);
+  }
+  if (p.resume) lignes.push(['Recettes', `${p.resume.total} : ` + Object.entries(p.resume.parType).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} ${t.toLowerCase()}`).join(', ')]);
+  if (lignes.length) h += '<h4>Fonctionnement</h4><table class="stats">' + lignes.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>';
+  if (p.recettes && p.recettes.length) {
+    const comparer = p.recettes.some(r => r.compare);
+    h += `<h4>Production (${p.recettes.length} recette${p.recettes.length > 1 ? 's' : ''})</h4><table class="stats prod"><tr><th>Entrée → sortie</th><th>Durée</th><th>Par heure</th>${comparer ? '<th>Ailleurs (le plus rapide)</th>' : ''}</tr>`
+      + p.recettes.map(r => {
+        const sortie = r.sortie.length ? listeQ(r.sortie) : (r.eauSortie ? `${num1(r.eauSortie)} ml d'eau` : '—');
+        const eau = r.eau ? `<br><small>eau consommée : ${num1(r.eau)} ml</small>` : '';
+        const parH = r.parHeure ? num1(r.parHeure) : r.eauParHeure ? num1(r.eauParHeure) + ' ml' : '—';
+        const cmp = r.compare ? `${esc(r.compare.station)} : ${duree(r.compare.t)} pour ${listeQ(r.compare.entree)}` : '';
+        return `<tr><td>${listeQ(r.entree)} → <b>${sortie}</b>${eau}</td><td>${duree(r.t)}</td><td>${parH}</td>${comparer ? `<td><small>${cmp}</small></td>` : ''}</tr>`;
+      }).join('') + '</table><p class="note">Débit d’une machine seule, sans le refroidisseur industriel (+25 %) ni autre bonus.</p>';
+  }
+  return h;
+}
+
+// ── Fenêtre à pile ─────────────────────────────────────────────────────────
+// Une fiche ouverte DEPUIS une fenêtre (objet d'une liste, lieu d'une mini-carte) empile la
+// précédente : « ← Retour » y revient, au lieu de perdre où l'on en était.
+const pileFenetre = [];
+let lienFenetre = null;          // lien de la fenêtre ouverte (« fiche=… »), reporté dans l'adresse
+function montrerFenetre(h, lien) {
+  const voile = document.getElementById('voile-fiche'), zone = document.getElementById('fiche');
+  if (!voile.hidden && zone.innerHTML) pileFenetre.push({ h: zone.innerHTML, lien: lienFenetre }); else pileFenetre.length = 0;
+  lienFenetre = lien || null; poserLien(lienFenetre);
+  zone.innerHTML = (pileFenetre.length ? '<button class="retour" data-retour>← Retour</button>' : '') + h;
+  remplirVignettes(zone);
+  voile.hidden = false;
+  zone.closest('.fenetre').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-retour]')) return;
+  const zone = document.getElementById('fiche');
+  if (!pileFenetre.length) return;
+  const prec = pileFenetre.pop();
+  zone.innerHTML = prec.h; lienFenetre = prec.lien; poserLien(lienFenetre); remplirVignettes(zone);
+  if (zone.querySelector('.lp')) rafraichirListe();   // la liste a pu changer entre-temps
+});
+
+// ── Fiche de lieu (clic sur un point, en 2D comme en 3D, ou dans la liste) ──
+function ouvrirLieu(i) {
+  const l = DATA.carte.lieux[i];
+  if (!l) return;
+  const coul = (CATS[l.cat] || ['', '#ccc'])[1];
+  const vis = l.image ? `<img src="${BASE + esc(l.image)}" alt="">`
+    : l.icone ? `<img class="glyphe" src="${BASE + esc(l.icone)}" alt="">` : '';
+  let h = `<div class="lieu-fiche"><div class="vig-lieu" style="background:${l.image ? '#0d0705' : coul}">${vis}</div><div>
+    <h2 id="fiche-nom">${esc(l.nom)}</h2>
+    <div class="meta"><span class="pastille">${esc(l.type)}</span><span class="pastille">Case ${esc(l.case || '?')}</span><span class="pastille">Altitude ${esc(l.z)} m</span></div>
+    <div class="fiche-actions">${boutonLien()}${(l.marchands || []).map(n => `<button class="btn-mini farm" data-marchand="${esc(n)}">🛒 Marchand : ${esc(n)}</button>`).join('')}</div>
+    <p class="desc" style="margin-top:10px">Position sur la carte du site : colonne ${esc((l.case || '').slice(1))}, ligne ${esc((l.case || '').slice(0, 1))} (cases d'environ 400 m).</p></div></div>`;
+  if (l.butin) {
+    const s = DATA.sections.find(x => x.id === 'donjons');
+    const gi = s ? s.groupes.findIndex(g => g.titre === l.butin) : -1;
+    if (gi >= 0) {
+      const g = s.groupes[gi];
+      h += `<div class="lieu-butin"><h4>Butin ${l.cat === 'gouffre' ? 'du gouffre' : 'du donjon'} (${g.items.length})</h4><div class="grille">`
+        + g.items.map((f, ii) => carteFiche(f, `donjons|${gi}|${ii}`)).join('') + '</div></div>';
+    }
+  }
+  montrerFenetre(h, 'lieu=' + lieuId(l));
+}
+window.ouvrirLieu = ouvrirLieu;
+
+// ── Fiche détaillée ────────────────────────────────────────────────────────
+function ouvrirFiche(cle) {
+  const [sid, gi, ii] = cle.split('|');
+  const s = DATA.sections.find(x => x.id === sid);
+  const f = s && s.groupes[+gi] && s.groupes[+gi].items[+ii];
+  if (!f) return;
+  let h = '<div class="fiche"><div>';
+  h += `<div class="visuel">${f.img ? `<img src="${BASE + esc(f.img)}" alt="">` : `<span class="sans" style="font-size:3em;color:var(--or-sombre)"${f.modele ? ` data-vignette3d="${esc(f.modele)}"` : ''}>◇</span>`}</div>`;
+  if (f.modele) h += `<button class="btn glace btn-3d" data-3d="${esc(f.modele)}" data-nom="${esc(sansMarques(f.nom))}">Voir en 3D</button>`;
+  // Pack de décorations (brevet MTX_…) : un modèle par posable du pack (2026-11-30).
+  if (f.modeles) h += `<div class="modeles-pack"><div class="mp-titre">Le pack contient ${f.modeles.length} objets :</div>${f.modeles.map(m =>
+    `<button class="btn mp-btn" data-3d="${esc(m.modele)}" data-nom="${esc(sansMarques(m.nom))}">◈ ${esc(m.nom)}</button>`).join('')}</div>`;
+  h += '</div><div>';
+  h += `<h2 id="fiche-nom">${texte(f.nom)}</h2><div class="meta">${pastilles(f)}<span class="pastille">${esc(s.titre)} · ${esc(s.groupes[+gi].titre)}</span></div>`;
+  const cleFarm = f.fab || (DATA.atelier[f.id] ? f.id : null);
+  h += `<div class="fiche-actions">${boutonLien()}${cleFarm ? `<button class="btn-mini farm" data-farm="${esc(cleFarm)}" data-tip="Ce qu’il faut réunir, où le trouver sur la carte et quelles machines utiliser">⛏ Quoi farmer</button>` : ''}${f.fab ? boutonAjout(f.fab) : ''}</div>`;
+  if (f.court) h += `<div class="court">${texte(f.court)}</div>`;
+  if (f.desc) h += `<div class="desc">${texte(f.desc)}</div>`;
+  if (f.stats && f.stats.length) h += '<h4>Caractéristiques</h4><table class="stats">' + f.stats.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>';
+  if (f.production) h += rendreProduction(f.production);
+  if (f.augment) h += rendreAugment(f.augment);
+  if (f.rangs) {
+    h += `<h4>Rangs (${f.rangs.length}, cumulables)</h4><table class="stats">` + f.rangs.map(([niv, cout], i) => `<tr><td>Rang ${i + 1} — niveau de piste ${niv}</td><td>💎 ${cout} épice</td></tr>`).join('') + '</table>';
+  } else if (f.cout != null) h += `<h4>Coût</h4><table class="stats"><tr><td>Niveau de piste requis</td><td>${f.niveau}</td></tr><tr><td>Coût</td><td>💎 ${f.cout} épice</td></tr></table>`;
+  if (f.recette) {
+    const r = f.recette;
+    h += `<h4>Fabrication${r.qualite ? ` <small style="text-transform:none;letter-spacing:0">(qualité ${r.qualite}, la première fabricable)</small>` : ''}</h4><table class="stats">`;
+    if (r.station && r.station.length) h += `<tr><td>Station</td><td>${esc(r.station.join(', '))}</td></tr>`;
+    if (r.temps) h += `<tr><td>Durée</td><td>${esc(r.temps)} s</td></tr>`;
+    if (r.eau) h += `<tr><td>Eau</td><td>${esc(r.eau.toLocaleString('fr-FR'))}</td></tr>`;
+    h += '</table>';
+    if (r.ingredients && r.ingredients.length) h += '<div class="ingr" style="margin-top:8px">' + r.ingredients.map(([n, q]) => `<span><b>${esc(q)}</b> × ${esc(n)}</span>`).join('') + '</div>';
+  }
+  if (f.deblocage && f.deblocage.intel) h += `<h4>Déblocage</h4><table class="stats"><tr><td>Arbre technologique</td><td>${esc(f.deblocage.intel)} pts d'intel</td></tr></table>`;
+  if (f.butin && f.butin.length) h += '<h4>Où le trouver</h4><div class="liste-simple">' + f.butin.map(b => `<span class="pastille">${esc(b)}</span>`).join('') + '</div>';
+  if (f.prix) h += `<h4>Valeur</h4><table class="stats"><tr><td>Prix marchand de base</td><td>${esc(f.prix.toLocaleString('fr-FR'))} Solaris</td></tr></table>`;
+  h += '</div></div>';
+  montrerFenetre(h, 'fiche=' + encodeURIComponent(f.id));
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-fiche]');
+  if (c) return ouvrirFiche(c.dataset.fiche);
+  const li = e.target.closest('[data-lieu]');
+  if (li) return ouvrirLieu(+li.dataset.lieu);
+  const t = e.target.closest('[data-3d]');
+  if (t && window.ouvrir3D) return window.ouvrir3D(t.dataset['3d'], t.dataset.nom);
+  if (e.target.closest('[data-fermer]') || e.target.classList.contains('voile')) fermerVoiles(e.target.closest('.voile'));
+});
+function fermerVoiles(v) {
+  const cible = v || [...document.querySelectorAll('.voile:not([hidden])')].pop();
+  if (!cible) return;
+  cible.hidden = true;
+  if (cible.id === 'voile-fiche') { pileFenetre.length = 0; lienFenetre = null; poserLien(null); }
+  if (cible.id === 'vue3d' && window.fermer3D) window.fermer3D();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerVoiles(); });
+
+// ── Liens partageables (2026-11-28) ────────────────────────────────────────
+// Chaque fiche, lieu ou liste a son adresse : polarcap.html#fiche=<id>, #lieu=<nom@case>,
+// #liste=<id*qté,…>. L'adresse suit la fenêtre ouverte (et « ← Retour ») ; un lien collé sur
+// Discord ouvre la page sur la bonne fiche (l'alerte spoil d'avant la sortie est retirée).
+let ONGLETS = [];
+function poserLien(lien) {
+  const v = '#' + (lien || rubrique || 'carte');
+  if (location.hash !== v) history.replaceState(null, '', v);
+}
+const lieuId = l => encodeURIComponent(l.nom + '@' + (l.case || ''));
+function cleDeId(id) {
+  for (const s of DATA.sections) for (const [gi, g] of s.groupes.entries()) {
+    const ii = g.items.findIndex(f => f.id === id); if (ii >= 0) return s.id + '|' + gi + '|' + ii;
+  }
+  return null;
+}
+const boutonLien = () => '<button class="btn-mini" data-copier-lien data-tip="Adresse directe de cette fiche, à coller sur Discord">🔗 Copier le lien</button>';
+function urlActuelle() { return location.origin + location.pathname + location.search + location.hash; }
+function copier(texte, message) {
+  const repli = () => window.prompt('Copiez ce texte :', texte);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texte).then(() => toast(message), repli);
+  else repli();
+}
+let minuteurToast = 0;
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.hidden = false;
+  clearTimeout(minuteurToast); minuteurToast = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function ouvrirDepuisLien() {
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch { return false; }
+  const m = h.match(/^(fiche|lieu|liste|farm|marchand)=(.+)$/);
+  if (!m) return false;
+  if (m[1] === 'fiche') {
+    const k = cleDeId(m[2]); if (!k) return false;
+    afficher(k.split('|')[0]); ouvrirFiche(k); return true;
+  }
+  if (m[1] === 'marchand') {
+    if (!(DATA.marchands || []).some(x => x.nom === m[2])) return false;
+    afficher(ONGLETS.includes('filiere') ? 'filiere' : 'carte'); ouvrirMarchand(m[2]); return true;
+  }
+  if (m[1] === 'farm') {
+    if (!DATA.atelier[m[2]]) return false;
+    afficher(ONGLETS.includes('filiere') ? 'filiere' : 'carte'); ouvrirFarm(m[2]); return true;
+  }
+  if (m[1] === 'lieu') {
+    const i = DATA.carte ? DATA.carte.lieux.findIndex(l => decodeURIComponent(lieuId(l)) === m[2]) : -1;
+    if (i < 0) return false;
+    afficher('carte'); ouvrirLieu(i); return true;
+  }
+  const partagee = lireListeLien(m[2]);
+  if (!Object.keys(partagee.objets).length) return false;
+  afficher(ONGLETS.includes(rubrique) ? rubrique : 'carte');
+  ouvrirListe(partagee); return true;
+}
+addEventListener('hashchange', () => {
+  if (!DATA) return;
+  if (ouvrirDepuisLien()) return;
+  const id = location.hash.slice(1);
+  if (ONGLETS.includes(id) && id !== rubrique) afficher(id);
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-copier-lien]')) copier(urlActuelle(), 'Lien copié — collez-le sur Discord');
+});
+
+// ── Liste de préparation (« panier de craft », 2026-11-28) ─────────────────
+// On ajoute des objets depuis leur fiche ; la page additionne leurs recettes, en remontant
+// les intermédiaires (lingots, composants) jusqu'aux ressources brutes, à partir de
+// DATA.atelier (recettes du jeu, live compris). Gardée dans le navigateur (localStorage).
+// Un matériau raffiné a une recette par taille de raffinerie : on prend celle choisie,
+// sinon la plus proche. Calcul par lancements entiers (on ne lance pas un demi-raffinage).
+const CLE_LISTE = 'polarcap_liste';
+const RAFF = { petite: 'Petites', moyenne: 'Moyennes', grande: 'Grandes', rapide: 'Rapides' };
+const ORDRE_RAFF = { petite: ['petite', 'moyenne', 'grande', 'rapide'], moyenne: ['moyenne', 'petite', 'grande', 'rapide'],
+  grande: ['grande', 'moyenne', 'petite', 'rapide'], rapide: ['rapide', 'moyenne', 'petite', 'grande'] };
+function chargerListe() {
+  let l; try { l = JSON.parse(localStorage.getItem(CLE_LISTE)); } catch { l = null; }
+  l = l && typeof l === 'object' ? l : {};
+  return { objets: l.objets && typeof l.objets === 'object' ? l.objets : {}, raff: RAFF[l.raff] ? l.raff : 'moyenne', stock: Array.isArray(l.stock) ? l.stock : [] };
+}
+let liste = chargerListe();
+let listeVue = null;              // liste affichée : la mienne, ou une liste reçue par lien
+function garderListe() {
+  try { localStorage.setItem(CLE_LISTE, JSON.stringify(liste)); } catch { /* navigation privée pleine */ }
+  majBoutonListe();
+}
+const nbListe = l => Object.values(l.objets).reduce((t, q) => t + (+q || 0), 0);
+function majBoutonListe() { const n = document.getElementById('btn-liste-n'); if (n) n.textContent = nbListe(liste); }
+const boutonAjout = fab => {
+  const q = liste.objets[fab];
+  return q ? '<button class="btn-mini on" data-ajouter="' + esc(fab) + '" data-tip="Ajouter un exemplaire de plus">✓ Dans ma liste (×' + q + ') ＋1</button>'
+    : '<button class="btn-mini" data-ajouter="' + esc(fab) + '" data-tip="Additionner sa recette, jusqu’aux ressources brutes">＋ Ajouter à ma liste</button>';
+};
+const nomA = id => (DATA.atelier[id] || {}).n || id;
+const imgA = (id, cls) => { const a = DATA.atelier[id]; return a && a.img ? '<img class="' + (cls || '') + '" src="' + BASE + esc(a.img) + '" alt="" loading="lazy">' : ''; };
+function variante(id, raff) {
+  const v = (DATA.atelier[id] || {}).v; if (!v) return null;
+  if (!v.some(x => x.taille)) return v[0];
+  for (const t of ORDRE_RAFF[raff]) { const x = v.find(y => y.taille === t); if (x) return x; }
+  return v[0];
+}
+function calculer(l) {
+  const stock = new Set(l.stock), choisis = l.objets;
+  const fabrique = id => (id in choisis || !stock.has(id)) ? variante(id, l.raff) : null;
+  // Ordre : un objet n'est traité qu'une fois TOUS ses consommateurs traités (tri topologique),
+  // pour arrondir les lancements sur le besoin total et non recette par recette.
+  const ordre = [], etat = new Map();
+  const visiter = id => {
+    if (etat.has(id)) return;            // 1 = en cours (boucle de recettes : arête ignorée), 2 = fini
+    etat.set(id, 1);
+    const v = fabrique(id); if (v) for (const [k] of v.ing) visiter(k);
+    etat.set(id, 2); ordre.push(id);
+  };
+  Object.keys(choisis).forEach(visiter);
+  const besoin = new Map(Object.entries(choisis).map(([k, q]) => [k, +q || 0]));
+  const brut = new Map(), etapes = [], fait = new Set(); let eau = 0;
+  const ajouter = (m, k, q) => m.set(k, (m.get(k) || 0) + q);
+  for (const id of ordre.reverse()) {
+    fait.add(id);
+    const d = besoin.get(id) || 0; if (!d) continue;
+    const v = fabrique(id);
+    if (!v) { ajouter(brut, id, d); continue; }
+    const n = Math.ceil(d / v.q);
+    etapes.push({ id, d, n, v, final: id in choisis });
+    if (v.eau) eau += n * v.eau;
+    for (const [k, q] of v.ing) ajouter(fait.has(k) ? brut : besoin, k, n * q);
+  }
+  return { brut: [...brut].sort((a, b) => b[1] - a[1]), etapes: etapes.reverse(), eau };
+}
+const entier = v => Math.round(v).toLocaleString('fr-FR');
+function rendreListe(l) {
+  const partagee = l !== liste;
+  const ids = Object.keys(l.objets);
+  let h = '<div class="lp"><h2 id="fiche-nom">' + (partagee ? 'Liste de préparation reçue' : 'Ma liste de préparation') + '</h2>';
+  h += '<p class="desc">' + (partagee
+    ? 'Quelqu’un vous a envoyé cette liste. Vous pouvez la reprendre à votre compte : elle remplace ou complète la vôtre.'
+    : 'Les objets que vous visez, et tout ce qu’il faut réunir pour les fabriquer, en remontant jusqu’aux ressources brutes. La liste est gardée dans ce navigateur.') + '</p>';
+  if (!ids.length) {
+    return h + '<p class="vide-l">Votre liste est vide. Ouvrez la fiche d’un objet qui a une recette et cliquez sur « ＋ Ajouter à ma liste ».</p></div>';
+  }
+  h += '<div class="lp-objets">' + ids.map(id => {
+    const k = cleDeId(id) || cleDeId(id + '_Schematic');
+    const q = l.objets[id];
+    return '<div class="lp-obj">' + (imgA(id) || '<span class="lp-ico"></span>') +
+      '<span class="nom"' + (k ? ' data-fiche="' + esc(k) + '"' : '') + '>' + esc(nomA(id)) + '</span>' +
+      (partagee ? '<b class="q">× ' + q + '</b><span></span>'
+        : '<span class="lp-q"><button data-q="-1" data-id="' + esc(id) + '" aria-label="Un de moins">−</button><input type="number" min="1" max="9999" value="' + q + '" data-qte="' + esc(id) + '" aria-label="Quantité"><button data-q="1" data-id="' + esc(id) + '" aria-label="Un de plus">+</button></span>' +
+          '<button class="btn-mini danger" data-retirer="' + esc(id) + '" aria-label="Retirer de la liste">✕</button>') + '</div>';
+  }).join('') + '</div>';
+  h += '<div class="lp-raff">Raffineries utilisées : ' + Object.entries(RAFF).map(([k, n]) =>
+    '<button data-raff="' + k + '" class="' + (l.raff === k ? 'actif' : '') + '">' + n + '</button>').join('') +
+    ' <span data-tip="Une même ressource se raffine à des rendements différents selon la taille de la raffinerie (Mélange : 100 sable d’épice pour 1 en petite, 10 000 pour 200 en grande). Si la taille choisie n’existe pas pour une recette, on prend la plus proche.">ⓘ</span></div>';
+  const r = calculer(l);
+  h += '<div class="lp-cols"><div><h4>Ressources brutes à réunir (' + r.brut.length + ')</h4><table>';
+  for (const [id, q] of r.brut) {
+    const acquis = l.stock.includes(id) && (DATA.atelier[id] || {}).v;
+    h += '<tr><td class="ic">' + imgA(id) + '</td><td><button class="lien-farm nom" data-farm="' + esc(id) + '">' + esc(nomA(id)) + '</button>' + (acquis ? '<span class="st">fourni tel quel, pas fabriqué</span>' : '<span class="ors">' + origines(id, true) + '</span>') + '</td><td class="q">' + entier(q) + '</td>' +
+      (acquis && !partagee ? '<td class="ctl"><button class="btn-mini" data-stock="' + esc(id) + '" data-tip="Le fabriquer à nouveau à partir de ses ingrédients">↺ Fabriquer</button></td>' : '<td class="ctl"></td>') + '</tr>';
+  }
+  if (r.eau) h += '<tr class="eau"><td class="ic">💧</td><td>Eau (consommée par les recettes)</td><td class="q">' + entier(r.eau) + '</td><td></td></tr>';
+  h += '</table></div><div><h4>À fabriquer, dans l’ordre (' + r.etapes.length + ')</h4><table>';
+  for (const e of r.etapes) {
+    const t = e.v.t ? ' · ' + duree(e.n * e.v.t) : '';
+    h += '<tr class="' + (e.final ? 'final' : '') + '"><td class="ic">' + imgA(e.id) + '</td><td>' + esc(nomA(e.id)) +
+      '<span class="st">' + esc(e.v.st) + ' · ' + entier(e.n) + ' lancement' + (e.n > 1 ? 's' : '') + (e.v.q > 1 ? ' de ' + e.v.q : '') + t + '</span></td>' +
+      '<td class="q">' + entier(e.n * e.v.q) + '</td>' +
+      (!e.final && !partagee ? '<td class="ctl"><button class="btn-mini" data-stock="' + esc(e.id) + '" data-tip="Vous l’avez déjà ou l’achetez : il passe dans les ressources à réunir, sans ses ingrédients">Déjà en stock</button></td>' : '<td class="ctl"></td>') + '</tr>';
+  }
+  h += '</table></div></div>';
+  h += '<p class="note">Recettes de la première qualité fabricable. Les sous-produits (résidu d’épice…) ne sont pas déduits, et chaque recette est comptée en lancements entiers : on produit parfois un peu plus que le besoin.</p>';
+  h += '<div class="lp-actions">' + (partagee
+    ? '<button class="btn glace" data-reprendre="remplacer">Remplacer ma liste par celle-ci</button><button class="btn" data-reprendre="ajouter">Ajouter à ma liste</button>'
+    : '<button class="btn glace" data-copier-discord>📋 Copier pour Discord</button><button class="btn" data-partager-liste>🔗 Partager cette liste</button><button class="btn-mini danger" data-vider-liste>Vider la liste</button>') + '</div></div>';
+  return h;
+}
+const lienListe = l => 'liste=' + Object.entries(l.objets).map(([k, q]) => k + '*' + q).join(',') + (l.raff !== 'moyenne' ? ',raff*' + l.raff : '');
+function lireListeLien(v) {
+  const l = { objets: {}, raff: 'moyenne', stock: [] };
+  for (const morceau of v.split(',')) {
+    const [k, q] = morceau.split('*');
+    if (k === 'raff') { if (RAFF[q]) l.raff = q; continue; }
+    const n = Math.min(9999, Math.max(1, parseInt(q, 10) || 1));
+    if (DATA.atelier && DATA.atelier[k] && DATA.atelier[k].v) l.objets[k] = n;
+  }
+  return l;
+}
+function ouvrirListe(l) {
+  listeVue = l || liste;
+  montrerFenetre(rendreListe(listeVue), listeVue === liste ? null : lienListe(listeVue));
+}
+function rafraichirListe() {
+  const zone = document.getElementById('fiche'); const lp = zone.querySelector('.lp'); if (!lp) return;
+  const y = zone.closest('.fenetre').scrollTop;
+  lp.outerHTML = rendreListe(listeVue || liste);
+  zone.closest('.fenetre').scrollTop = y;
+}
+function texteDiscord(l) {
+  const r = calculer(l);
+  const lignes = ['**Liste de préparation Fosse Polaire** (raffineries ' + RAFF[l.raff].toLowerCase() + ')',
+    'Objets : ' + Object.entries(l.objets).map(([k, q]) => q + ' × ' + nomA(k)).join(', '), '', '__Ressources brutes__'];
+  for (const [id, q] of r.brut) lignes.push('- ' + entier(q) + ' × ' + nomA(id));
+  if (r.eau) lignes.push('- ' + entier(r.eau) + ' eau');
+  lignes.push('', location.origin + location.pathname + '#' + lienListe(l));
+  return lignes.join('\n');
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const aj = t.closest('[data-ajouter]');
+  if (aj) {
+    const id = aj.dataset.ajouter;
+    liste.objets[id] = (liste.objets[id] || 0) + 1; garderListe();
+    aj.outerHTML = boutonAjout(id);
+    return toast('Ajouté à votre liste (' + nbListe(liste) + ' objet' + (nbListe(liste) > 1 ? 's' : '') + ')');
+  }
+  if (t.closest('[data-ouvrir-liste]')) return ouvrirListe(liste);
+  if (!t.closest('.lp')) return;
+  const ql = t.closest('[data-q]');
+  if (ql) { const id = ql.dataset.id; liste.objets[id] = Math.min(9999, Math.max(1, (liste.objets[id] || 1) + +ql.dataset.q)); garderListe(); return rafraichirListe(); }
+  const rt = t.closest('[data-retirer]');
+  if (rt) { delete liste.objets[rt.dataset.retirer]; garderListe(); return rafraichirListe(); }
+  const rf = t.closest('[data-raff]');
+  if (rf) { (listeVue || liste).raff = rf.dataset.raff; if (listeVue === liste || !listeVue) garderListe(); else poserLien(lienFenetre = lienListe(listeVue)); return rafraichirListe(); }
+  const st = t.closest('[data-stock]');
+  if (st) { const id = st.dataset.stock; const i = liste.stock.indexOf(id); if (i >= 0) liste.stock.splice(i, 1); else liste.stock.push(id); garderListe(); return rafraichirListe(); }
+  if (t.closest('[data-copier-discord]')) return copier(texteDiscord(liste), 'Liste copiée — collez-la sur Discord');
+  if (t.closest('[data-partager-liste]')) return copier(location.origin + location.pathname + '#' + lienListe(liste), 'Lien de la liste copié');
+  if (t.closest('[data-vider-liste]')) { if (confirm('Vider votre liste de préparation ?')) { liste.objets = {}; liste.stock = []; garderListe(); rafraichirListe(); } return; }
+  const rp = t.closest('[data-reprendre]');
+  if (rp && listeVue && listeVue !== liste) {
+    if (rp.dataset.reprendre === 'remplacer') liste.objets = { ...listeVue.objets };
+    else for (const [k, q] of Object.entries(listeVue.objets)) liste.objets[k] = Math.min(9999, (liste.objets[k] || 0) + q);
+    liste.raff = listeVue.raff; garderListe();
+    toast('Liste reprise'); ouvrirListe(liste);
+  }
+});
+document.addEventListener('change', e => {
+  const i = e.target.closest('.lp [data-qte]'); if (!i) return;
+  liste.objets[i.dataset.qte] = Math.min(9999, Math.max(1, parseInt(i.value, 10) || 1)); garderListe(); rafraichirListe();
+});
+// Une autre page ouverte (autre onglet) a changé la liste : on suit.
+addEventListener('storage', e => { if (e.key === CLE_LISTE) { liste = chargerListe(); majBoutonListe(); } });
+
+// ── Quoi farmer (2026-11-29) ───────────────────────────────────────────────
+// On part de n'importe quel objet, machine ou matériau : ce qu'il faut réunir jusqu'aux
+// ressources brutes, OÙ les trouver sur la calotte (DATA.sources : gisements par zone, butin
+// par type de lieu, recyclage — tools/build_apercu_polarcap.js) et les machines à faire tourner.
+let farmVue = { id: null, n: 1, raff: null };
+let USAGES = null;                // objet → objets dont la recette le consomme
+function usagesDe(id) {
+  if (!USAGES) {
+    USAGES = new Map();
+    for (const [k, a] of Object.entries(DATA.atelier)) for (const v of a.v || []) for (const [i] of v.ing) {
+      const l = USAGES.get(i) || USAGES.set(i, []).get(i); if (!l.includes(k)) l.push(k);
+    }
+  }
+  return USAGES.get(id) || [];
+}
+// Fiche de la page qui correspond à une clé d'atelier (un schéma ou un posable a une autre clé).
+let FICHE_FAB = null;
+function ficheDeFab(id) {
+  if (!FICHE_FAB) { FICHE_FAB = new Map(); for (const s of DATA.sections) s.groupes.forEach((g, gi) => g.items.forEach((f, ii) => { if (f.fab && !FICHE_FAB.has(f.fab)) FICHE_FAB.set(f.fab, s.id + '|' + gi + '|' + ii); })); }
+  return FICHE_FAB.get(id) || cleDeId(id);
+}
+// Les quatre boss élites lâchent souvent la même chose : une seule mention.
+function lieuxCourts(b) {
+  const boss = b.filter(x => /^Boss élite /.test(x));
+  return boss.length > 1 ? [...b.filter(x => !/^Boss élite /.test(x)), 'Boss élites (' + boss.length + ')'] : b;
+}
+// Origines d'un matériau, en lignes « ⛏ Gisements : … ». `court` : version d'une ligne de tableau.
+function origines(id, court) {
+  const s = (DATA.sources || {})[id] || {};
+  const lignes = [];
+  const coupe = (l, n) => court && l.length > n ? l.slice(0, n).join(' · ') + ' <i>+' + (l.length - n) + '</i>' : l.join(' · ');
+  const voir = s.d ? ' <button class="lien-farm voir" data-voir-densite="' + esc(s.d) + '" data-tip="Afficher sur la carte les zones où il apparaît">🗺 voir où</button>' : '';
+  if (s.g) lignes.push(['g', '⛏ Gisements', coupe(s.g.map(([z]) => esc(z)), 3) + voir, s.g.map(([z, n]) => z + ' : ' + entier(n) + ' points de récolte (estimation du jeu)').join('\n')]);
+  else if (s.d) lignes.push(['g', '🌿 Récolte', 'sur la carte' + voir, 'Plante sans marqueur de carte : seule sa carte de densité dit où elle pousse']);
+  const typeLieu = x => /^Boss élites \(/.test(x) ? esc(x) : '<button class="lien-farm" data-type-lieu="' + esc(x) + '" data-tip="' + (LIEU_CARTE[x] ? 'Voir sur la carte, et tout ce qu’on y trouve' : 'Tout ce qu’on y trouve') + '">' + esc(x) + '</button>';
+  if (s.b) lignes.push(['b', '📦 Butin', coupe(lieuxCourts(s.b).map(typeLieu), 4), s.b.join('\n')]);
+  if (s.m) for (const [qui, prix, mon, stock, schema] of s.m) lignes.push(['m', '🛒 ' + (schema ? 'Schéma vendu' : 'Vendu'),
+    'par <button class="lien-farm" data-marchand="' + esc(qui) + '" data-tip="Tout ce que vend ce marchand">' + esc(qui) + '</button> : <b>' + entier(prix) + '</b> <button class="lien-farm" data-farm="' + esc(mon) + '">' + esc(nomA(mon).toLowerCase()) + '</button>' + (stock ? ' <i>(stock ' + entier(stock) + ')</i>' : ''),
+    lieuDuMarchand(qui) ? 'À ' + lieuDuMarchand(qui).nom + ', case ' + lieuDuMarchand(qui).case : '']);
+  if (s.r) lignes.push(['r', '♻ En recyclant', s.r.map(r => '<button class="lien-farm" data-farm="' + esc(r) + '" data-tip="Où trouver ce débris">' + esc(nomA(r)) + '</button>').join(' · '), 'Au recycleur']);
+  if (!lignes.length && s.a) lignes.push(['a', '✈ Pas sur cette carte', s.a.map(([c]) => esc(c)).join(' · '), 'Gisements : ' + s.a.map(([c, n]) => c + ' (' + entier(n) + ' points)').join(', ')]);
+  if (!lignes.length) lignes.push(['x', '？ Non localisé', 'aucun gisement ni butin de la Fosse Polaire ne le donne', 'Champs d’épice, butin d’une autre région, contrat ou marchand : ces sources-là ne sont pas lues ici']);
+  return lignes.map(([c, t, v, tip]) => '<span class="or or-' + c + '" data-tip="' + esc(tip) + '"><b>' + t + '</b> ' + v + '</span>').join('');
+}
+// Type de lieu (libellé du butin) → lieux de la carte. Les autres (ennemis, coffres uniques,
+// trésors enfouis, plantations) n'ont pas de point sur la carte du site.
+const LIEU_CARTE = {
+  'Grottes': l => l.cat === 'grotte', 'Épaves': l => l.cat === 'epave', 'Carrières de glace': l => l.cat === 'carriere',
+  'Avant-postes': l => l.cat === 'base', 'Casses': l => l.cat === 'casse', 'Manoir Bewt': l => l.type === 'Manoir Bewt',
+  'Manoirs': l => l.type === 'Manoir des convoyeurs d\'eau',
+  'Donjon « The Facility »': l => l.type === 'Donjon « The Facility »', 'Gouffre « La Crevasse » (The Pit)': l => l.type === 'Gouffre « La Crevasse » (The Pit)',
+};
+// ── « Où tombe » (2026-11-30, demande de la guilde : l'encart du Désert profond, pour la Fosse Polaire) ──
+// DATA.ouTombe : objet → [lieu, rareté du coffre 1-3, plan ?] (tables de butin du jeu, sous-tables
+// comprises). Le jeu ne donne le butin que PAR TYPE de lieu (toutes les grottes…), sauf pour le
+// donjon, le gouffre et les boss : la mini-carte montre donc tous les lieux du type.
+let _nomsOT = null;
+function nomsOuTombe() {
+  if (_nomsOT) return _nomsOT;
+  const nom = {};
+  for (const s of DATA.sections) for (const g of s.groupes) for (const f of g.items) if (!nom[f.id]) nom[f.id] = sansMarques(f.nom);
+  const vus = new Set();
+  _nomsOT = Object.keys(DATA.ouTombe).map(id => [id, nom[id] || nomA(id)])
+    .map(([id, n]) => { let m = n, k = 2; while (vus.has(m)) m = `${n} (${k++})`; vus.add(m); return [id, m]; })
+    .sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+  return _nomsOT;
+}
+const RARETE_COFFRE = ['', 'coffre courant', 'coffre rare', '★ coffre ultra-rare'];
+function ouvrirOuTombe(id) {
+  const l = DATA.ouTombe[id]; if (!l) return;
+  const nom = (nomsOuTombe().find(x => x[0] === id) || [, id])[1];
+  const c = DATA.carte, cle = cleDeId(id);
+  // Lieux de la carte : réunion des types de lieu, la rareté la plus haute de chacun.
+  const rarLieu = new Map();
+  for (const [lieu, rar] of l) { const f = LIEU_CARTE[lieu]; if (!f || !c) continue;
+    c.lieux.forEach((x, i) => { if (f(x)) rarLieu.set(i, Math.max(rarLieu.get(i) || 0, rar)); }); }
+  let h = `<div class="fm"><h2 id="fiche-nom">${esc(nom)}</h2><div class="meta"><span class="pastille">${l.length} source${l.length > 1 ? 's' : ''}</span>${rarLieu.size ? `<span class="pastille">${rarLieu.size} lieux sur la carte</span>` : ''}</div>`;
+  h += `<h4>Où il peut tomber</h4>` + l.map(([lieu, rar, plan]) => {
+    const n = LIEU_CARTE[lieu] && c ? c.lieux.filter(LIEU_CARTE[lieu]).length : 0;
+    return `<div class="ot-l"><b>${esc(lieu)}</b>${plan ? '<span class="pastille plan">Plan</span>' : ''}<span class="rar r${rar}">${RARETE_COFFRE[rar]}</span>${n ? `<button class="btn-mini" data-type-lieu="${esc(lieu)}">🗺 ${n} lieu${n > 1 ? 'x' : ''}</button>` : ''}</div>`;
+  }).join('');
+  if (rarLieu.size) {
+    const pins = [...rarLieu].map(([i, rar]) => { const x = c.lieux[i];
+      return `<span class="pin ${x.icone ? 'icone' : ''} ${rar === 3 ? 'ultra' : ''}" data-lieu="${i}" style="left:${x.x * 100}%;top:${x.y * 100}%;background:${(CATS[x.cat] || ['', '#ccc'])[1]}" data-tip="${esc(x.nom)} · case ${esc(x.case || '?')}${rar === 3 ? ' · ★ ultra-rare' : ''}">${x.icone ? `<img src="${BASE + esc(x.icone)}" alt="">` : ''}</span>`; }).join('');
+    h += `<h4>Sur la carte</h4><div class="fen-lieux"><div class="mini-carte"><img class="fond" src="${BASE + esc(c.fond)}" alt="">${pins}</div></div>`;
+  }
+  h += `<div class="g-liens">${cle ? `<button class="btn-mini" data-fiche="${esc(cle)}">Fiche de l'objet</button>` : ''}${DATA.atelier[id] && DATA.sources[id] ? `<button class="btn-mini farm" data-farm="${esc(id)}">⛏ Quoi farmer</button>` : ''}</div>`;
+  h += '<p class="note">Tables de butin du jeu, sous-tables comprises : ce qui PEUT tomber, pas les chances. La rareté est celle du coffre où il se trouve (courant, rare, ultra-rare). Le jeu donne le butin par type de lieu : une grotte vaut toutes les grottes.</p></div>';
+  montrerFenetre(h);
+}
+document.addEventListener('change', e => {
+  if (e.target.id !== 'ou-tombe') return;
+  const v = e.target.value.trim(), x = nomsOuTombe().find(([, n]) => n === v);
+  if (x) { ouvrirOuTombe(x[0]); e.target.value = ''; }
+});
+
+function ouvrirTypeLieu(nom) {
+  const c = DATA.carte, f = LIEU_CARTE[nom];
+  const lieux = c && f ? c.lieux.map((l, i) => ({ l, i })).filter(({ l }) => f(l)) : [];
+  const trouve = Object.entries(DATA.sources || {}).filter(([, s]) => (s.b || []).includes(nom)).map(([id]) => id)
+    .sort((a, b) => nomA(a).localeCompare(nomA(b), 'fr'));
+  let h = `<div class="fm"><h2 id="fiche-nom">${esc(nom)}</h2><div class="meta"><span class="pastille">${lieux.length ? lieux.length + ' sur la carte' : 'pas de point sur la carte du site'}</span></div>`;
+  h += `<h4>On y trouve (${trouve.length} matériau${trouve.length > 1 ? 'x' : ''} de fabrication)</h4><div class="liste-simple">` +
+    (trouve.map(id => `<button class="fr-chip" data-farm="${esc(id)}">${imgA(id, 'chip-ic')}${esc(nomA(id))}</button>`).join('') || '—') + '</div>';
+  if (lieux.length) {
+    const pins = lieux.map(({ l, i }) => `<span class="pin ${l.icone ? 'icone' : ''}" data-lieu="${i}" style="left:${l.x * 100}%;top:${l.y * 100}%;background:${(CATS[l.cat] || ['', '#ccc'])[1]}" data-tip="${esc(l.nom)} · case ${esc(l.case || '?')}">${l.icone ? `<img src="${BASE + esc(l.icone)}" alt="">` : ''}</span>`).join('');
+    const liste = lieux.slice().sort((a, b) => a.l.nom.localeCompare(b.l.nom, 'fr')).map(({ l, i }) => `<div class="lieu" data-lieu="${i}"><span>${esc(l.nom)}<span class="case">${esc(l.case || '')}</span></span><span class="alt">${l.z} m</span></div>`).join('');
+    h += `<h4>Où sur la carte</h4><div class="fen-lieux"><div class="mini-carte"><img class="fond" src="${BASE + esc(c.fond)}" alt="">${pins}</div><div class="lieux-liste" style="margin-top:0">${liste}</div></div>`;
+  }
+  h += '<p class="note">Tables de butin du jeu (sous-tables comprises) : ce qui PEUT tomber, pas les chances ni les quantités.</p></div>';
+  montrerFenetre(h);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-type-lieu]'); if (t) ouvrirTypeLieu(t.dataset.typeLieu); });
+// Marchands (data.marchands) : ce qu'ils vendent, contre quoi, et où les trouver.
+const lieuDuMarchand = nom => (DATA.carte?.lieux || []).find(l => (l.marchands || []).includes(nom));
+function ouvrirMarchand(nom) {
+  const m = (DATA.marchands || []).find(x => x.nom === nom); if (!m) return;
+  const lieu = lieuDuMarchand(nom), li = lieu ? DATA.carte.lieux.indexOf(lieu) : -1;
+  const monnaies = [...new Set(m.articles.map(a => a.monnaie))];
+  const groupe = a => /_Patent$/.test(a.id) ? 'Brevets de construction' : /_Schematic$/.test(a.id) ? 'Schémas' : 'Matériaux';
+  const groupes = { 'Matériaux': [], 'Schémas': [], 'Brevets de construction': [] };   // ordre d'affichage : le plus utile d'abord
+  for (const a of m.articles) groupes[groupe(a)].push(a);
+  for (const g of Object.keys(groupes)) if (!groupes[g].length) delete groupes[g];
+  const cible = a => [a.id, a.id.replace(/_Patent$/, '_Placeable'), a.id.replace(/_Schematic$/, '')].find(k => DATA.atelier[k]);
+  let h = '<div class="fm"><h2 id="fiche-nom">' + esc(nom) + '</h2><div class="meta"><span class="pastille">Marchand</span>' +
+    (lieu ? '<span class="pastille">' + esc(lieu.nom) + ' · case ' + esc(lieu.case) + '</span>' : '') + '</div>';
+  h += '<p class="desc" style="margin:8px 0 4px">On le paie en <b>' + monnaies.map(x => '<button class="lien-farm" data-farm="' + esc(x) + '">' + esc(nomA(x).toLowerCase()) + '</button>').join(', ') +
+    '</b>, pas en Solaris.' + (lieu ? ' <button class="btn-mini" data-lieu="' + li + '">Voir ' + esc(lieu.nom) + ' sur la carte</button>' : '') + '</p>';
+  for (const [g, liste] of Object.entries(groupes)) {
+    h += '<h4>' + esc(g) + ' (' + liste.length + ')</h4><table class="fm-t">';
+    for (const a of liste) {
+      const c = cible(a);
+      h += '<tr><td class="ic">' + (imgA(c || a.id) || '') + '</td><td>' + (c ? '<button class="lien-farm nom" data-farm="' + esc(c) + '">' + esc(a.nom) + '</button>' : esc(a.nom)) +
+        (a.q ? ' <i class="qual">qualité ' + a.q + '</i>' : '') + (a.stock ? '<span class="ors"><span class="or">stock ' + entier(a.stock) + '</span></span>' : '') + '</td><td class="q">' + entier(a.prix) + ' <small>' + esc(nomA(a.monnaie).toLowerCase()) + '</small></td></tr>';
+    }
+    h += '</table>';
+  }
+  h += '<p class="note">Table de vente du jeu (DT_VendorTable). Le stock indiqué est celui du marchand ; sans chiffre, le jeu n’en fixe pas. Données du jeu.</p></div>';
+  montrerFenetre(h, 'marchand=' + encodeURIComponent(nom));
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-marchand]'); if (t) ouvrirMarchand(t.dataset.marchand); });
+function ouvrirFarm(id) {
+  if (!DATA.atelier[id]) return;
+  rendreSuggestions([], -1);
+  if (farmVue.id !== id) farmVue = { id, n: 1, raff: farmVue.raff };
+  montrerFenetre(rendreFarm(), 'farm=' + encodeURIComponent(id));
+}
+function rendreFarm() {
+  const id = farmVue.id, a = DATA.atelier[id], raff = farmVue.raff || liste.raff;
+  const v = variante(id, raff), k = ficheDeFab(id);
+  let h = '<div class="fm" data-id="' + esc(id) + '" data-n="' + farmVue.n + '"><div class="fm-tete">' + (imgA(id, 'fm-img') || '<span class="fm-img"></span>') + '<div>';
+  h += '<h2 id="fiche-nom">' + esc(a.n) + '</h2><div class="meta">' + (v
+    ? '<span class="pastille">À fabriquer : ' + esc(v.st) + '</span>'
+    : '<span class="pastille">Matériau de base, à récolter ou à trouver</span>') + '</div>';
+  h += '<div class="fiche-actions">' + boutonLien() + (k ? '<button class="btn-mini" data-fiche="' + esc(k) + '">Voir la fiche</button>' : '') + (v ? boutonAjout(id) : '') + '</div></div></div>';
+  if (v) {
+    const r = calculer({ objets: { [id]: farmVue.n }, raff, stock: [] });
+    h += '<div class="fm-qte">Pour en avoir <span class="lp-q"><button data-farm-n="-1" aria-label="Un de moins">−</button><input type="number" min="1" max="9999" value="' + farmVue.n + '" data-farm-qte aria-label="Quantité"><button data-farm-n="1" aria-label="Un de plus">+</button></span>' + (v.q > 1 ? ' <small>(une fabrication en donne ' + v.q + ')</small>' : '') + '</div>';
+    if (r.etapes.some(e => e.v.taille) || (a.v || []).some(x => x.taille)) h += '<div class="lp-raff fm-raff">Raffineries : ' + Object.entries(RAFF).map(([c, n]) => '<button data-farm-raff="' + c + '" class="' + (raff === c ? 'actif' : '') + '">' + n + '</button>').join('') + '</div>';
+    h += '<h4>① À farmer (' + r.brut.length + ')</h4><table class="fm-t">';
+    for (const [b, q] of r.brut) h += '<tr><td class="ic">' + imgA(b) + '</td><td><button class="lien-farm nom" data-farm="' + esc(b) + '">' + esc(nomA(b)) + '</button><span class="ors">' + origines(b, true) + '</span></td><td class="q">' + entier(q) + '</td></tr>';
+    if (r.eau) h += '<tr class="eau"><td class="ic">💧</td><td>Eau consommée par les recettes</td><td class="q">' + entier(r.eau) + '</td></tr>';
+    h += '</table><h4>② Machines à faire tourner, dans l’ordre (' + r.etapes.length + ')</h4><ol class="fm-etapes">';
+    for (const e of r.etapes) h += '<li class="' + (e.final ? 'final' : '') + '"><span class="st">' + esc(e.v.st) + '</span> → ' + imgA(e.id) + '<button class="lien-farm" data-farm="' + esc(e.id) + '">' + esc(nomA(e.id)) + '</button> <b>×' + entier(e.n * e.v.q) + '</b><small> · ' + entier(e.n) + ' lancement' + (e.n > 1 ? 's' : '') + (e.v.t ? ' · ' + duree(e.n * e.v.t) : '') + '</small></li>';
+    h += '</ol>';
+  }
+  const s = (DATA.sources || {})[id];
+  if (!v || s) h += '<h4>' + (v ? 'On peut aussi le trouver tel quel' : 'Où le trouver') + '</h4><div class="ors large">' + origines(id, false) + '</div>';
+  const chez = (DATA.marchands || []).filter(m => m.articles.some(a => a.monnaie === id));
+  if (chez.length) h += '<h4>Sert de monnaie</h4><div class="liste-simple">' + chez.map(m => '<button class="fr-chip" data-marchand="' + esc(m.nom) + '">🛒 chez ' + esc(m.nom) + (lieuDuMarchand(m.nom) ? ' (' + esc(lieuDuMarchand(m.nom).nom) + ')' : '') + ' : ' + m.articles.filter(a => a.monnaie === id).length + ' articles</button>').join('') + '</div>';
+  const recy = Object.entries(DATA.sources || {}).filter(([, x]) => (x.r || []).includes(id)).map(([k]) => k);
+  if (recy.length) h += '<h4>Au recycleur, il donne (' + recy.length + ')</h4><div class="liste-simple">' + recy.map(x => '<button class="fr-chip" data-farm="' + esc(x) + '">' + imgA(x, 'chip-ic') + esc(nomA(x)) + '</button>').join('') + '</div>';
+  const u = usagesDe(id).slice().sort((x, y) => nomA(x).localeCompare(nomA(y), 'fr'));
+  if (u.length) {
+    const max = farmVue.tout ? u.length : 12;
+    h += '<h4>Sert à fabriquer (' + u.length + ')</h4><div class="liste-simple">' + u.slice(0, max).map(x => '<button class="fr-chip" data-farm="' + esc(x) + '">' + esc(nomA(x)) + '</button>').join('') +
+      (u.length > max ? '<button class="fr-chip" data-farm-tout>… et ' + (u.length - max) + ' autres</button>' : '') + '</div>';
+  }
+  h += '<p class="note">Survolez une origine pour le détail (nombre de points de récolte par zone, liste complète des lieux). Recettes de la première qualité fabricable ; gisements et butin lus dans les données du jeu.</p></div>';
+  return h;
+}
+function rafraichirFarm() {
+  const zone = document.getElementById('fiche'), fm = zone.querySelector('.fm'); if (!fm) return;
+  const y = zone.closest('.fenetre').scrollTop;
+  fm.outerHTML = rendreFarm(); zone.closest('.fenetre').scrollTop = y;
+}
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-farm]');
+  if (f) { e.preventDefault(); return ouvrirFarm(f.dataset.farm); }
+  const fm = e.target.closest('.fm'); if (!fm) return;
+  if (!fm.dataset.id) return;
+  if (fm.dataset.id !== farmVue.id) farmVue = { id: fm.dataset.id, n: +fm.dataset.n || 1, raff: farmVue.raff };
+  const n = e.target.closest('[data-farm-n]');
+  if (n) { farmVue.n = Math.min(9999, Math.max(1, farmVue.n + +n.dataset.farmN)); return rafraichirFarm(); }
+  const r = e.target.closest('[data-farm-raff]');
+  if (r) { farmVue.raff = r.dataset.farmRaff; return rafraichirFarm(); }
+  if (e.target.closest('[data-farm-tout]')) { farmVue.tout = true; return rafraichirFarm(); }
+});
+document.addEventListener('change', e => {
+  const i = e.target.closest('.fm [data-farm-qte]'); if (!i) return;
+  const fm = i.closest('.fm'); if (fm.dataset.id !== farmVue.id) farmVue = { id: fm.dataset.id, n: 1, raff: farmVue.raff };
+  farmVue.n = Math.min(9999, Math.max(1, parseInt(i.value, 10) || 1)); rafraichirFarm();
+});
+// Recherche de l'onglet Filière : tous les objets de l'atelier (recettes, matériaux, débris).
+const sansAccent = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function chercherFarm(q) {
+  q = sansAccent(q.trim()); if (q.length < 2) return [];
+  const res = [];
+  for (const [id, a] of Object.entries(DATA.atelier)) {
+    const n = sansAccent(a.n), i = n.indexOf(q); if (i < 0) continue;
+    res.push([i === 0 ? 0 : n.includes(' ' + q) ? 1 : 2, a.n.length, id]);
+  }
+  return res.sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2]);
+}
+function rendreSuggestions(ids, actif) {
+  const b = document.getElementById('farm-sugg'); if (!b) return;
+  b.hidden = !ids.length;
+  b.innerHTML = ids.map((id, i) => {
+    const a = DATA.atelier[id], v = a.v && a.v[0];
+    return '<button class="fs ' + (i === actif ? 'actif' : '') + '" data-farm="' + esc(id) + '" role="option">' + (imgA(id) || '<span class="fs-ic"></span>') + '<span>' + esc(a.n) + '<small>' + (v ? esc(v.st) : 'matériau de base') + '</small></span></button>';
+  }).join('');
+}
+let suggActif = -1;
+document.addEventListener('click', e => { if (!e.target.closest('.farm-champ')) rendreSuggestions([], -1); });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'farm-q') return;
+  suggActif = -1; rendreSuggestions(chercherFarm(e.target.value), suggActif);
+});
+document.addEventListener('keydown', e => {
+  if (e.target.id !== 'farm-q') return;
+  const ids = chercherFarm(e.target.value); if (!ids.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); suggActif = (suggActif + (e.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length; rendreSuggestions(ids, suggActif); }
+  else if (e.key === 'Enter') { e.preventDefault(); ouvrirFarm(ids[Math.max(0, suggActif)]); }
+});
+
+// ── Démarrage ──────────────────────────────────────────────────────────────
+// ?v= : à changer à chaque régénération, sinon les navigateurs gardent l'ancien data.json.
+fetch(BASE + 'data.json?v=live-20261203').then(r => r.json()).then(d => {
+  DATA = d;
+  document.getElementById('builds').textContent = `Données dataminées du jeu en 1.6 (build ${d.build_test || '?'}), comparées à la 1.5 (build ${d.build_live || '?'}) — extraites le ${new Date(d.genere).toLocaleDateString('fr-FR')}.`;
+  const ch = d.chiffres;
+  const tot = d.sections.reduce((t, s) => t + s.total, 0);
+  document.getElementById('chiffres').innerHTML = [
+    [ch.lieux, 'lieux sur la carte'], [ch.talents, 'talents de métiers'], [ch.recettes, 'recettes'], [ch.objets, 'objets nouveaux'], [tot, 'fiches détaillées'],
+  ].map(([v, l]) => `<div class="chiffre"><div class="val">${Number(v).toLocaleString('fr-FR')}</div><div class="lab">${l}</div></div>`).join('');
+  const ongl = [{ id: 'guide', titre: '🧭 Guide rapide', total: '' }, { id: 'carte', titre: 'Carte', total: d.carte ? d.carte.lieux.length : 0 },
+    ...(d.filiere ? [{ id: 'filiere', titre: 'Filière du froid', total: d.filiere.noeuds.filter(n => n.type === 'ressource').length }] : []), ...d.sections];
+  document.getElementById('onglets').innerHTML = ongl.map(s => `<button class="onglet" data-id="${esc(s.id)}">${esc(s.titre)}${s.total !== '' ? ` <span class="n">${s.total}</span>` : ''}</button>`).join('');
+  document.getElementById('onglets').addEventListener('click', e => { const b = e.target.closest('.onglet'); if (b) afficher(b.dataset.id); });
+  ONGLETS = ongl.map(s => s.id);
+  majBoutonListe();
+  if (!ouvrirDepuisLien()) {
+    const voulu = location.hash.slice(1);
+    afficher(ongl.some(s => s.id === voulu) ? voulu : 'carte');
+  }
+}).catch(() => {
+  document.getElementById('rubrique').innerHTML = '<p class="vide">Impossible de charger les données (polarcap/data.json).</p>';
+});
+</script>
+
+<!-- Visionneuse 3D : la même fabrique de modèles que le Constructeur de base (textures des couches du jeu). -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createMeshFactory } from './planner_mesh.js?v=lot55feuillage';
+
+const toile = document.getElementById('vue3d-toile');
+const etat = document.getElementById('vue3d-etat');
+let rendu = null, scene, camera, controles, objet = null, anim = 0;
+const fabrique = createMeshFactory({ getPiece: () => null, modelsBase: 'polarcap/models/' });
+
+function initialiser() {
+  if (rendu) return;
+  rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true });
+  rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+  rendu.toneMapping = THREE.ACESFilmicToneMapping;
+  rendu.toneMappingExposure = 0.95;
+  rendu.outputColorSpace = THREE.SRGBColorSpace;
+  scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(rendu).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.5;               // comme le Constructeur de base : sinon les peintures claires saturent en blanc
+  const soleil = new THREE.DirectionalLight(0xfff1dc, 2.4); soleil.position.set(5, 9, 6); scene.add(soleil);
+  const contre = new THREE.DirectionalLight(0x9fd3ee, 0.8); contre.position.set(-6, 4, -5); scene.add(contre);
+  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x6a5a48, 0.8));
+  camera = new THREE.PerspectiveCamera(35, 1, 0.01, 2000);
+  controles = new OrbitControls(camera, toile);
+  controles.enableDamping = true;
+  controles.autoRotateSpeed = 1.2;
+}
+function taille() {
+  const w = toile.clientWidth, h = toile.clientHeight;
+  rendu.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+function boucle() {
+  anim = requestAnimationFrame(boucle);
+  controles.autoRotate = document.getElementById('vue3d-tourne').checked;
+  controles.update();
+  rendu.render(scene, camera);
+}
+window.ouvrir3D = async (chemin, nom) => {
+  document.getElementById('vue3d').hidden = false;
+  document.getElementById('vue3d-nom').textContent = nom || '';
+  etat.textContent = 'Chargement du modèle…'; etat.hidden = false;
+  initialiser(); taille();
+  if (objet) { scene.remove(objet); objet = null; }
+  cancelAnimationFrame(anim); boucle();
+  const base = chemin.replace(/^models\//, '').replace(/\.glb$/, '');
+  const modele = await fabrique.loadModel(base);
+  if (!modele) { etat.textContent = 'Modèle indisponible.'; return; }
+  objet = modele.clone(true);
+  if (modele.userData.couleurs) fabrique.couleursDesSommets(objet);
+  // Cadrage : on centre le modèle et on recule la caméra selon sa taille.
+  const boite = new THREE.Box3().setFromObject(objet), centre = boite.getCenter(new THREE.Vector3()), dim = boite.getSize(new THREE.Vector3());
+  objet.position.sub(centre);
+  scene.add(objet);
+  const r = Math.max(dim.x, dim.y, dim.z) || 1;
+  camera.near = r / 100; camera.far = r * 100; camera.updateProjectionMatrix();
+  camera.position.set(r * 1.25, r * 0.75, r * 1.45);
+  controles.target.set(0, 0, 0); controles.update();
+  etat.hidden = true;
+};
+window.fermer3D = () => cancelAnimationFrame(anim);
+
+// ── Terrain 3D de la carte (2026-11-28) ─────────────────────────────────────────
+// Relief = img/relief.png (grille d'altitude, R×256+G sur 16 bits, échelle dans relief.png.json,
+// tools/build_carte_relief.js --hauteurs) ; couleur = la carte en relief (img/carte.jpg).
+// Repère : 1 unité = 1 m, x vers l'est de l'image, z vers le bas de l'image (le haut de la
+// carte est au fond). Le rendu et la toile sont gardés d'un affichage à l'autre.
+// Vue d'arrivée : depuis le sud, calotte au fond, le terrain remplit le cadre (choisie par l'utilisateur).
+const CAM_DEPART = { pos: [110, 2330, -4640], cible: [110, 0, 500] };
+const T = { rendu: null, scene: null, cam: null, ctrl: null, terrain: null, points: null, meta: null, haut: null, anim: 0, exag: 2, lieux: [] };
+async function chargerTerrain() {
+  if (T.terrain) return;
+  const meta = await (await fetch(BASE + 'img/relief.png.json')).json();
+  // onload et non img.decode() : decode() restait parfois en attente pour toujours (constaté dans
+  // Chrome au premier affichage de la vue 3D).
+  const img = new Image();
+  await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = BASE + 'img/relief.png'; });
+  const N = meta.grille, toileH = document.createElement('canvas'); toileH.width = toileH.height = N;
+  const ctx = toileH.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+  const px = ctx.getImageData(0, 0, N, N).data, haut = new Float32Array(N * N);
+  for (let k = 0; k < N * N; k++) haut[k] = meta.hmin_m + (px[k * 4] * 256 + px[k * 4 + 1]) / 65535 * (meta.hmax_m - meta.hmin_m);
+  const S = meta.cote_m, geo = new THREE.PlaneGeometry(S, S, N - 1, N - 1);
+  const pos = geo.attributes.position;
+  for (let k = 0; k < pos.count; k++) pos.setZ(k, haut[k]);            // lignes du haut de l'image d'abord, comme la grille
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  const tex = await new THREE.TextureLoader().loadAsync(BASE + DATA.carte.fond);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  // La carte porte déjà un ombrage : éclairage surtout diffus, pour ne pas ombrer deux fois.
+  T.terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+  T.meta = meta; T.haut = haut;
+}
+function altitude(u, v) {                         // u, v dans [0, 1] → mètres (bilinéaire)
+  const N = T.meta.grille, x = Math.min(N - 1, Math.max(0, u * (N - 1))), y = Math.min(N - 1, Math.max(0, v * (N - 1)));
+  const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(N - 1, x0 + 1), y1 = Math.min(N - 1, y0 + 1), fx = x - x0, fy = y - y0;
+  const h = (a, b) => T.haut[b * N + a];
+  return (h(x0, y0) * (1 - fx) + h(x1, y0) * fx) * (1 - fy) + (h(x0, y1) * (1 - fx) + h(x1, y1) * fx) * fy;
+}
+const texIcones = new Map();
+function textureIcone(l) {
+  const cle = (l.icone || '') + '|' + l.couleur + '|' + l.cat;
+  if (texIcones.has(cle)) return texIcones.get(cle);
+  const toile = document.createElement('canvas'); toile.width = toile.height = 128;
+  const g = toile.getContext('2d');
+  const disque = () => {
+    g.clearRect(0, 0, 128, 128);
+    g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fillStyle = l.couleur; g.fill();
+    g.lineWidth = 8; g.strokeStyle = l.cat === 'donjon' ? '#f3c44f' : 'rgba(0,0,0,.8)'; g.stroke();
+  };
+  disque();
+  const tex = new THREE.CanvasTexture(toile); tex.colorSpace = THREE.SRGBColorSpace;
+  if (l.icone) {
+    const im = new Image();
+    im.onload = () => { disque(); g.drawImage(im, 26, 26, 76, 76); tex.needsUpdate = true; };
+    im.src = BASE + l.icone;
+  }
+  texIcones.set(cle, tex);
+  return tex;
+}
+function placerPoints() {
+  if (T.points) T.scene.remove(T.points);
+  T.points = new THREE.Group();
+  const S = T.meta.cote_m;
+  for (const l of T.lieux) {
+    const y = altitude(l.x, l.y) * T.exag;
+    const mat = new THREE.MeshBasicMaterial({ color: l.couleur });
+    // Pastille à l'icône du jeu, toujours face à la caméra (comme sur la carte 2D).
+    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: textureIcone(l), depthTest: true }));
+    const taille = l.cat === 'donjon' ? 95 : 70;
+    b.scale.set(taille, taille, 1);
+    b.position.set((l.x - 0.5) * S, y + 70 + taille / 2, (l.y - 0.5) * S);
+    b.userData.lieu = l;
+    const tige = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 70, 6), mat);
+    tige.position.set(b.position.x, y + 35, b.position.z);
+    T.points.add(b, tige);
+  }
+  T.scene.add(T.points);
+}
+// Calques en 3D (zones interdites, chaleur, froid, densité d'une ressource) : même géométrie que le
+// terrain (enfant du terrain, donc même exagération), une texture transparente peinte sur une toile
+// 2048², décalage de profondeur pour passer devant le sol. Repeinte seulement si les calques changent.
+const chargerImage = url => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+async function poserCalques(c) {
+  const cle = JSON.stringify([!!c.zones, !!c.chaleur, c.images]);
+  const vide = !c.zones && !c.chaleur && !c.images.length;
+  if (vide) { if (T.calques) T.calques.visible = false; T.cleCalques = cle; return; }
+  if (T.cleCalques === cle && T.calques) { T.calques.visible = true; return; }
+  T.cleCalques = cle;
+  const N = 2048, toile = document.createElement('canvas'); toile.width = toile.height = N;
+  const g = toile.getContext('2d');
+  for (const url of c.images) { try { g.drawImage(await chargerImage(url), 0, 0, N, N); } catch { /* image absente : on passe */ } }
+  const trace = (polys, coul) => {                  // un seul tracé : pas de surépaisseur aux chevauchements
+    g.fillStyle = coul; g.beginPath();
+    for (const p of polys) { p.forEach(([u, v], i) => i ? g.lineTo(u * N, v * N) : g.moveTo(u * N, v * N)); g.closePath(); }
+    g.fill();
+  };
+  if (c.zones) trace(c.zones, 'rgba(214,48,40,.5)');
+  if (c.chaleur) {
+    trace(c.chaleur.abris, 'rgba(255,150,40,.45)');
+    g.fillStyle = '#ffb347'; g.strokeStyle = '#5a1e00'; g.lineWidth = 3;
+    for (const [u, v] of c.chaleur.feux) { g.beginPath(); g.arc(u * N, v * N, 9, 0, 7); g.fill(); g.stroke(); }
+  }
+  if (T.cleCalques !== cle) return;                 // un autre réglage est arrivé pendant le chargement
+  const tex = new THREE.CanvasTexture(toile); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  if (!T.calques) {
+    T.calques = new THREE.Mesh(T.terrain.geometry, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    T.terrain.add(T.calques);
+  }
+  if (T.calques.material.map) T.calques.material.map.dispose();
+  T.calques.material.map = tex; T.calques.material.needsUpdate = true;
+  T.calques.visible = true;
+}
+window.terrain3D = {
+  async monter(cadre, lieux, exag, calques) {
+    const etat = cadre.querySelector('#terrain-etat');
+    try { await chargerTerrain(); } catch (e) { if (etat) etat.textContent = 'Relief indisponible.'; return; }
+    if (!T.rendu) {
+      const toileT = document.createElement('canvas'); toileT.className = 'terrain';
+      T.rendu = new THREE.WebGLRenderer({ canvas: toileT, antialias: true });
+      T.rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+      T.rendu.outputColorSpace = THREE.SRGBColorSpace;
+      T.scene = new THREE.Scene();
+      T.scene.background = new THREE.Color(0x0b1218);
+      T.scene.fog = new THREE.Fog(0x0b1218, 6000, 14000);
+      T.scene.add(new THREE.HemisphereLight(0xffffff, 0x4a4036, 2.2));
+      const soleil = new THREE.DirectionalLight(0xfff1dc, 0.9); soleil.position.set(-3000, 4000, -3000); T.scene.add(soleil);
+      T.scene.add(T.terrain);
+      T.cam = new THREE.PerspectiveCamera(45, 1, 10, 30000);
+      T.cam.position.set(...CAM_DEPART.pos);
+      T.ctrl = new OrbitControls(T.cam, toileT);
+      T.ctrl.enableDamping = true; T.ctrl.maxPolarAngle = Math.PI * 0.47; T.ctrl.minDistance = 150; T.ctrl.maxDistance = 9000;
+      T.ctrl.target.set(...CAM_DEPART.cible);
+      // Survol d'un lieu : bulle avec son nom.
+      const ray = new THREE.Raycaster(), souris = new THREE.Vector2();
+      // Clic (sans glisser) sur un point : fiche du lieu.
+      let depart = null;
+      toileT.addEventListener('pointerdown', ev => { depart = [ev.clientX, ev.clientY]; });
+      toileT.addEventListener('pointerup', ev => {
+        if (!depart || Math.hypot(ev.clientX - depart[0], ev.clientY - depart[1]) > 4 || !T.points) return;
+        const r = toileT.getBoundingClientRect();
+        souris.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(souris, T.cam);
+        const touche = ray.intersectObjects(T.points.children.filter(o => o.userData.lieu))[0];
+        if (touche && window.ouvrirLieu) window.ouvrirLieu(touche.object.userData.lieu.i);
+      });
+      toileT.addEventListener('pointermove', ev => {
+        const bulle = document.getElementById('terrain-bulle'); if (!bulle || !T.points) return;
+        const r = toileT.getBoundingClientRect();
+        souris.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(souris, T.cam);
+        const touche = ray.intersectObjects(T.points.children.filter(o => o.userData.lieu))[0];
+        if (!touche) { bulle.hidden = true; return; }
+        const l = touche.object.userData.lieu;
+        bulle.textContent = `${l.nom} · ${l.type} · case ${l.case || '?'} · ${l.z} m`;
+        bulle.style.left = (ev.clientX - r.left) + 'px'; bulle.style.top = (ev.clientY - r.top) + 'px'; bulle.hidden = false;
+      });
+    }
+    T.lieux = lieux; T.exag = exag;
+    poserCalques(calques || { images: [] });
+    T.terrain.scale.y = exag;
+    placerPoints();
+    cadre.prepend(T.rendu.domElement);
+    if (etat) etat.hidden = true;
+    const ajuster = () => { const w = cadre.clientWidth, h = cadre.clientHeight; if (!w || !h) return; T.rendu.setSize(w, h, false); T.cam.aspect = w / h; T.cam.updateProjectionMatrix(); };
+    ajuster();
+    cancelAnimationFrame(T.anim);
+    const boucleT = () => {
+      if (!T.rendu.domElement.isConnected) return;     // la carte a été quittée : on s'arrête
+      T.anim = requestAnimationFrame(boucleT);
+      ajuster(); T.ctrl.update(); T.rendu.render(T.scene, T.cam);
+    };
+    boucleT();
+  },
+  exagerer(exag) {
+    if (!T.terrain) return;
+    T.exag = exag; T.terrain.scale.y = exag; placerPoints();
+  },
+};
+dispatchEvent(new Event('terrain3d-pret'));
+// Vignette d'un modèle (256 px, fond transparent) : rendu unique, mis en cache.
+const vignettes = new Map();
+let rv = null;
+window.vignette3D = chemin => {
+  if (vignettes.has(chemin)) return vignettes.get(chemin);
+  const p = (async () => {
+    const modele = await fabrique.loadModel(chemin.replace(/^models\//, '').replace(/\.glb$/, ''));
+    if (!modele) return null;
+    if (!rv) {
+      const toileV = document.createElement('canvas'); toileV.width = toileV.height = 256;
+      const r = new THREE.WebGLRenderer({ canvas: toileV, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace;
+      const sc = new THREE.Scene();
+      sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+      sc.environmentIntensity = 0.5;
+      const s1 = new THREE.DirectionalLight(0xfff1dc, 2.4); s1.position.set(5, 9, 6); sc.add(s1);
+      sc.add(new THREE.HemisphereLight(0xfff4e0, 0x6a5a48, 0.8));
+      rv = { r, sc, cam: new THREE.PerspectiveCamera(30, 1, 0.01, 2000), toile: toileV };
+    }
+    const o = modele.clone(true);
+    if (modele.userData.couleurs) fabrique.couleursDesSommets(o);
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), d = b.getSize(new THREE.Vector3());
+    o.position.sub(c); rv.sc.add(o);
+    const rr = Math.max(d.x, d.y, d.z) || 1;
+    rv.cam.near = rr / 100; rv.cam.far = rr * 100; rv.cam.position.set(rr * 1.3, rr * 0.8, rr * 1.5); rv.cam.lookAt(0, 0, 0); rv.cam.updateProjectionMatrix();
+    rv.r.render(rv.sc, rv.cam);
+    const url = rv.toile.toDataURL('image/png');
+    rv.sc.remove(o);
+    return url;
+  })().catch(() => null);
+  vignettes.set(chemin, p);
+  return p;
+};
+dispatchEvent(new Event('vignette3d-prete'));
+addEventListener('resize', () => { if (rendu && !document.getElementById('vue3d').hidden) taille(); });
+</script>
+</body>
+</html>

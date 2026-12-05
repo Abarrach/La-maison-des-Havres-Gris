@@ -1,0 +1,452 @@
+{
+ "_note": "Blueprints des posables nouveaux (vrai mesh posé). Généré par tools/build_apercu_polarcap.js : DuneExtract --config ce fichier --paks <paks PTC> --out <export PTC>, puis relancer le script.",
+ "mapstructtypes": "J:/Download/Serveur/Carte Dune OK/DuneMap/.claude/worktrees/datamine-game-update-b8d94f/tools/mapstructtypes.json",
+ "locale": "fr",
+ "targets": [
+  {
+   "id": "bp0",
+   "path": "Content/Dune/Systems/Building/Pieces/BP_SuperCooler_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp1",
+   "path": "Content/DLC/B1C4/Player/PlayerBuilt/HeatSources/BP_Deployable_HeatSource_Watershipper",
+   "mode": "file"
+  },
+  {
+   "id": "bp2",
+   "path": "Content/Dune/Systems/Crafting/BP_IceRefinery",
+   "mode": "file"
+  },
+  {
+   "id": "bp3",
+   "path": "Content/Dune/Systems/Crafting/BP_PolarFabricator",
+   "mode": "file"
+  },
+  {
+   "id": "bp4",
+   "path": "Content/Dune/Systems/Building/Pieces/BP_WaterTower",
+   "mode": "file"
+  },
+  {
+   "id": "bp5",
+   "path": "Content/Dune/Systems/Building/Pieces/BP_IsotopeGenerator_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp6",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_AmmoContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp7",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_MedicalContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp8",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_ComponentsContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp9",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_SandContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp10",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_OreContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp11",
+   "path": "Content/Dune/Environment/Props/Interactables/BP_SchematicContainer_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp12",
+   "path": "Content/Dune/Systems/Crafting/BP_FastRefinery",
+   "mode": "file"
+  },
+  {
+   "id": "bp13",
+   "path": "Content/DLC/MTX/Environment/PlayerBuilt/Neut/JailSet/Blueprints/BP_MTX_Jailset_Prudence_Door",
+   "mode": "file"
+  },
+  {
+   "id": "bp14",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/LetoMeetingRoom/Blueprints/BP_MTX_Leto_MeetingRoom_Chair_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp15",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/LetoMeetingRoom/Blueprints/BP_MTX_Leto_MeetingRoom_Carpet_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp16",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_WallRelief_Big_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp17",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_WallRelief_Small_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp18",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_ReceptionSet_LargeCarpet_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp19",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_ReceptionSet_Light_Ceiling_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp20",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_ReceptionSet_Chair_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp21",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_ReceptionSet_Mural_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp22",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_ParlorGames_KaitanCheops_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp23",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_KaitanBirdhouse_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp24",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_ReceptionSet_LightWall_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp25",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/LetoMeetingRoom/Blueprints/BP_MTX_AtreDecoSet_Light_Ceiling_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp26",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_Artwork_Emperor_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp27",
+   "path": "Content/DLC/MTX/Environment/Props/Choam/ReceptionSet/Blueprints/BP_MTX_Artwork_Landsraad_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp28",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Bush_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp29",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Bush_Corner_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp30",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_FlowerBed_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp31",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_FlowerBed_Corner_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp32",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Fountain_Large_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp33",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Fountain_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp34",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Tree_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp35",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Blueprints/BP_MTX_KaitanGardens_Tree_Corner_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp36",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/NomadCamp/BPs/BP_MTX_FemaleDancer_Hologram_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp37",
+   "path": "Content/DLC/MTX/Environment/Props/Neut/NomadCamp/BPs/BP_MTX_MaleDancer_Hologram_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp38",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_PolarCap_Map_Table_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp39",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_NavigatorSarcophagus_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp40",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_GlowglobeLighting_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp41",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_DecoPainting_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp42",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_DecoIceBlock_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp43",
+   "path": "Content/DLC/Store/Player/Props/Rewards/Blueprints/BP_MTX_PS5_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp44",
+   "path": "Content/DLC/Store/Player/Props/Rewards/Blueprints/BP_MTX_Xbox_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp45",
+   "path": "Content/DLC/B1C6/Player/Props/Rewards/BP/BP_MTX_LingarBewtBust_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp46",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Deployable_Tool_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp47",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_HarkAr1",
+   "mode": "file"
+  },
+  {
+   "id": "bp48",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_HarkAr2",
+   "mode": "file"
+  },
+  {
+   "id": "bp49",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_LMG1",
+   "mode": "file"
+  },
+  {
+   "id": "bp50",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_LMG2",
+   "mode": "file"
+  },
+  {
+   "id": "bp51",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Sda1",
+   "mode": "file"
+  },
+  {
+   "id": "bp52",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Scattergun1",
+   "mode": "file"
+  },
+  {
+   "id": "bp53",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Scattergun2",
+   "mode": "file"
+  },
+  {
+   "id": "bp54",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Shotgun1",
+   "mode": "file"
+  },
+  {
+   "id": "bp55",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_HeavyPistol1",
+   "mode": "file"
+  },
+  {
+   "id": "bp56",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_SMG1",
+   "mode": "file"
+  },
+  {
+   "id": "bp57",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_SMG2",
+   "mode": "file"
+  },
+  {
+   "id": "bp58",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_SmugDmr1",
+   "mode": "file"
+  },
+  {
+   "id": "bp59",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Kindjal1",
+   "mode": "file"
+  },
+  {
+   "id": "bp60",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C6_Unique_Sword1",
+   "mode": "file"
+  },
+  {
+   "id": "bp61",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_MiningTool_2h_Unique_Polarcap",
+   "mode": "file"
+  },
+  {
+   "id": "bp62",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C4_SMG_Unique_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp63",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Kindjal_Unique_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp64",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Unique_Rapier_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp65",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Atre_Unique_B1C4_LMG_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp66",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Unique_Dirk_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp67",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Smug_Shot_Unique_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp68",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_B1C4_Unique_HarkAr1",
+   "mode": "file"
+  },
+  {
+   "id": "bp69",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Unique_Scattergun_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp70",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_DualBlades_Unique_B1C4_2",
+   "mode": "file"
+  },
+  {
+   "id": "bp71",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_HeavyPistol_Unique_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp72",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Unique_Sword_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp73",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Unique_Maula_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp74",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Choam_Com_Unique_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp75",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/Misc/Flagpole/Blueprints/BP_MTX_Atre_Flagpole_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp76",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/BreakfastRoom/Blueprints/BP_MTX_Atre_BreakfastRoom_SmallCarpet_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp77",
+   "path": "Content/Dune/Systems/Building/Pieces/Decoration/JailSet/BP_Neut_JailSet_Bed_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp78",
+   "path": "Content/Dune/Systems/Building/Pieces/Decoration/JailSet/BP_Neut_JailSet_WaterPoint_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp79",
+   "path": "Content/DLC/MTX/Environment/Props/Atre/BreakfastRoom/Blueprints/BP_MTX_Atre_BreakfastRoom_LargeDesk_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp80",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Atre_Sculpture_01_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp81",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Choam_Sculpture_01_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp82",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Hark_Sculpture_01_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp83",
+   "path": "Content/DLC/MTX/Environment/Props/Frem/FremKit/Blueprints/BP_MTX_Frem_FremKit_BoardGame_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp84",
+   "path": "Content/Dune/Weapons/Blueprints/Weapons/BP_Repair_Tool_Unique_B1C4_1",
+   "mode": "file"
+  },
+  {
+   "id": "bp85",
+   "path": "Content/DLC/B1C4/Player/Props/Atre/Deco/Blueprints/BP_MTX_Env_Props_MovieTeaser_Fireplace_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp86",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Atre_Sculpture_02_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp87",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Choam_Sculpture_02_Placeable",
+   "mode": "file"
+  },
+  {
+   "id": "bp88",
+   "path": "Content/DLC/B1C3/Placeables/Rewards/BP_MTX_B1C3_Hark_Sculpture_02_Placeable",
+   "mode": "file"
+  }
+ ]
+}

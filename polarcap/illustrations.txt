@@ -1,0 +1,2 @@
+/Game/Dune/GUI/Textures/Menus/Gameplay/Map/MapLocationThumbnails/T_UI_OverlandImage_TheFacility_D.T_UI_OverlandImage_TheFacility_D
+/Game/DLC/B1C6/GUI/Textures/Icons/Gameplay/Map/MapLocationThumbnails/T_UI_OverlandImage_Polar_Cap_D.T_UI_OverlandImage_Polar_Cap_D

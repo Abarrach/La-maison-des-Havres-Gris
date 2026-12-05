@@ -196,6 +196,9 @@ diffuseColor.rgb *= couleurCouche;`);
   function couleursDesSommets(obj, opacity = 1) {
     obj.traverse(o => {
       if (!o.isMesh) return;
+      // Morceau texturé par son propre matériau glTF (feuillage d'hologramme des jardins de
+      // Kaitain, aperçu Fosse Polaire 2026-11-30) : il garde sa texture et sa transparence.
+      if (o.userData.texturePropre || (o.material && o.material.map)) { o.userData.texturePropre = true; return; }
       o.material = (couches && o.geometry.userData.couches && o.geometry.attributes.uvCouche)
         ? materiauCouches(o.geometry, opacity) : materiauCouleurs(opacity);
     });

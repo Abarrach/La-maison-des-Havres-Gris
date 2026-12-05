@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-27T23:37:25.760Z",
+  "generated_at": "2026-12-01T18:48:53.053Z",
   "source": "datamine : Systems/Landsraad/DT_LandsraadDecrees (nom, effet, poids de tirage)",
   "note": "Généré par tools/build_landsraad_decrets.js — ne pas éditer à la main. « court » = libellé de réponse de sondage (55 caractères max chez Discord), écrit dans le script.",
   "decrets": [
@@ -26,6 +26,14 @@
       "court": "Contrat de raffinage — réparation/raffinage −75 %",
       "emoji": "🔧",
       "poids": 1.5
+    },
+    {
+      "id": "DampeningControllersRemoved",
+      "nom": "Contrôleurs de vibrations retirés",
+      "effet": "Double le rendement des moissonneuses, mais la menace causée par les vers augmente de 50 %",
+      "court": "Contrôleurs retirés — moissonneuses ×2, vers +50 %",
+      "emoji": "🐛",
+      "poids": 2
     },
     {
       "id": "DropInventoryOnDefeatActive",
@@ -86,6 +94,30 @@
       "emoji": "🚙",
       "poids": 1.5,
       "maison": "Dyvetz"
+    },
+    {
+      "id": "StolenGoodsRecovery",
+      "nom": "Avis : récupération des marchandises volées",
+      "effet": "Chances augmentées d'obtenir de l'équipement de meilleure qualité",
+      "court": "Marchandises volées — meilleur équipement",
+      "emoji": "🎁",
+      "poids": 2
+    },
+    {
+      "id": "IncreasedCompetitionDirective",
+      "nom": "Suppression des protocoles compétitifs du CHOM",
+      "effet": "Accroît de 15 % les chances d'obtenir de meilleures caractéristiques lorsque vous fabriquez des augmentations.",
+      "court": "Protocoles du CHOM levés — augments +15 %",
+      "emoji": "⚙️",
+      "poids": 2
+    },
+    {
+      "id": "WaterRationsEased",
+      "nom": "Consommation d'eau réduite",
+      "effet": "Coûts en eau de la fabrication et du raffinage réduits de 70 %",
+      "court": "Rations d'eau — eau de fabrication/raffinage −70 %",
+      "emoji": "💧",
+      "poids": 2
     }
   ]
 }

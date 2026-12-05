@@ -520,6 +520,8 @@ const MITIG=[
   {k:'heatMitigation',label:'Feu',color:'var(--corail)'},
   {k:'radiationMitigation',label:'Radiations',color:'var(--corail)'},
   {k:'poisonMitigation',label:'Poison',color:'var(--corail)'},
+  // 1.6 (Fosse Polaire) : 9e type de dégâts, le froid (« Cryo » dans le jeu).
+  {k:'coldMitigation',label:'Froid',color:'var(--bleu)'},
 ];
 const ARMOR_SLOTS=['head','chest','hands','legs','feet'];
 // Objets non viables comme « meilleur objet » malgré une stat brute élevée : les Krys (lames
@@ -734,7 +736,7 @@ function augAppliesToArmorSub(a,sub){return !!a&&a.applies.some(t=>AUG_ARMOR_TAG
 // Stats de mitigation d'augment (Add, delta) → clé MITIG équivalente. Correspondance vérifiée directement
 // sur DT_ArmorItemTable.json (FModel) : le champ brut "PhysicalDamageMitigationArmor" EST la Commotion
 // (concussiveMitigation) — confirmé sur un item ayant concussiveMitigation=3% ↔ PhysicalDamageMitigationArmor=0.03.
-const AUG_MIT_TO_KEY={DartDamageMitigation:'lightDartMitigation',HeavyDartDamageMitigation:'heavyDartMitigation',MeleeDamageMitigation:'bladeMitigation',EnergyDamageMitigation:'energyMitigation',HeatDamageMitigation:'heatMitigation',RadiationDamageMitigation:'radiationMitigation',PoisonDamageMitigation:'poisonMitigation',PhysicalDamageMitigation:'concussiveMitigation'};
+const AUG_MIT_TO_KEY={DartDamageMitigation:'lightDartMitigation',HeavyDartDamageMitigation:'heavyDartMitigation',MeleeDamageMitigation:'bladeMitigation',EnergyDamageMitigation:'energyMitigation',HeatDamageMitigation:'heatMitigation',RadiationDamageMitigation:'radiationMitigation',PoisonDamageMitigation:'poisonMitigation',PhysicalDamageMitigation:'concussiveMitigation',ColdDamageMitigation:'coldMitigation'};
 // ArmorValue Multiply est rangé tantôt sous target=Armor, tantôt sous target=Item selon l'augment (schéma
 // datamine : ArmorValue est un champ générique de l'Item de base, pas toujours classé dans le bucket "Armor").
 // 'ArmorValue' co-listé avec d'autres stats = bruit (même mécanisme que effStats() : une seule courbe générique
@@ -971,7 +973,7 @@ function weaponDpsView(it,grade,weaponSlotKey){
 // ── Cible (TTK) — réutilise EXACTEMENT le pipeline de dégâts ci-dessus (grade+bonus+PvP+tête) ──
 function targetDR(){const a=opts().targetArmor||0;return a>0?Math.min(0.95,a/(a+500)):0;}
 // Type de dégâts de l'arme (libellé FR de la stat "damageType") → clé de mitigation cible (mêmes clés que MITIG).
-const DMG_TYPE_TO_MITIG={'Lames':'bladeMitigation','Petites aiguilles':'lightDartMitigation','Grosses aiguilles':'heavyDartMitigation','Contondants':'concussiveMitigation','Énergie':'energyMitigation','Feu':'heatMitigation','Radiations':'radiationMitigation','Poison':'poisonMitigation'};
+const DMG_TYPE_TO_MITIG={'Lames':'bladeMitigation','Petites aiguilles':'lightDartMitigation','Grosses aiguilles':'heavyDartMitigation','Contondants':'concussiveMitigation','Énergie':'energyMitigation','Feu':'heatMitigation','Radiations':'radiationMitigation','Poison':'poisonMitigation','Cryo':'coldMitigation'};
 function weaponMitigKey(it){const s=(it.stats||[]).find(x=>x.k==='damageType');return s?DMG_TYPE_TO_MITIG[s.v]:null;}
 // Résistance spécifique de la cible (saisie manuelle, %) au type de dégâts de l'arme — se cumule avec l'armure (targetDR).
 function targetTypeMit(it){const key=weaponMitigKey(it);if(!key)return 0;const v=(opts().targetMit||{})[key];return typeof v==='number'?Math.max(-1,Math.min(1,v/100)):0;}
@@ -1099,12 +1101,14 @@ function weaponBlock(slotKey,label,it){
 // ET le profil par axe (Phase 2.2), afin de ne jamais désynchroniser les deux calculs.
 function computeDefenseTotals(){
   let totalArmor=0, totalDur=0, augArmorBonus=0; const mitSum={};
+  const prot={heat:0,cold:0}; // protection contre la chaleur / le froid (1.6) : somme des pièces + augments
   const pieces=[]; // détail par pièce (Phase 2.3, arbre de contributions) — augments inclus (augRows)
   for(const sk of ARMOR_SLOTS){
     const id=BUILD[sk]; if(!id)continue; const it=itemById(id); if(!it)continue;
     const av0=Number(wStat(it,getGrade(sk,it),'armorValue')||0);   // armorValue scale avec le grade
     const pieceMit={};
     totalDur+=Number(statVal(it,'maxDurability')||0);
+    prot.heat+=Number(statVal(it,'heatProtection')||0); prot.cold+=Number(statVal(it,'coldProtection')||0);
     for(const m of MITIG){const v=statVal(it,m.k);if(typeof v==='number'){mitSum[m.k]=(mitSum[m.k]||0)+v;pieceMit[m.k]=v;}} // mitigations FIXES
 
     // Augments sertis SUR CETTE PIÈCE (Phase 0 v2, remplace l'ancien pool global aug1/2/3 + sélecteur
@@ -1119,6 +1123,7 @@ function computeDefenseTotals(){
         if(eff.target!=='Armor'&&!isArmorValueBoost(eff))return;   // mitigations = target Armor ; bonus d'armure = Armor OU Item
         const ev=augEffectAt(eff,q,augRoll(sk,idx,ei)); if(!ev)return;
         if(eff.target==='Armor'&&eff.op==='Add'){
+          if(eff.stats.includes('ColdProtectionValue'))prot.cold+=ev.val;
           for(const s of eff.stats){const mk=AUG_MIT_TO_KEY[s];if(mk){mitSum[mk]=(mitSum[mk]||0)+ev.val*100;rowMit[mk]=(rowMit[mk]||0)+ev.val*100;}}
         }else if(isArmorValueBoost(eff)){
           rowArmor+=av0*(ev.val-1);
@@ -1136,13 +1141,15 @@ function computeDefenseTotals(){
   }
   totalArmor=Math.round(totalArmor);
   const dr=armorDR(totalArmor);
-  return {totalArmor,totalDur,mitSum,dr,augArmorBonus,pieces};
+  return {totalArmor,totalDur,mitSum,dr,augArmorBonus,pieces,prot};
 }
 
 function renderStats(){
-  const {totalArmor,totalDur,mitSum,dr,augArmorBonus,pieces}=computeDefenseTotals();
+  const {totalArmor,totalDur,mitSum,dr,augArmorBonus,pieces,prot}=computeDefenseTotals();
+  const fmtP=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
+  const protLine=(prot.heat||prot.cold)?`<div class="dr-line" data-tip="Somme des pièces équipées (et des augments qui en donnent). La Fosse Polaire demande une protection contre le froid.">Protection contre la chaleur <b>${fmtP(prot.heat)}</b> · contre le froid <b>${fmtP(prot.cold)}</b></div>`:'';
   const augNote=augArmorBonus?` <small style="color:var(--violet)">dont ${augArmorBonus>0?'+':''}${Math.round(augArmorBonus)} augments</small>`:'';
-  document.getElementById('defense-dr').innerHTML=totalArmor? `<div class="dr-line">Armure ${totalArmor.toLocaleString('fr-FR')}${augNote} → <b>${Math.round(dr*100)}% de réduction</b> des dégâts physiques (rendements décroissants, plafond 95 %).</div>`:'';
+  document.getElementById('defense-dr').innerHTML=totalArmor? `<div class="dr-line">Armure ${totalArmor.toLocaleString('fr-FR')}${augNote} → <b>${Math.round(dr*100)}% de réduction</b> des dégâts physiques (rendements décroissants, plafond 95 %).</div>${protLine}`:protLine;
   // Deux vues au choix (onglets) : % de mitigation par type, OU PV effectifs (EHP, Phase 2.1) — jamais
   // empilées, pour éviter les 16 barres à la suite (cf. décluttering 2026-07-03).
   let mitHtml='';

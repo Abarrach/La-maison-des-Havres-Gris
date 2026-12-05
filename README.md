@@ -61,6 +61,70 @@ DuneMap est un outil interne destiné aux membres de la guilde *Maison des Havre
 - ⚠ **`add`, `updateNote`, `remove` ne vérifiaient AUCUN droit** jusqu'au 2026-10-22 : n'importe qui pouvait effacer ou réécrire la base d'un autre en appelant `save.php` directement. Toutes les actions sur les bases passent désormais par `requireBaseOwner()` : pseudo de **session** (jamais celui envoyé par la page) égal au propriétaire, ou rôle admin. Sans session → `not_logged_in` (401)
 - Testé sur un banc isolé (copie de `save.php` + `bases.json` fictif, connexion simulée) : anonyme refusé, joueur refusé sur la base d'un autre, nom/type ignorés pour un joueur, règle une-base-par-instance, déplacement, renommage admin, type invalide refusé ; puis l'interface dans Chrome (joueur sur Hagga, admin sur le Désert Profond)
 
+#### Polar Cap — 3e carte des bases (2026-11-27, client de test)
+- Bouton **Polar Cap** dans le sélecteur de `map.html` (`mapConfig.polar_cap` dans `script.js`). **Même règle que Hagga** :
+  un joueur pose **une** base (la reposer ailleurs propose de la déplacer), avec une note ; les admins en posent autant qu'ils
+  veulent (POI, guilde, Landsraad…) par le panneau admin. Pas de sietch ni d'instance : on ne sait pas encore comment la calotte
+  est répartie entre les serveurs. Rien à changer côté `save.php` (le champ `map` accepte toute carte ; la purge hebdo ne vise
+  que `deep_desert`).
+- Fond : `polar_cap.jpg`, **relief du terrain du jeu** (5 081 px pour 4 064 m, `tools/build_carte_relief.js`, voir la section
+  « Page d'aperçu Polar Cap »). Repère Leaflet : 1 unité = 1 m, `bounds [[0,0],[4064,4064]]`. Tiré du **serveur de test** :
+  à refaire depuis le jeu live à la sortie (le terrain peut bouger ; les bases posées gardent leurs coordonnées en mètres).
+- **2026-11-30 — renommée « Fosse Polaire », avec sietchs.** `DT_MapsInfo_PolarCap.PolarCap_1` est la seule carte du jeu
+  avec `bAllowDimensionSelection` : on choisit son instance au voyage, comme son sietch sur Hagga. La carte reprend donc
+  tout le système de Hagga (`SIETCH_MAPS` / `aSietchs()` dans `script.js`) : choix du sietch à la pose, sélecteur et
+  boutons rapides comptés sur la carte affichée, sous-titre dans la liste des joueurs, sietch modifiable. Une base par
+  joueur **et par carte**. `save.php` accepte la modification du sietch sur `polar_cap`. Le filtre de sietch est remis à
+  « Tous » quand on change de carte. Les bases posées avant gardent un sietch vide (à compléter par « Modifier »).
+- **2026-12-01 — sietch remplacé par un NUMÉRO D'INSTANCE** (confirmé en jeu par l'utilisateur).
+  La fenêtre de voyage affiche « Instance N » : les noms de sietch sont ceux des serveurs, pas des instances de la Fosse Polaire.
+  - `SIETCH_MAPS` revient à `['hagga']`. Nouveau : `INSTANCE_NUM_MAPS = ['polar_cap']` / `aInstanceNum()`.
+  - Le numéro va dans le champ `instance` de la base, comme PVP/PVE au Désert profond.
+  - À la pose (joueur ou admin) : saisie libre d'un numéro, car le nombre d'instances n'est pas connu.
+    Valeur proposée : le filtre en cours, sinon la dernière saisie (`localStorage.derniere_instance_polar_cap`).
+  - Affichage : boutons rapides « Instance N » avec leur compte (la liste des sietchs est masquée sur cette carte),
+    badge et infobulle « Instance N », sous-titre dans la liste des joueurs, champ numérique dans « Modifier ».
+  - `save.php` : à la pose, une valeur non numérique est ignorée sur `polar_cap`.
+    En modification, `instance` est accepté de 1 à 9999 (sinon `instance_invalide`), et le `sietch` n'est modifiable que sur Hagga.
+  - Les bases déjà posées avec un sietch gardent ce champ sans effet : leur instance est à renseigner par « Modifier ».
+- **2026-12-03 — fond « façon jeu » et lieux du jeu** (retour utilisateur : carte du site difficile à lire face à celle du jeu).
+  - Le jeu n'a pas d'image de sa carte : il la dessine avec `Systems/Cartography/PolarCap/Materials/M_UIMap_Polarcap_Landscape`.
+    Ce matériau répartit quatre sols répétés à l'échelle du monde, selon le masque `T_PolarCapLandscape_M` :
+    R = mousse `T_Lib_Bio_Tundra_Moss_02`, G = roche `Bedrock_02`, B = givre `Frost_01` ou sable `T_Dunes_Soft_1`.
+    Le bleu couvre aussi le désert du nord : le masque coloré `T_Polarcap_RGBMask_D` sépare sable (orangé) et glace.
+    Tailles de répétition : « World Size » de `MI_UIMap_Polarcap_Landscape`, prises en mètres.
+  - Recette :
+    1. `node tools/build_carte_relief.js --terrain <D>/terrain --out <x>.png --hauteurs <h>.png --grille 5081`
+       (altitudes pleine résolution, 0,8 m/point).
+    2. `node tools/build_carte_ombrage.js --hauteurs <h>.png --out <préfixe> --pas 10`
+       (ombrage nord-ouest ×3 et courbes de niveau tous les 10 m, appuyées tous les 50 m).
+    3. `python tools/build_carte_jeu.py --tex <PNG des 6 textures> --ombrage <préfixe> --out polar_cap.jpg --taille 8192 --qualite 82`
+       (Pillow seul : pas de numpy sur la machine).
+    Textures : `DuneExtract --textures "DuneSandbox/Content/..."` ; exports dans `J:\Download\dune_extract\live_26983797\carto\`.
+  - Résultat :
+    - `polar_cap.jpg` : 8 192 px, 0,5 m/px, 11 Mo, comme `map.jpg` de Hagga, en `?v=jeu20261203` ;
+    - `polarcap/img/carte_jeu.jpg` : 4 096 px, pour la page Fosse Polaire (2D, 3D, mini-cartes). L'ancien `img/carte.jpg` n'est plus lu.
+    Les rochers « en paliers » et les maquettes de lieux de la carte du jeu (maillages 3D) ne sont pas repris.
+  - `map.html`, onglet Fosse Polaire : grille A–J × 1–10 (celle de la page) et les 61 lieux du jeu,
+    avec l'icône de la carte du jeu et une infobulle nom · type · case.
+    Panneau « 📍 Lieux du jeu » : un bouton par type présent (pastille de couleur + nombre), plus « Tout » / « Rien ».
+    Les types masqués sont mémorisés dans le navigateur (`localStorage.polar_types_off`). Code : `afficherCalquePolaire()`,
+    `POLAR_TYPES` et `polarTypesOff` dans `script.js`.
+    Données : `polarcap/lieux.json` (8 Ko), écrit par `build_apercu_polarcap.js` pour ne pas charger `data.json` (735 Ko).
+    Style « glace » (demande utilisateur) : infobulles `polar-tooltip`, repères de grille `polar-grid-label`, pastilles et bouton
+    aux couleurs de la page Fosse Polaire (`#9fd3ee`, `#3d6b85`, nuit `#0b1620`), dans `map.html`. La bordure des pastilles garde
+    la couleur du type de lieu. Les bases aussi (demande utilisateur, 2026-12-03) : infobulle `polar-tooltip` et fenêtre
+    au clic `polar-popup` (fond nuit, boutons Modifier / Déplacer en bleu glace, Supprimer reste rouge), posées par
+    `addMarker()` seulement sur la Fosse Polaire ; Hagga et le Deep Desert gardent le doré.
+  - **Bases « glace »** sur la Fosse Polaire (`iconeBaseGlace()` dans `script.js`) : mêmes écussons que les autres cartes,
+    recolorés en dégradé glacé par `python tools/build_icones_glace.py` → `icons/glace/{joueur,guilde,landsraad,ressource}.png`
+    (la luminance de l'écusson doré est reportée sur le dégradé, la transparence est gardée).
+    À relancer si les écussons de `icons/` changent. Pour que les bases ressortent devant les lieux du jeu :
+    48 px avec un halo givré (`.base-glace`), contre 20 px pour les lieux (`.polar-lieu`, icône 13 px), et le numéro
+    d'instance en pastille dans le coin (`.base-glace-inst`).
+- **Cadrage** : la carte s'ouvrait plus petite que Hagga, car Leaflet arrondissait le zoom d'ouverture à l'entier
+  (4 064 m tombait un cran sous 2 556). `zoomSnap: 0.1` (`zoomDelta` reste à 1) : chaque carte remplit le cadre.
+
 #### Désert Profond — Carte dynamique, champs d'épice et POI
 - **Seed hebdomadaire = formule de date, pas de scraping.** Le tileset tourne sur **12 variantes** (`deepdesert_1_00` … `_11`, vérifié : `_12` n'existe pas) ; le seed actif = `compteur_hebdo % 12`, avec pour référence le compteur **16 = semaine du 9 juin 2026** (reset **mardi 05h Paris**). La même formule est écrite côté client (`currentActorSeed()` dans `script.js`) et côté serveur (`dd_week_count()` dans `dd_map_update.php`) → image et marqueurs ne divergent jamais.
   - ⚠ **Cloudflare bloque le serveur** (403 « Just a moment ») sur la page et l'API gaming.tools : impossible de scraper le seed côté PHP. Les **tuiles .webp passent**, d'où la recomposition d'image qui fonctionne. `dd_seed.php` et `dd_proxy.php` sont conservés comme **replis inertes** (bloqués en pratique) — ne pas s'y fier.
@@ -1465,7 +1529,7 @@ des pages : la mettre « en travaux » le temps de poser le premier épisode).
 - **Historique commandes** : tuiles dépliantes « Commandes passées » (avec statut : en attente / en cours / terminé) et « Services rendus » (demandes fulfillées par le joueur)
 - **Gestion des utilisateurs (admin uniquement)** : liste de tous les comptes, boutons Promouvoir/Rétrograder et Supprimer (`save.php`, actions `updateRole`/`deleteUser`, validation admin **côté serveur** via la session PHP réelle). Le responsable du site et le chef de guilde n'ont pas ces boutons (protégés, voir plus bas). Remplace l'ancien panneau « Gérer Utilisateurs » de la carte (retiré).
 - **Vérification Discord à la demande** : bouton « 🔄 Vérifier Discord » dans l'en-tête de la Gestion des utilisateurs — **déclenchement manuel uniquement** (rien au chargement de la page, trop lent/sensible au rate-limit Discord pour tourner automatiquement). Interroge l'API Discord pour tous les comptes liés (`save.php` action `checkDiscordMembership` → `discord_oauth.php` `dco_guild_members_check()`, lots de 4 en parallèle avec retry sur 429/Retry-After). Les comptes confirmés absents de la guilde affichent un badge rouge « ⚠ Hors Discord » ; un compte jamais vérifié ou en erreur transitoire n'a pas de badge (pas de faux positif).
-- **Gestion des pages (admin uniquement)** : section listant toutes les tuiles du registre `pages.js`, chacune réglable sur *Active* / *Pas active* / *En travaux*. L'état est stocké dans `settings.json` (`pages.<clé>`) via `save.php` (action `updatePage`, validation admin côté serveur). Chaque page applique son état à l'accès direct par URL grâce à `page-guard.js` (les joueurs sont bloqués sur une page *pas active* ou *en travaux*, les admins jamais)
+- **Gestion des pages (admin uniquement)** : section listant toutes les tuiles du registre `pages.js`, chacune réglable sur *Active* / *Pas active* / *En travaux* (tant qu'aucun admin n'a choisi, l'état vaut le champ `defaut` de l'entrée, *Active* sinon). L'état est stocké dans `settings.json` (`pages.<clé>`) via `save.php` (action `updatePage`, validation admin côté serveur). Chaque page applique son état à l'accès direct par URL grâce à `page-guard.js` (les joueurs sont bloqués sur une page *pas active* ou *en travaux*, les admins jamais)
 - **Accès nominatif par page** : bouton « 👤 Accès » sur chaque ligne de la gestion des pages → menu déroulant à cases à cocher pour donner l'accès à une page *pas active*/*en travaux* à un ou plusieurs joueurs précis, sans changer son statut global (la tuile reste invisible dans le menu, seul le lien direct fonctionne pour eux). Stocké dans `settings.json` (`pages_access.<clé>`), action `save.php` `updatePageAccess`. Les joueurs **nouvellement** cochés reçoivent automatiquement un **MP Discord** avec le lien de la page (bot, réutilise le `bot_token` de la connexion Discord).
 
 ---
@@ -1745,6 +1809,528 @@ piège à vent apparaissait à « 1,75 eau/h ». Le jeu donne 6 unités / 8 s et
 Distilles et purificateurs ont **0** d'eau passive : ils ne produisent qu'en traitant corps ou sang.
 Ils ne comptent donc pas dans le bilan, et la synthèse le dit sur une ligne à part au lieu d'inventer
 un débit.
+
+### Dataminer le client de test (PTC) et inventorier un patch
+
+Funcom publie les gros patchs sur un **Public Test Client** avant le jeu live : une appli Steam à
+part (`2995470`, « Dune: Awakening Public Test Client »), installée dans **sa propre
+bibliothèque** — chez nous `C:\SteamLibrary\steamapps\common\Dune Awakening Playtest\`, pas sur
+`D:` avec le jeu live. Ses paks se lisent exactement comme ceux du live (même chiffrement, même
+`.usmap` : à la build de test Polar Cap 26941537, l'usmap du 19/10 lisait toutes les tables sans
+une erreur). On les extrait **à côté**, jamais dans l'export qui alimente le site — le contenu de
+test change encore avant la sortie (noms `PH_… NAME` non traduits, équilibrage) :
+
+```
+DuneExtract --config tools/extract/extract.config.json --paks "<paks du PTC>" --out <dossier à part>
+DuneExtract --config … --paks "<paks>" --index index.txt     # liste de TOUS les fichiers montés
+node tools/inventaire_patch.js --avant <export live> --apres <export PTC> --out inventaire.md --json inventaire.json
+```
+
+- **`--index`** (nouveau) écrit la liste triée des ~290 000 chemins montés puis s'arrête (une
+  minute). Comparer l'index du test à celui du live (`comm`) donne l'inventaire **exhaustif**, y
+  compris ce qu'aucune cible d'extraction ne lit : c'est ainsi qu'on a vu la carte
+  `Maps/Arrakis/PolarCap_1`, les talents `Specialization/Keystones`, l'arbre `TechKnowledge`.
+- **`tools/inventaire_patch.js`** (nouveau) compare deux exports : pour chaque DataTable, lignes
+  ajoutées / retirées / modifiées avec le **nom français du jeu** (objet, recette → objet produit,
+  nœud d'arbre → recette → objet) ; pour le reste, les assets nouveaux par dossier avec leur
+  libellé. Il **ignore** les clés de localisation et les GUID de `Location`, régénérés à chaque
+  build : sans ce filtre, 3 500 objets sur 4 700 ressortaient « modifiés » pour rien.
+- **Comparer au live ACTUEL, pas à l'export du site.** L'export du site peut avoir un patch de
+  retard (au 27/11 : données du 22/10, live du 11/11) ; le comparer au PTC mélangerait les deux
+  patchs. Extraire aussi le live (mêmes cibles) dans un dossier voisin.
+- Pour les domaines hors pipeline, une config complémentaire suffit (mêmes clés que
+  `extract.config.json`, chemins absolus) : `Systems/TechKnowledge/`, `Systems/StaticMarkers/`,
+  `Systems/FullscreenMap/`, `Systems/Contracts/`, `Systems/Cartography/`, `Maps/DT_`…
+
+**Polar Cap (PTC 26941537, 2026-11-27)** — exports et rapport dans `J:\Download\dune_extract\ptc_26941537\`
+(hors dépôt). Contre le live 26592269 : 319 tables touchées, +3 131 lignes, 813 assets nouveaux.
+Nouvelle carte `PolarCap_1` (70 lieux, 57 entrées de légende, 109 types de ressources), palier 7
+de véhicules « chromium », générateurs « démarrage à froid », 12 talents de métiers, 517 objets
+(tenues isolées/cryo, armes uniques B1C6), 101 recettes, 45 armures, 56 augments dont véhicules,
+donjons The Facility et The Pit, faction Water-Shippers, 5 décrets Landsraad.
+
+### Mise à jour anticipée du site en 1.6 depuis le client de test (2026-11-30)
+
+Le PTC (build 26980192) a ouvert deux jours avant la sortie de la 1.6 : tout le site a été régénéré
+**depuis lui, la veille de la sortie**, pour être à jour le jour J. Le pipeline accepte un autre export
+et un autre dossier de paks ; on lance chaque étape à part, **sans l'étape `export`** (elle relirait les
+paks du live dans l'export FModel) :
+
+```bash
+E="J:/Download/dune_extract/ptc_26980192/export/DuneSandbox/Content/Dune"
+G="C:/SteamLibrary/steamapps/common/Dune Awakening Playtest/DuneSandbox/Content/Paks"
+for s in recipes descriptions armor augments loot plan_sources plans_index skills metiers landsraad decrets sockets costs planner_pieces; do
+  node tools/update_datamine.js --only=$s --force --export="$E" --game="$G"; done
+```
+
+`plan_locations` reste bloquée (`Maps/Biomes` n'est pas dans l'export du PTC) : `plan_locations.json`
+garde les coffres du live. **Le lendemain de la sortie, relancer le pipeline normal sur le live** :
+`datamine_state.json` porte la date du 30/11, les paks du patch seront plus récents, `--check` le verra.
+
+**Les nouveaux objets (Optimiseur, /objet)** viennent de gaming.tools, déjà passé en 1.6 : récepteur
+navigateur (`tools/recepteur_snapshot.cjs`, le navigateur intégré suffit), puis
+`build_stuff_snapshot.js --from=…`, puis `armor` et `descriptions` à nouveau. 693 → **825 objets**
+(42 tenues isolées/cryo, 23 armes et outils uniques B1C4/B1C6, 55 augments dont 24 de véhicules et
+8 de boucliers/cellules, consommables thermiques). Le snapshot écarte désormais les ids `*_schematic`
+(gaming.tools y range deux SCHÉMAS d'utilitaires, catégorie nue `utility`). **Validation croisée** :
+armure et 9 résistances des 313 tenues, datamine du PTC contre gaming.tools 1.6 : 3 126 valeurs sur
+3 130 identiques, les 4 autres à 0,1 % près (arrondi). Le PTC est donc bien la 1.6.
+
+Ce que la 1.6 change, et ce qui a dû suivre dans le code :
+
+- **9ᵉ type de dégâts, le froid** (`ColdDamageMitigationArmor`, « Cryo » côté armes) : ajouté à
+  `build_armor_stats_from_datamine.js` et à l'Optimiseur (`MITIG`, `AUG_MIT_TO_KEY`,
+  `DMG_TYPE_TO_MITIG`). 127 tenues existantes gagnent une réduction au froid, 271 une **protection
+  contre le froid** : l'Optimiseur affiche désormais la protection chaleur/froid du build (somme des
+  pièces + augments `ColdProtectionValue`). ⚠ L'EHP moyen se divise maintenant par 9 types.
+- Armes modifiées : lance-roquettes unique à tête chercheuse (cadence 84 → 37, DPS 1 295 → 575),
+  fusil de précision B1C4 (dégâts 326 → 236), 2 précisions ; 2 renommages (Vipère → Dénudeur taligari,
+  Contrôleur → Accélérateur pour Vulcan GAU-92).
+- **Métiers** : 30 paliers ajoutés (Survie dans le froid, Art de la négociation, rendement de glace…).
+  Le script leur donnait des clés `nouveau_<piste>_<niveau>`, qui ne s'additionnent pas entre paliers :
+  clés posées à la main dans `metiers.json` (conservées aux régénérations) + libellés dans
+  `statConfig` (skills.js). **Mission Landsraad = 150 XP** (125 avant) : `MISSIONS_CUMUL` recalculé,
+  vérifié conforme par `build_metiers_from_datamine.js --check`.
+  **Où sont-ils ?** Sur les 5 pistes HABITUELLES (mêmes `DA_*Track`, à des niveaux jusque-là vides,
+  sans condition d'accès) : le jeu n'a pas de piste « Fosse Polaire ». La page les signale : badge
+  « 1.6 » (« ❄ 1.6 » pour les 12 paliers froid/glace : Survie dans le froid, rendement et raffinage de
+  glace) et bouton « ❄ Nouveautés 1.6 » qui les met en avant. Marques `nouveau`/`polaire` posées dans
+  `metiers.json`, conservées par le script. `skills.css`/`skills.js` portent désormais `?v=16`.
+- **Missions** : +8 (dont 4 sur la Fosse Polaire). Les nouvelles cartes sont dans une table à part,
+  `Maps/DT_MapsInfo_PolarCap` : le script lit maintenant aussi les `DT_MapsInfo_<Nom>` (sinon
+  « PolarCap_1 » et « FacilityDungeon » s'affichaient en brut ; FR : Fosse Polaire, Complexe).
+- **Décrets** : +4 (14 au total, sous la limite de 25 options du menu /decret), résumés dans `COURT`.
+- **Constructeur** : 12 posables de la 1.6 en Utilitaires (générateur isotopique, raffineries rapide
+  et de glace, refroidissement industriel, fabricateur polaire, château d'eau, 6 coffres spécialisés),
+  dans `planner_utilities.json` avec les dimensions réelles de l'aperçu. Modèles colorés repris de
+  `polarcap/models/` vers `models_planner/` (+ 15 textures de couches) et bruts vers `models/` du
+  checkout principal. 14 matériaux nouveaux traduits dans `MATERIAL_FR` ; espace finale retirée des
+  noms anglais (« Industrial Thermocore »). Cache `?v=lot54polaire`.
+  ⚠ **Envoyer les modèles de `models_planner/`, PAS ceux de `models/`** (vécu le 30/11 sur /v2 : les
+  12 machines s'affichaient toutes blanches). `models/` du checkout principal est la base BRUTE (2 Mo,
+  générateur SharpGLTF, sans couleurs) ; le serveur attend les versions colorées et allégées (≈ 0,7 Mo,
+  générateur « DuneMap tools/build_colored_models.js ») + `couches.json` et `couches/*.jpg`.
+  Contrôle rapide : la taille du `.glb` servi doit être celle de `models_planner/`.
+- **Bot Discord** : `/decret` et `/objet` lisent les fichiers de la RACINE (l'URL d'interactions
+  enregistrée chez Discord est unique) — un déploiement dans `/v2` seul ne les met pas à jour.
+
+**Sortie de la 1.6 (2026-12-01), build live 26983797, comparée au PTC 26980192** : **identique pour tout ce que lit le site.**
+- **Fichiers** : 288 618 des deux côtés. Les seules différences de liste sont les données compilées de l'éditeur de personnage
+  (`MutableDev/*.mut`, hachages recompilés) et la casse d'un mesh (`SM_Env_PB_Choam_Shelter_Wall_03` / `wall_03`).
+- **Contenu** : `tools/inventaire_patch.js` ne trouve aucune ligne de DataTable ajoutée, retirée ou modifiée.
+  Sur 5 491 fichiers exportés en commun, 32 diffèrent, et seulement par des identifiants techniques :
+  `m_BackendUniqueId` des contrats et quêtes, numéro d'objet interne d'un effet Niagara.
+  Exports et rapports : `J:\Download\dune_extract\live_26983797\`.
+- **Pipeline relancé sur le live** : toutes les étapes, plus `Maps/Biomes` (cible différée, ~13 000 assets, dernier export en août).
+  Aucun fichier de données ne change, hormis les dates de génération.
+  Exception : `plans_index.json` gagne 15 plans (14 plans de tenues uniques de la 1.6, plus les « pièces de lame en diamodine »).
+  Le passage d'hier sur le PTC les avait manqués, parce qu'il avait tourné avant l'instantané gaming.tools 1.6.
+  Leurs noms sont encore des textes provisoires de Funcom (« Schematic for Unique Exploration Suit T6 Boots NAME »…).
+- **Page Fosse Polaire** régénérée sur le live, contenu identique : textes « client de test / veille de la sortie » retirés.
+  Trois armes sortent avec un nom provisoire : « LMG1 », « Kindjal1 », « Sword1 » (nom à venir).
+- **Instances de la Fosse Polaire** (textes d'interface du live, `ST_Localization_UI`, extraits en anglais : les tables de chaînes
+  ne portent pas le français) :
+  - `PolarCap_1` est la seule carte avec `bAllowDimensionSelection`.
+  - Au voyage, une fenêtre « SELECT INSTANCE – Choose an instance of {MapName} to join » propose des entrées
+    « Instance {Number} » ou `{InstanceName} ({PopulationDensity})`, de population Low/Medium/High/Full.
+    Elles sont rangées par onglets Guild / Friends / Other, avec les étiquettes Recommended et Recent.
+    Les étiquettes PvE/PvP et l'en-tête « Kanly » sont partagés avec le Désert profond.
+  - À ne pas confondre avec les SERVEURS (« dimensions » du monde) : 40 noms de sietch dans `DA_DimensionNames`,
+    de Sietch Abbir à Sietch Tuono, plus « Return to home server ».
+  - Voyages suivants : `Travel_RequirementFailedReason_PolarCap` exige d'avoir avancé dans « Blood and Ice »
+    ET un ornithoptère équipé d'un bloc d'alimentation polaire.
+  - Départ : `DialoguePopup_TravelToPolarCap_Desc` conseille le duraluminium, prévient qu'on peut ne pas revenir à Hagga avant un moment,
+    et précise que Clairby attend au Carrefour.
+  - Limite de sous-fiefs par carte : message « Maximum number of Sub-fief Consoles reached in this map ».
+  - Aucune zone de sécurité JcE/JcJ n'apparaît dans les niveaux exportés : réglage probablement côté serveur.
+  - Ajouté au guide (◆). Exports : `J:\Download\dune_extract\live_26983797\instances\`.
+  - Reste à confirmer en jeu : la fenêtre affiche-t-elle « Instance N » ou un nom de sietch ? La carte des bases (`map.html`) demande un sietch.
+- **Piège corrigé** : l'étape `couleurs` du pipeline recolorait les 12 posables de la 1.6 SANS la peinture par défaut,
+  ce qui les rendait gris/blancs dans `models_planner/` (même effet que le 30/11 sur /v2).
+  `build_colored_models.js` applique désormais « Layer Override - ColorTint » aux matériaux des modèles
+  qui ont un `since` dans `planner_utilities.json`, sans option à passer.
+
+Non fait (à reprendre après la sortie) : augments sur boucliers/cellules d'énergie et sur véhicules
+dans l'Optimiseur (le jeu les autorise désormais), positions réelles des nouveaux coffres de plans
+(`plan_locations`), sockets des nouveaux posables (pose en cellule, sans accroche).
+
+### Page d'aperçu Polar Cap (`polarcap.html`) — 2026-11-27, PAS ENCORE DÉPLOYÉE
+
+Présentation à la guilde, **derrière une alerte spoil** (il faut écrire « oui » en toutes
+lettres pour entrer ; l'accord ne vaut que pour l'onglet en cours, `sessionStorage.polarcap_spoil_oui`,
+donc chaque nouvelle visite redemande), des nouveautés du client de test : carte avec 60 lieux
+positionnés, 12 talents de métiers (avec leurs rangs), ~100 pièces et augments de véhicule,
+armes uniques, tenues, augments, machines et pièces de construction, ressources, butin des
+donjons et boss élites, décrets et 25 contrats. Fiche détaillée par objet : description du jeu,
+stats, recette (station, durée, eau, ingrédients), déblocage en points d'intel, lieux de butin.
+**Arbre de progression** des métiers en tête de la rubrique Talents : encadré « Comment lire »,
+**frise 1 → 100 par métier** (trait ocre = talent actuel, point bleu = nouveau, cliquable ; nouveaux
+talents listés dessous, regroupés par nom avec leurs rangs), puis le détail : les cinq pistes comme
+sur la page Métiers (mêmes noms, même ordre), TOUS les paliers du client de test, les nouveaux
+en bleu glace (cliquables → fiche), option « Replier les talents actuels » (cochée par défaut), bilan par piste
+(paliers et épice totale avant → après) et XP de piste par mission du Landsraad (live → test).
+Constat du PTC 26941537 : les 205 paliers actuels sont inchangés (vérifiés contre
+`metiers.json`), les 30 nouveaux occupent des niveaux encore vides ; une mission du Landsraad
+passe de 125 à 150 XP, plus des variantes courte (125) et longue (175).
+Augments : **effets chiffrés** (`statsAugment`, même lecture que `build_augments_from_datamine.js`, libellés de
+l'Optimiseur) — fourchette min–max à la première qualité fabricable et à la qualité 5, bonus en vert / malus en rouge,
+objets visés ; rangement de la rubrique d'après les étiquettes du jeu. Boucliers et batteries : stat illisible dans
+cette build (tableau vide), nommée par sa **courbe** (`…PowerpackRegen_Bonus…`, Bonus/Penalty = bonus/malus). Pièges :
+« Volume » co-listé sur une autre courbe = bruit ; recettes des qualités 0-3 des augments de palier 6 = **9999** de
+chaque ingrédient (factice) → `recette()` prend la première qualité réelle et l'affiche ; recette d'un **schéma** =
+celle de l'objet sans `_Schematic`. Dossier `Systems/Items/Upgrades/Utility` à extraire en plus pour boucliers et batteries.
+Machines : **fonctionnement et production** (`productionDe`) — recettes de la machine (entrée → sortie, durée, eau,
+débit par heure ; raffinerie rapide comparée à la raffinerie classique la plus rapide puis la plus économe),
+combustible (`m_SupportedFuelTypes` du blueprint × `DT_ItemTableSolidFuel.BurnTime` : carburant à isotopes = 2 h,
+glace traitée = 2,5 s), effet du refroidisseur (`m_RefiningSpeedBoost` 25 % sur 5 familles de raffineries), résumé
+par type pour le fabricateur polaire (104 recettes). Arbre des talents **déplié** par défaut (demande de l'utilisateur).
+**Liens et liste de préparation (2026-11-28)** — idées retenues par l'utilisateur :
+- **Liens partageables** : chaque fiche, lieu ou liste a son adresse (`polarcap.html#fiche=<id>`,
+  `#lieu=<nom>@<case>`, `#liste=<id>*<qté>,…`), reportée dans la barre d'adresse quand la fenêtre est ouverte
+  (et par « ← Retour »), bouton « 🔗 Copier le lien ». Un lien ouvre la page sur la bonne fiche **derrière**
+  l'alerte spoil, qui reste demandée. Repli `prompt()` si le presse-papiers est refusé (page non HTTPS).
+- **Liste de préparation** (« panier de craft ») : « ＋ Ajouter à ma liste » sur toute fiche qui a une recette,
+  bouton « 🧰 Ma liste » dans la barre des onglets. La page additionne les recettes **jusqu'aux ressources brutes**
+  (tri topologique, lancements entiers arrondis sur le besoin total), avec l'eau consommée, les étapes à
+  fabriquer dans l'ordre (station, lancements, durée), « Déjà en stock » pour ne pas fabriquer un intermédiaire,
+  choix de la **taille de raffinerie** (petite, moyenne, grande, rapide ; la plus proche si absente), copie
+  pour Discord et lien de partage (la liste reçue se reprend : remplacer ou ajouter). Gardée en `localStorage`
+  (`polarcap_liste`). Données : `data.atelier` (275 objets dont 225 avec recette, live compris : lingots,
+  composants…), clé `fab` sur chaque fiche. Sous-produits (résidu d'épice) non déduits, dit dans la page.
+- **Quantités factices** : Funcom met **exactement 9999** dans les qualités non fabricables. Le test était `>= 9999`
+  et écartait la recette de la grande raffinerie d'épice (10 000 sable → 200 Mélange). Corrigé en `=== 9999` ;
+  aucune fiche n'a changé.
+- `polarcap.html` avait déjà une fonction `liste()` (texte des recettes de machine), renommée `listeQ()`.
+- **Pas de récit de la quête, volontairement** (décision de l'utilisateur, 2026-11-28) : une rubrique « Récit »
+  (chapitres de la quête, cinématiques, bobines shigawire, missions) a été construite puis **retirée** : trop de
+  spoil, la fin de l'histoire pouvait être lue par mégarde. L'alerte spoil le dit (« l'histoire de la quête n'y
+  est pas racontée »). Ne pas la refaire. Pour mémoire, les textes sont dans `MnemonicRecall/…/JourneyCards`
+  (quête `DA_SQ_WaterWars`) et dans les `Subtitles` des événements audio (`LoreContent/Generated/DA_ShigawireReel_*`).
+
+Images ajoutées (62, `img/` passe à 4,8 Mo) : icônes des matériaux de la liste (256 px). **Le client de test
+est passé en build 26980192** : la page y est régénérée le 2026-11-29 (export `J:Downloaddune_extractptc_26980192export`, `export_live` inchangé), contenu quasi identique (seule la taille du silo à sable bouge).
+Machines et rangements : **place au sol l × L × H en blocs** (boîte de pose `m_PlacementCheckBox`,
+règle du Constructeur : fondation 5,12 m, niveau 3,84 m ; contrôlé sur la grande raffinerie de minerai
+2 × 3 = 6 cases), dimensions réelles, capacité d'eau et volume de stockage.
+**Visionneuse 3D texturée** pour 87 modèles (machines, posables, pièces, modules de véhicule),
+avec la fabrique du Constructeur de base (`planner_mesh.js`, textures des couches du jeu).
+
+Tuile `polarcap` dans `pages.js` avec **`defaut: "wip"`** (nouveau champ facultatif, lu par
+`menu.html`, `account.html` et `page-guard.js` via `data-defaut`) : sans lui, une page neuve
+naît **ouverte à tous** dès son déploiement, avant qu'un admin ait pu la régler. Ici elle naît
+« en travaux » ; l'ouvrir aux joueurs = Mon Compte > Gestion des pages > Active.
+**2026-11-30 (sortie de la 1.6)** : la description de la tuile ne parle plus de spoilers ni de
+serveur de test. `pages.js` est désormais chargé avec `?v=` dans `menu.html` et `account.html`
+(il ne l'était pas : une description modifiée restait en cache chez les joueurs).
+**L'alerte spoil (« écrivez oui ») est RETIRÉE** de `polarcap.html` (fenêtre, styles, script,
+`body.verrou`, `#contenu hidden`) : la mise à jour est sortie, la page s'ouvre directement, liens
+partagés compris. En-tête : « Mise à jour 1.6 — données du jeu » ; la ligne des builds dit
+toujours d'où viennent les chiffres (client de test, la veille de la sortie). Ce qui précède sur
+l'alerte décrit l'état d'avant la sortie. La règle « pas d'histoire de quête » reste valable.
+
+**Régénérer** (nouvelle build de test : mêmes commandes, autre dossier) :
+
+```
+DuneExtract --config tools/extract/extract.config.json --paks "<paks PTC>" --out <D>/export
+DuneExtract --config tools/extract/apercu.config.json  --paks "<paks PTC>" --out <D>/export
+(idem sur les paks du LIVE vers <D>/export_live — c'est la référence « avant »)
+node tools/build_apercu_polarcap.js --ptc <D>/export --live <D>/export_live --build-ptc N --build-live M
+DuneExtract --config polarcap/blueprints.config.json --paks "<paks PTC>" --out <D>/export   (blueprints des posables)
+node tools/build_apercu_polarcap.js …   (2e passe : vrai mesh des posables lu dans leur blueprint)
+DuneExtract … --paks "<paks PTC>" --textures @polarcap/textures.txt --models <D>/img_brut   → WebP dans polarcap/img/
+DuneExtract … --catalogue planner_pieces.json --out <D>/probe --paks "<paks PTC>" --only none --meshes --mesh-liste polarcap/meshes.txt --models <D>/models_brut --lod 1
+node tools/build_apercu_composites.js --recettes=polarcap/composites.json --brut=<D>/models_brut   (armes, pièces de tenue)
+node tools/build_colored_models.js --source=<D>/models_brut --sortie=polarcap/models --liste=<noms> --paks="<paks PTC>" --travail=<D>/couleurs --surcharges
+```
+
+**Tout en 3D (2026-11-30)** : 104 → **151 modèles**. Ajout d'armes, de tenues, de décorations et de pièces de véhicule.
+Passe « Modèles 3D » en fin de `build_apercu_polarcap.js` :
+- **Pièces de véhicule** : leur mesh à squelette `SK_…`, dans sa pose de repos. Avant, seuls les `SM_` étaient pris.
+- **Brevets de décoration** (`MTX_…_Patent`) : leurs posables, lus dans `DT_BuildableUnlockableSetsData`.
+  La fiche porte `modeles: [{nom, modele}]` et la page affiche un bouton 3D par objet du pack.
+  Quatre brevets n'ont pas de ligne de set : ils sont rapprochés par le nom (table `ALIAS`).
+  - Autel votif noir = Xbox, Temple blanc = PS5 (vu sur les icônes).
+  - Packs de flèches = sculptures `RoofSpirePack_*_001/002` des 3 factions.
+- **Armes** : objet → blueprint (`HandheldRef`) → `m_DefaultModID_*` → lignes de `CDT_WeaponsAndMods`.
+  - La carcasse est un `SK_` ; canon, chargeur et viseur sont des `SM_` modélisés dans le repère de l'os `wpn_mod_<module>`.
+  - `tools/build_apercu_composites.js` pose chaque module à la matrice de son os.
+  - Contrôle : le bout du canon tombe sur `wpn_muzzle`.
+  - Les armes de mêlée n'ont qu'une carcasse, prise telle quelle.
+  - Les blueprints d'armes doivent être dans l'export : ils sont ajoutés à `blueprints.config.json`.
+- **Tenues** : `CDT_Items_Wearables.MutableRowName` donne le set (`Top_Combat_WaterS_HeavyArmour_Top`).
+  - Le lien set → mesh est compilé par Mutable, illisible dans le client.
+  - Table `TENUES` choisie en comparant les meshes candidats aux icônes :
+    - HeavyArmour = `Watershipper_Heavy_Male_mb` ;
+    - RusherArmour = `WaterS_Rusher_Male` ;
+    - Warmsuit = `WaterS_StillSuit_Male`.
+  - Chaque pièce est le morceau du mesh « corps entier » dont le nom de matériau la désigne (`_Top|_Suit|_Cape`, `_Gloves`…).
+  - Les uniques (teintures DyePack) ont le modèle de leur version de base.
+  - La peinture personnalisable reste dans sa couleur de base, comme ailleurs.
+- **Restent sans 3D** :
+  - les objets sans mesh dans le jeu (pièces de contrat, consommables, clés) ;
+  - les ailes et chenilles de véhicule : leur module ne cite aucun mesh ;
+  - les tenues cosmétiques (distilles DLC, houppelande) et les variantes d'armes de la boutique (autre système, `MeshVariants`) ;
+  - le trône de Paul et l'extension « observateur » : pas encore de set dans le client.
+- **Pièges** :
+  - `build_colored_models.js --liste` **réécrivait `couches.json`** avec les seules textures des nouveaux modèles : les anciens perdaient les leurs.
+    Corrigé : la liste se complète, et une texture d'une passe précédente déjà présente dans la sortie est gardée.
+  - Filtre de collisions : `SK_COL_Cockpit` n'en est pas une (COL = CHOAM Ornithopter Light).
+    Seul un `_COL_` placé après le code du véhicule en désigne une.
+  - `data.json` se charge désormais avec `?v=` dans `polarcap.html` : **le changer à chaque régénération**, sinon le navigateur garde l'ancien.
+- **Feuillages et posables à plusieurs meshes (2026-11-30, retour utilisateur « je n'ai jamais les feuillages »)** :
+  `meshPosable` ne prenait que le premier mesh du blueprint.
+  - Un jardin solido de Kaitain, c'est un bac plus un HOLOGRAMME de végétation (`SM_MTX_Env_Prop_Neut_Kaitain_*_Hologram`, matériau blockout gris).
+    Son apparence vient du matériau d'hologramme posé par le blueprint (`MI_VFX_Hologram_MTX_Kaitan_Plants|Flowers`),
+    dont la texture « Mesh Mask (Diffuse) » `T_MTX_Env_Props_KaitanVeg2_Holograms_D` est une planche de feuillage à transparence.
+  - `poseMultiple()` garde tous les `StaticMeshComponent` utiles, chacun avec sa chaîne de transformations.
+    La hiérarchie `SCS_Node` est suivie : la toile de la peinture murale est enfant du cadre tourné.
+  - Recette `pose` dans `composites.json`. Repère : glTF = (X, Z, Y) × 0,01 d'Unreal ; rotation = `FRotationMatrix`.
+  - Les pièces `feuillage` sont ajoutées APRÈS la coloration :
+    `build_apercu_composites.js --feuillages --sortie=polarcap/models --textures=<PNG 512 px>`.
+    Elles deviennent un primitive glTF standard texturé (PNG externe partagé, `alphaMode MASK`, double face).
+  - `planner_mesh.js` : `couleursDesSommets` ne repeint plus un morceau qui a sa propre texture (`material.map`).
+    Le planner n'en a pas : rien ne change pour lui. Import de la page en `?v=lot55feuillage`.
+  - Texture : `DuneExtract --textures "DuneSandbox/Content/DLC/MTX/.../T_MTX_Env_Props_KaitanVeg2_Holograms_D"`.
+    Le chemin commence par `DuneSandbox/Content`, pas `/Game` (que Git Bash convertit), puis l'image est réduite à 512 px.
+  - Limite : la peinture murale garde une toile unie, son image n'est pas dans ses couches.
+- **Icônes « TMP »** : bouche-trous de Funcom écartés en fin de génération, sur les fiches comme dans l'atelier.
+- **Encart « Où tombe » (2026-12-01, demande de l'utilisateur)** : il imite celui du Désert profond, en haut de l'onglet Carte.
+  - Une liste de 141 objets (armes, plans, armures, composants). En choisir un ouvre une fenêtre avec ses sources,
+    la rareté du coffre (courant, rare, ★ ultra-rare) et une mini-carte des lieux concernés (anneau doré = ultra-rare).
+  - `data.ouTombe` = `{ id: [[lieu, rareté 1-3, plan?], …] }`. Il est calculé dans `build_apercu_polarcap.js`
+    par le même parcours récursif des tables de lieu que `sources`.
+  - La rareté vient du nom de la sous-table traversée : `…_UltraRare_…` = 3, `…_Rare_…` = 2, sinon 1.
+    Un schéma compte pour son objet, marqué « Plan ».
+  - Limite assumée : le jeu ne donne le butin que PAR TYPE de lieu (toutes les grottes…).
+    La position exacte n'est connue que pour le donjon, le gouffre et les boss.
+    Contrairement au Désert profond, il n'y a pas de position par coffre.
+- **Teintures des maisons (test du 2026-12-01, pour la future cabine d'essayage)** :
+  - `Customization/DyePacks/DyePacks_Factions/DA_DyePack_<Maison>_01` : 5 couleurs (`m_Dyes`).
+  - `Customization/Clothing/Swatches/DA_Swatch_Cloth_<Maison>_<ArmorHeavy|ArmorLight|Stillsuit>_01` : nuancier → teinture,
+    par classe d'armure (37 maisons).
+  - Teinture par défaut d'un objet : `CDT_BaseItems.DefaultCustomization.DyePack`.
+    Exemples : `DA_DyePack_PolarGuards` pour la version de base, `Kenola` / `Tsei` / `Maask`… pour les uniques.
+  - **Ce qui manque** : quelle couleur (1 à 5) va sur quelle couche de l'armure. Le lien passe par Mutable (`MutableRowName`), compilé,
+    et les matériaux ne marquent « Tintable » que 2 couches de plastique.
+    Pour un rendu fidèle, il faudra caler la correspondance armure par armure contre les icônes teintes du jeu.
+  - `T_UI_Crafting_Icon_Modifier_Default_D`, `T_UI_PlaceholderIcon_D`, badge WIP.
+  - L'icône de petite citerne sur les brevets `MTX_`/`Event_`/`Console_`.
+  - 36 fiches concernées : la page rend leur vignette depuis le modèle 3D.
+
+**Guide rapide (2026-11-30)**, 1er onglet de la page (`rendreGuide()`, lien `#guide`), en infographie :
+- les 6 étapes d'accès ;
+- le sac à préparer ;
+- l'alerte véhicules ;
+- 3 objectifs : base alimentée, fabricateur polaire, tenue isolée ;
+- la survie au froid.
+
+Les étapes et objectifs reprennent les textes FR du parcours « Sang et glace » (`MnemonicRecall/.../DA_SQ_WaterWars`).
+Seuls l'accès et la survie sont repris, jamais l'histoire (Port-Glace = « Breakers Yard », Carrefour = « Crossroads »).
+
+Les coûts sont lus dans `DATA.atelier` et les sources dans `DATA.sources` : ils suivent les régénérations.
+La liste du sac vient du guide method.gg (crédité), recoupé avec nos données.
+Ajouts du datamine : pas de fer, d'aluminium, de titane, de stravidium ni de jasmium sur place.
+Le jeu dit aussi qu'aucun véhicule ne roule sur la calotte sans son « bloc d'alimentation polaire ».
+
+Les boutons « Zones interdites » et « Calque chaleur » ouvrent la carte, calque allumé.
+
+**Plan de progression (2026-12-03, demande de l'utilisateur, une fois installé sur la zone)** : nouveau bloc du guide,
+rédigé à partir de recherches web (guides method.gg, parus avant la sortie) recoupées avec le datamine.
+- Quatre phases : 1. tenue et farm de la toundra ; 2. quête principale ; 3. froid de la calotte ; 4. glace, Xingow, haut de gamme.
+  S'y ajoute un tableau de ce qui coûte des points d'intel.
+- Quête principale : 7 missions aux noms FR du jeu (`DA_SQ_WaterWars`), décrites en gameplay seulement, sans aucune histoire.
+- Coûts en intel vérifiés dans `Systems/TechKnowledge` (live), sur 131 recherches de la 1.6 :
+  - 114 à 0 point, débloquées par la progression, les schémas ou les brevets ;
+  - 40 points pour les blocs polaires de véhicule, le tailleray à glace de buggy, chaque pièce du distille isolé,
+    la raffinerie de glace, le générateur isotopique, le château d'eau et la moto en chromium ;
+  - 60 points pour le buggy en chromium.
+- Ce qui vient des guides web reste marqué ⓜ : lieux de farm, bobines chauffantes à la Demeure de Bewt, valeurs de protection, Xingow.
+
+**Guide revu contre le datamine (2026-11-30, à la demande de l'utilisateur)** : chaque affirmation porte sa source.
+◆ veut dire lu dans le jeu, ⓜ veut dire d'après method.gg seul.
+
+Vérifié et confirmé :
+- la condition d'accès `m_TargetIntelPointsSpent` = 1200 (`DA_SQ_WaterWars`) ;
+- le fabricateur polaire, dans l'arbre technologique avec `m_IntelPointsCost` = 0 (`DA_BLD_C4PolarFabricator_Placeable`) ;
+- les étapes, le sous-fief unique, le pourcentage de zones interdites et le nombre d'abris et de feux (ces deux derniers lus dans `DATA`) ;
+- le chromium, les thermocœurs, Xingow, la thermocapsule (avec l'accoutumance que décrit le jeu) et le bloc d'alimentation polaire.
+
+Corrigé :
+- **Tenues** : le guide ne chiffrait que la veste d'éclaireur (5 fibres), ce qui était trompeur.
+  Il montre maintenant 3 tableaux pièce par pièce avec le total du set : éclaireur 74 lingots / 19 thermotissus / 19 fibres ;
+  lourde 83 / 24 / 19 ; distille isolé 81 / 17 / 17, plus 102 blocs de silicone et 32 fourrures de Bjondax.
+  Par pièce, la fibre va de 3 à 7.
+- **Talent « Survie dans le froid »** : 5 rangs de +5, soit +25 (et non +5).
+- **Fer et aluminium** : aucun gisement, mais leurs débris se trouvent en butin et se recyclent.
+  Ce n'est pas le cas du titane, du stravidium ni du jasmium.
+- **Retiré** car non vérifiable dans le jeu : « branche Plastanium », « pièce à côté du bar », « près de Mysa Tarril ».
+  Le retour depuis Port-Glace et le sac restent, marqués ⓜ.
+
+**Retours d'un joueur du serveur de test (2026-11-30)** :
+- **« The Pit » n'est pas un donjon** : c'est une zone ouverte façon Ville sentinelle, en bien plus petit, un gouffre nommé.
+  Il devient « Gouffre « La Crevasse » (The Pit) », catégorie `gouffre` sur la carte (légende « Gouffres »), avec un « Butin du gouffre ».
+- **Le fuselage latéral isolé de l'ornithoptère de transport Mk 6** est une erreur de Funcom : la pièce n'existera pas.
+  Il est écarté par l'ensemble `RETIRES` de `build_apercu_polarcap.js` (à compléter de la même façon si d'autres cas remontent).
+- **Stats d'armure complétées** (même joueur, capture des bottes d'éclaireur en jeu à l'appui) : la page n'avait que l'armure et les réductions.
+  Elle affiche maintenant ce que montre l'infobulle du jeu, dans le même ordre et avec les mêmes libellés.
+  - **Coût de la ruée** (et autres effets d'équipement) : `CDT_Items_Wearables.GameplayEffectOnEquip`.
+    Il mène à `GE_ApparelStamina_<Light|Heavy>_<pièce>`, un modificateur multiplicatif : ×0,97 sur `DashStaminaCost` = −3 %.
+  - **Protection contre le froid** : `DLC/B1C4/Systems/Coldness/DT_ClothingColdnessItemTable` (`ColdProtectionValue`).
+    Cette table manquait à l'export : elle est ajoutée à `apercu.config.json` (cible `froid`), avec les blueprints d'armes (cible `armes_bp`).
+  - **Protection contre la chaleur** : la valeur affichée n'est dans aucune table du client.
+    La capture d'humidité × 6 l'approche, sans en être la règle. Elle est donc reprise de gaming.tools 1.6 (`stuff_data.json`).
+  - Recoupement avec gaming.tools : 114 valeurs identiques (armure, froid, ruée).
+    Seul écart : le bouclier « Égide vacillante » (−10 % de ruée, lu dans son effet d'équipement), que gaming.tools n'affiche pas.
+
+**Carte HD en relief** (fond de la carte, `polarcap/img/carte.jpg`) : le jeu n'a pas d'image de
+sa carte (la carte plein écran est une scène 3D), mais il a le terrain. `DuneExtract --terrain
+Dune/Maps/Arrakis/PolarCap_1/heightmap/ --models <D>/terrain` sort l'élévation des 100 tuiles
+(PNG, hauteur 16 bits = R×256+G) et la disposition de leurs composants ; `node tools/build_carte_relief.js
+--terrain <D>/terrain --masque <D>/img/T_Polarcap_RGBMask_D.png --out carte.png` les recolle (5 081 px,
+~80 cm/px), ombre le relief (lumière nord-ouest) et le colore par le masque de biomes. Chemin en
+`Dune/…` et non `/Game/…` sous Git Bash, qui convertit sinon le chemin en chemin Windows. Même
+méthode applicable aux autres cartes (Hagga, Désert profond) si besoin.
+**Vue 3D du relief** (bouton « Vue 3D » de l'onglet Carte) : `--hauteurs polarcap/img/relief.png --grille 513`
+ajouté à la commande ci-dessus écrit une grille d'altitude légère (513², 430 Ko, R×256+G sur 16 bits — un PNG 16 bits
+serait ramené à 8 bits par le canvas) et `relief.png.json` (altitudes min/max, côté). La page en fait un terrain Three.js
+texturé par `carte.jpg`, lieux plantés dessus (survol = nom), curseur d'exagération ×1 à ×5. Piège : `img.decode()`
+restait parfois en attente pour toujours au premier affichage (Chrome) → chargement par `onload`.
+**La carte s'ouvre en 3D** (2026-11-28, demande de l'utilisateur ; la 2D reste à un clic) : caméra de départ
+`CAM_DEPART` (module du terrain), vue depuis le **nord du repère** (z négatif) pour avoir la calotte au fond et le
+désert devant, légèrement rasante (~24°), terrain cadré sur toute la largeur. Calée par comparaison avec une capture
+de l'utilisateur (positions des pastilles des lieux) ; la garder si on régénère le relief.
+**Zones interdites à la construction** (2026-11-28, bouton activable de l'onglet Carte, 2D et 3D) : le générateur lit
+les 201 `DuneBlockBuildablesVolume` des sous-niveaux de `PolarCap_1` → `data.carte.zones_interdites` (emprise au sol de
+chaque volume, enveloppe convexe en coordonnées 0-1, +13 Ko) et `part_interdite` (≈ 61 %, grille 400²). Emprise = sommets
+du `BodySetup` du volume (cube ±100 en général) × `RelativeScale3D`, tournés du lacet, posés à `RelativeLocation`. Piège :
+les composants s'appellent tous `BrushComponent0` → prendre celui dont l'`Outer` finit par `.<nom du volume>'`. Dessin en
+**un seul tracé** (SVG `<path>` en 2D, `CanvasTexture` 2048² sur une copie du maillage du terrain en 3D) : sinon les
+chevauchements foncent. Aucune donnée de hauteur n'est filtrée (l'altitude de `relief.png` n'est pas calée sur le Z du
+monde) : quelques zones de grotte sont souterraines, la note le dit. Côté console : `DT_DuneTotemData` identique au live
+(rayon 26,9 m, 6 niveaux de hauteur), 1 console par joueur sur Polar Cap ; le nombre d'extensions horizontales est réglé
+par les serveurs, absent du client.
+**Comparaison avec gaming.tools et ajouts (2026-11-29)** — leur carte « Polar Sink » (1.6) a les mêmes données que nous
+(coûts, recettes) ; ce qu'elle montrait en plus et qu'on a repris **depuis nos propres données** :
+- **Nom officiel** : « Polar Sink », en français **« Fosse Polaire »** (`UI/Travel_MapName_PolarCap`) ; « Calotte polaire »
+  n'est que la région la plus froide (Ice Cap). Titre, menu (`pages.js`), bouton de `map.html` et textes passés au vrai
+  nom ; fichiers et clés restent `polarcap`. Zones sans « (est)/(ouest) » : la Concession de Shakkad est à GAUCHE de notre
+  carte (densités de chromium et de plastique), l'orientation boussole reste à confirmer.
+- **Marchand Xingow à Port-Glace** (`data.marchands`, lieu `cat: 'comptoir'`) : `Systems/Trading/DT_VendorTable` ligne
+  `B1C4_PolarCap_Ice_Vendor` — 10 matériaux polaires (masse de chromium 50, stock 200 ; thermocœur 50 ; … bobine
+  chauffante 200, stock 50), 23 schémas uniques (générateurs « démarrage à froid », distilles isolés d'Hannivar et
+  de Clairby), 8 brevets (coffres 8 000, raffinerie rapide 35 000, refroidisseur industriel 50 000). **Payé en glace
+  traitée** : monnaie « Ice » de `Systems/Currency/DT_Currencies` = objet `ProcessedIce` (gaming.tools n'affiche pas la
+  monnaie). Pour une monnaie-objet, `PercentToApplyOnBaseItemPrice` est la quantité ; pour les Solaris c'est un multiple
+  du prix de base (table `B1C4_PolarCap_Vendor_Default`, non affichée). Lien PNJ → table tenu dans `MARCHANDS` du
+  générateur : le PNJ `vp7ek` (« Chingo », posé par `BP_AiSpawnLocation` dans `PolarCap_1_Tundra_TradePost_Gameplay`)
+  s'appelle Xingow dans ses dialogues (`DIALOGUE/CHAT_NAME_PWNEV`) ; sa table passe par son dialogue, pas par sa config.
+  Port-Glace = `DuneStaticMarkerActor` à configuration `StaticMarker_TadingPost` (sic), sans GUID, donc absent de
+  `DT_StaticLocationData` : ajouté à part, marchands à moins de 60 m rattachés. Dans la page : ligne « 🛒 Vendu par »
+  des origines, fenêtre du marchand (`#marchand=Xingow`), « Sert de monnaie » sur la glace traitée.
+- **Calque 🔥 Chaleur** (`data.carte.chaleur`) : 194 `HeatSourceVolume` (abris : intérieurs du manoir de Bewt, bases
+  des convoyeurs, grottes ; emprise comme les zones interdites) + 107 feux `BP_FireZone_*` (position du composant racine).
+- **Cartes de densité** (`data.carte.densites`, `img/densite/*.png` 512², 76 Ko en tout) : le client n'a pas la position
+  des gisements (tirée par le serveur au démarrage du monde ; gaming.tools a 26 805 points réels mais son API n'est pas
+  publique et ses conditions interdisent la copie en masse), mais il a `Tools/HeatmapTool/Baking/PolarCap_1_*`
+  (`HeatMapData` 1024², cadrage = celui de la carte, vérifié). **Format** : `m_PaletteColors` + indices de
+  `m_PaletteBitDepth` bits rangés par **mots de 32 bits** (32 / profondeur indices par mot, poids faible d'abord — pas un
+  flux continu). Titane, stravidium, jasmium, carbone : cartes vides ; fer et aluminium : tout à zéro. Calque **❄ Froid**
+  (`Coldness`) et liste « ⛏ Ressource » (cuivre, granit, basalte, érythrite, ferraille, carburant, plastique, chromium,
+  fibre végétale, rosée, trésors enfouis). En 3D, tous les calques sont peints sur une seule toile (`poserCalques`).
+  Dans « Quoi farmer », « 🗺 voir où » ouvre la carte sur la densité ; la **fibre végétale** (buissons, sans marqueur de
+  carte) apparaît enfin comme récoltable (`sources[id].d`).
+- Piste écartée : le serveur de test Steam (appli 3104830) est une build de mai 2026 **sans la carte** (voir mémoire).
+- Ajouts à `tools/extract/apercu.config.json` : `heatmaps`, `trading`, `currency`, `npc_configs`, `npc_configs_cdt`.
+**Quoi farmer** (2026-11-29, demande de la guilde : « savoir ce qu'il faut farmer, où le loot et quelle machine utiliser ») :
+champ de recherche en tête de l'onglet Filière (objet, machine ou matériau, sans accents, flèches + Entrée), bouton
+« ⛏ Quoi farmer » sur chaque fiche, clic sur une ressource ou une machine du schéma, lien `polarcap.html#farm=<id>`.
+La fenêtre donne, pour N exemplaires et la taille de raffinerie choisie : ① les ressources brutes à réunir (même calcul
+que la liste de préparation, `calculer()`) avec **leur origine sur la calotte**, ② les machines à faire tourner dans
+l'ordre, puis « Sert à fabriquer » et, pour un débris, « Au recycleur, il donne ». Chaque lieu de butin est cliquable :
+mini-carte de ses points + tout ce qu'on y trouve (`ouvrirTypeLieu`, aussi utilisé par les cases « lieu » du schéma).
+La liste de préparation affiche la même origine sous chaque ressource brute. Données : `data.sources` (≈ 8 Ko), par objet :
+- `g` gisements de Polar Cap par zone : `DT_CachedResourceDensities_PolarCap_1` (nombre de points de récolte par
+  région : Calotte polaire, Toundra polaire = ouest, Concession de Shakkad = est ; noms FR lus dans `DA_SQ_PolarCap`).
+  Marqueur → objet en dur, **vérifié dans `Harvesting/Node_*` (`m_ResourceIdentifier`)** : piège, le marqueur
+  « Débris de chromium » (`IrradiatedParts`) donne de la **masse** de chromium (`BP_CoreFragment_*`), pas des débris ;
+  `FuelCellPart` (sans nom) = cellule de carburant. Pas de fer, d'aluminium, de titane, de stravidium ni de jasmium sur la
+  calotte : `a` donne alors Hagga / Désert profond (mêmes tables de densité). Les champs d'épice n'y sont pas : le sable
+  épicé sort « non localisé », sans affirmer qu'il n'y en a pas.
+- `b` butin par type de lieu : tables `Loot_Experience/B1C4/<dossier>/*Main*`, `Loot_Misc/B1C4` (ennemis, boss élites),
+  `Loot_DifficultyScaled/B1C4_Dungeon_*`, **résolues récursivement** (`LootTable` et `LootWeightedTable` des lignes).
+  Le donjon The Pit s'affiche « L'ancienne carrière » (`DT_MapsInfo`, `PitDungeon`) : ses tables sont sous `ThePit` ET
+  `TheOldQuarry`, réunies. Trésors enfouis : tables partagées avec le live, on n'y garde que les objets de la calotte.
+- `r` recyclage : `DA_CraftingItemRecycleCostData` (étiquette `Items.Recyclables.N` → table) ; les débris porteurs de
+  l'étiquette sont ajoutés à `data.atelier` (nom + image) pour avoir leur propre fenêtre.
+**Coût des posables** (même date) : machines, rangements et décorations n'ont pas de recette d'objet ; le générateur leur
+donne leur coût de pose (`CDT_PlaceableData` groupe × palier → `CDT_BuildableGroupData.m_PlacementCosts`, comme
+`tools/build_costs_from_datamine.js` pour le planner) dans `data.atelier`, station « Outil de construction », et pose `fab`
+sur leur fiche : 45 posables chiffrés (générateur isotopique, raffinerie de glace, refroidisseur industriel…), qu'on peut
+donc aussi ajouter à la liste de préparation.
+**Onglet « Filière du froid »** (`data.filiere`, calculé par le générateur) : graphe des 17 ressources propres à
+Polar Cap, de leurs **lieux** (tables de butin ramenées aux types de lieux de la carte ; glace brute = gisements du
+monde `BP_GlacialIce_*_Spawner`) à leurs **transformations** (recettes de raffinerie, recyclage
+`Recycling_Weighted_<débris>`, combustible des machines trouvé dans leur blueprint) et à leurs **usages** (recettes
+qui les consomment, regroupées par rubrique ; armes uniques des donjons remises avec les armes ; objets « XX_CUT »
+écartés). Colonnes par profondeur, ordre par barycentre ; survol = chaîne amont/aval, clic = fiche, carte filtrée
+sur ce type de lieu, ou liste des objets. Piège : le retracé des liens (au chargement, au redimensionnement) efface
+les classes → la surbrillance est réappliquée après chaque tracé. Les **stations** (toutes : le lingot de chromium sort de 4
+raffineries) et les ingrédients d'appoint (cellule de carburant) sont écrits **dans la case d'arrivée** : posés sur
+les liens, ils passaient sous les cases voisines (retour de l'utilisateur). Le **circuit survolé reste allumé** en quittant la case (bandeau
+« Circuit affiché : … ✕ Effacer », ou clic dans le vide), et les clics ouvrent des **fenêtres** par-dessus la filière
+(lieu : mini-carte + liste ; usage : liste d'objets) au lieu de changer d'onglet. Fenêtre à pile (`montrerFenetre`) :
+une fiche ouverte depuis une fenêtre affiche « ← Retour » vers la précédente — vaut pour toute la page.
+
+**Lieux enrichis** : chaque point porte l'**icône de carte du jeu** (acteur → `m_ConfigurationAsset` →
+`m_MarkerTypeDisplayed` → `CDT_FullscreenMapMarkers.m_IconTexture`, glyphe blanc posé sur la pastille de couleur, en 2D
+comme en 3D), une **case de grille du site** (A-J × 1-10, cases de ~400 m, propre au site et non au jeu) et, au clic,
+une **fiche de lieu** : type, case, altitude, illustration quand le jeu en a une (The Facility ; vignettes 140 px,
+liste `polarcap/illustrations.txt`) et **butin du donjon** repris de la rubrique Donjons & butin (The Facility, The Pit).
+Pas d'image pour les autres lieux : le jeu n'en a pas. Ennemis et contrats par lieu non faits (rattachement peu fiable).
+
+Ajouts d'outillage faits pour elle : `DuneExtract` accepte des **jokers** dans les chemins de
+cibles (`*` = un segment) et une extension par cible (`"ext": ".umap"`, pour lire les niveaux),
+`--textures @fichier`, `--mesh-liste <fichier>` ; `build_colored_models.js` accepte
+`--source/--sortie/--liste/--paks/--travail` (sans eux, rien ne change pour le planner).
+
+**Ce qui a coûté du temps (à savoir pour la prochaine fois)** :
+- **Pièces sans vignette** : l'icône d'une pièce de construction est `m_BuildableIcon` (pas `m_Icon`).
+  Funcom met parfois un badge « WIP » (`T_UI_WIPBadge_D`) à la place : écarté, la page rend alors
+  une vignette depuis le modèle 3D (`window.vignette3D`). Nouvelles icônes : `DuneExtract --textures
+  @<liste>` puis conversion WebP 256 px.
+- **Mauvais modèle 3D** : `CDT_PlaceableData.m_StaticMesh` n'est pas toujours l'objet posé (le buste de
+  Lingar Bewt et les artefacts PS5/Xbox y pointent sur le bloc de glace « récompense »). Le blueprint
+  `m_Placeable` porte le vrai mesh : le script le préfère (hors collision, vitres, pentashield).
+- **Modèles blancs** : les nouveaux posables et pièces tiennent leur peinture par défaut de
+  « Layer Override - ColorTint » (alpha 1 = actif), comme les véhicules. D'où `--surcharges` ; sans,
+  raffinerie rapide et refroidisseur sortaient blancs. Vérifié contre les icônes (Temple Blanc blanc,
+  Autel votif noir noir, fontaine de Kaitain laiton). Restent en couleur unie les matériaux sans couches
+  (buste en « verre givré », tapis, reliefs muraux). Visionneuse : `environmentIntensity = 0.5`, comme le
+  Constructeur, sinon les peintures claires saturent.
+- **Objets « dormants »** : les pièces de véhicule chromium (palier 7) sont DÉJÀ dans les
+  fichiers du live, recettes comprises, mais sans nœud d'arbre technologique pour les débloquer.
+  Comparer les seules tables d'objets les fait passer pour anciennes ; un objet dont le nœud de
+  déblocage est nouveau est donc compté comme nouveau.
+- **Positions des lieux** : `DT_StaticLocationData_PolarCap` ne donne qu'un acteur
+  (`…/SubLevels/<niveau>:PersistentLevel.DuneStaticMarkerActor_N`) ; la position est le
+  `RelativeLocation` de son `RootComponent`, dans le `.umap` du sous-niveau, et le nom FR est son
+  `m_DisplayName`. 3 lignes sur 70 pointent un acteur qui n'existe plus (doublons) : écartées.
+- **Fond de carte** : la carte du jeu est dessinée en 3D, sans image toute faite ;
+  `Cartography/PolarCap/Textures/T_Polarcap_RGBMask_D` (masque de biomes) sert de fond. Calage
+  monde → image : `u = (X + 203200) / 406400`, `v = (Y + 203200) / 406400`, vérifié par les
+  lieux (carrières dans la glace, The Facility sur le complexe visible). Le nord du jeu reste à
+  confirmer en jeu.
+- **Posables** : nom, icône et description sont dans `CDT_PlaceableData` (`m_DisplayName`,
+  `m_BuildableIcon`) ; l'objet qui les débloque est un **brevet** `<racine>_Patent`.
+- Les **réservoirs d'eau** de véhicule sont dans la table d'**armes** du jeu (`DT_ItemTableWeapons`).
+- Stats d'arme : ligne `<arme>_Frame` de `Weapons/CDT_WeaponsAndMods` (cadence = 60 / `m_FireRate`).
+- Textes encore provisoires chez Funcom (`PH_… NAME`, `…_SHORTDESC`) : signalés « Provisoire »,
+  jamais maquillés.
+- La peinture personnalisable des modèles reste dans sa couleur de base (blanche), sans la
+  teinture de faction : c'est la limite connue de `build_colored_models.js` hors véhicules.
+- **À déployer** : `polarcap.html`, `polarcap/` entier (`data.json`, `img/` 4,8 Mo,
+  `models/` 43 Mo dont `couches/` depuis le « tout en 3D » du 30/11), `pages.js`, `menu.html`, `account.html`, `page-guard.js`.
+  `polarcap/textures.txt` et `meshes.txt` sont des listes de travail, inutiles en ligne.
 
 ### Pièges de ce pipeline
 

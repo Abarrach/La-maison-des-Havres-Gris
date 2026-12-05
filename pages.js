@@ -16,6 +16,10 @@
      desc  : description affichée.
      icon  : contenu interne du <svg viewBox="0 0 24 24"> (les <path>).
      guard : nom du fichier de la page (avec data-page) — informatif.
+     defaut: (facultatif) état tant qu'aucun admin n'en a choisi un : "wip" ou
+             "hidden" pour qu'une page neuve ne soit pas ouverte à tous dès son
+             déploiement. La page porte la même valeur dans son
+             <script src="page-guard.js" data-page="…" data-defaut="wip">.
      badge : (facultatif) URL renvoyant {ok, count}. Pour les ADMINS, le menu
              affiche une pastille avec ce nombre quand il dépasse 0 (ex. histoires
              BD en attente de validation). Rien n'est appelé pour les joueurs.
@@ -99,6 +103,15 @@ window.MENU_PAGES = [
     title: "Optimiseur de Stuff",
     desc: "Composez et comparez vos builds — armes, armures et augments avec DPS, résistances cumulées et recettes.",
     icon: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
+  },
+  {
+    key: "polarcap",
+    href: "polarcap.html",
+    img: "polarcap/img/vignette.jpg",
+    title: "Fosse Polaire — aperçu",
+    desc: "Tout sur la mise à jour 1.6 et la Fosse Polaire, dataminé — carte, talents, véhicules, armes, tenues, en 3D.",
+    defaut: "wip",
+    icon: '<path d="M12 2l1.8 4.2L18 5l-1.2 4.2L21 11l-4.2 1.8L18 17l-4.2-1.2L12 21l-1.8-4.2L6 18l1.2-4.2L3 12l4.2-1.8L6 6l4.2 1.2L12 2zm0 6a4 4 0 100 8 4 4 0 000-8z"/>'
   },
   {
     key: "debrief",

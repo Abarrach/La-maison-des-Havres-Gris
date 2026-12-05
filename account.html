@@ -615,7 +615,7 @@
   </div>
 </div>
 
-<script src="pages.js"></script>
+<script src="pages.js?v=fp16"></script>
 <script>
 const currentUser = localStorage.getItem("user") || "";
 let currentAvatarPath = "";
@@ -1375,7 +1375,7 @@ function renderPagesAdmin(pages) {
   if (!reg.length) { list.innerHTML = '<div class="order-empty">Aucune page enregistrée.</div>'; return; }
 
   list.innerHTML = reg.map(p => {
-    const cur = pages[p.key] || "open";
+    const cur = pages[p.key] || p.defaut || "open";
     const btns = PG_STATES.map(([v, l]) =>
       `<button class="pg-state-btn${v === cur ? " active" : ""}" data-state="${v}" onclick="setPageState('${p.key}','${v}',this)">${l}</button>`
     ).join("");

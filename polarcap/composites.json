@@ -1,0 +1,688 @@
+{
+ "CMP_Pose_Choam_SchematicContainer__Choam_SchematicContainer_Schematic": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_Player_Prop_Choam_SchematicContainer"
+   },
+   {
+    "glb": "SM_Player_Prop_Choam_SchematicContainer_Schematic"
+   }
+  ]
+ },
+ "CMP_Pose_Choam_ReceptionSet_MuralFrame__Choam_ReceptionSet_MuralPainting": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Choam_ReceptionSet_MuralFrame",
+    "ue": [
+     {
+      "l": [
+       15,
+       0,
+       -90
+      ],
+      "r": [
+       0,
+       -90,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Choam_ReceptionSet_MuralPainting",
+    "ue": [
+     {
+      "l": [
+       15,
+       0,
+       -90
+      ],
+      "r": [
+       0,
+       -90,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Bush_Hologram__Neut_Kaitan_Bush": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Bush_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Bush",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Bush_Corner_Hologram__Neut_Kaitan_Bush_Corner": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Bush_Corner_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Bush_Corner",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Flowerbed_Hologram__Neut_Kaitan_Flowerbed_Straight": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Flowerbed_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Flowerbed_Straight",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Flowerbed_Corner_Hologram__Neut_Kaitan_Flowerbed_Corner": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Flowerbed_Corner_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Flowerbed_Corner",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Tree_Hologram__Neut_Kaitan_Tree": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Tree_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Tree",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_Pose_Neut_Kaitain_Tree_Corner_Hologram__Neut_Kaitan_Tree_Corner": {
+  "type": "pose",
+  "pieces": [
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitain_Tree_Corner_Hologram",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ],
+    "feuillage": "DuneSandbox/Content/DLC/MTX/Environment/Props/Neut/KaitanKit/Textures/T_MTX_Env_Props_KaitanVeg2_Holograms_D"
+   },
+   {
+    "glb": "SM_MTX_Env_Prop_Neut_Kaitan_Tree_Corner",
+    "ue": [
+     {
+      "l": [
+       0,
+       0,
+       -0.8
+      ],
+      "r": [
+       0,
+       0,
+       0
+      ],
+      "s": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "CMP_2H_Hark_Rifle_01_Tier_06_Frame_05__2H_Hark_Rifle_01_Barrel_P_eec56f": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Hark_Rifle_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Rifle_01_Barrel_PosionCoat_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Rifle_01_Ammo_QuickLoader_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Rifle_01_Scope_CombatSights_01",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_2H_Atre_Lmg_01_Tier_06_Frame_05__2H_Atre_Lmg_01_Barrel_Explo_562abe": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Atre_Lmg_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Atre_Lmg_01_Barrel_ExplosiveGel_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Atre_Lmg_01_Tier_06_Ammo_03",
+    "os": "wpn_mod_ammo"
+   }
+  ]
+ },
+ "CMP_2H_Choam_Maula_01_Tier_04_Frame_04__2H_Choam_Maula_01_Tier_0_1c527e": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Choam_Maula_01_Tier_04_Frame_04"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Maula_01_Tier_01_Barrel_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Maula_01_Tier_01_Ammo_01",
+    "os": "wpn_mod_ammo"
+   }
+  ]
+ },
+ "CMP_2H_Choam_Scattergun_01_Tier_06_Frame_04__2H_Choam_Scattergun_2e85ba": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Choam_Scattergun_01_Tier_06_Frame_04"
+   },
+   {
+    "glb": "SK_Wpn_2H_Choam_Scattergun_01_Barrel_PoisonCoat_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Scattergun_01_Tier_01_Ammo_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Scattergun_01_Scope_CombatSights_01",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_2H_Smug_Shotgun_01_Tier_06_Frame_05__2H_Smug_Shotgun_01_Tier_f27609": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Smug_Shotgun_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Shotgun_01_Tier_03_Barrel_03",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Shotgun_01_Tier_01_Ammo_01",
+    "os": "wpn_mod_ammo"
+   }
+  ]
+ },
+ "CMP_2H_Hark_Pistol_01_Tier_06_Frame_05__2H_Hark_Pistol_01_Barrel_1219cc": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Hark_Pistol_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Pistol_01_Barrel_ExplosiveGel_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Pistol_01_Ammo_QuickLoader_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Hark_Pistol_01_Scope_CombatSights_01",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_2H_Atre_Smg_01_Tier_06_Frame_04__2H_Atre_Smg_01_Barrel_Poiso_cf4d56": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Atre_Smg_01_Tier_06_Frame_04"
+   },
+   {
+    "glb": "SM_Wpn_2H_Atre_Smg_01_Barrel_PoisonCoat_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Atre_Smg_01_Ammo_BurstMode_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Atre_Smg_01_Scope_RapidSights_01",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_2H_Smug_Rifle_01_Tier_06_Frame_04__2H_Smug_Rifle_01_Tier_02__87a2d7": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Smug_Rifle_01_Tier_06_Frame_04"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Rifle_01_Tier_02_Barrel_02",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Rifle_01_Tier_01_Ammo_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Rifle_01_Scope_1_5xSights_02",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_Warmsuit_Feet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_StillSuit_Male",
+    "materiaux": "_(Boots|Shoes)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_Warmsuit_Hands": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_StillSuit_Male",
+    "materiaux": "_Gloves$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_Warmsuit_Helmet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_StillSuit_Male",
+    "materiaux": "_(Head|Helmet|Headwear|Visor|Mask)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_Warmsuit_Top": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_StillSuit_Male",
+    "materiaux": "_(Top|Suit|Cape|Backpack|Torso|Jacket)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_HeavyArmour_Feet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+    "materiaux": "_(Boots|Shoes)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_HeavyArmour_Hands": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+    "materiaux": "_Gloves$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_HeavyArmour_Helmet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+    "materiaux": "_(Head|Helmet|Headwear|Visor|Mask)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_HeavyArmour_Bottom": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+    "materiaux": "_(Bottom|Bot|Pants)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_HeavyArmour_Top": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+    "materiaux": "_(Top|Suit|Cape|Backpack|Torso|Jacket)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_RusherArmour_Feet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_Rusher_Male",
+    "materiaux": "_(Boots|Shoes)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_RusherArmour_Hands": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_Rusher_Male",
+    "materiaux": "_Gloves$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_RusherArmour_Helmet": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_Rusher_Male",
+    "materiaux": "_(Head|Helmet|Headwear|Visor|Mask)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_RusherArmour_Bottom": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_Rusher_Male",
+    "materiaux": "_(Bottom|Bot|Pants)$"
+   }
+  ]
+ },
+ "CMP_Tenue_WaterS_RusherArmour_Top": {
+  "type": "tenue",
+  "pieces": [
+   {
+    "glb": "SK_Char_Clothing_WaterS_Rusher_Male",
+    "materiaux": "_(Top|Suit|Cape|Backpack|Torso|Jacket)$"
+   }
+  ]
+ },
+ "CMP_2H_Smug_Shotgun_01_Tier_06_Frame_05__2H_Smug_Shotgun_01_Barr_4f1a16": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Smug_Shotgun_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Shotgun_01_Barrel_ExplosiveGel_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Smug_Shotgun_01_Ammo_QuickLoader_01",
+    "os": "wpn_mod_ammo"
+   }
+  ]
+ },
+ "CMP_2H_Choam_Scattergun_01_Tier_06_Frame_04__2H_Choam_Scattergun_948d5d": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Choam_Scattergun_01_Tier_06_Frame_04"
+   },
+   {
+    "glb": "SK_Wpn_2H_Choam_Scattergun_01_Barrel_PoisonCoat_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Scattergun_01_Ammo_FullAuto_01",
+    "os": "wpn_mod_ammo"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Scattergun_01_Scope_CombatSights_01",
+    "os": "wpn_mod_scope"
+   }
+  ]
+ },
+ "CMP_2H_Choam_Maula_01_Tier_06_Frame_05__2H_Choam_Maula_01_Barrel_9e5e17": {
+  "type": "arme",
+  "pieces": [
+   {
+    "glb": "SK_Wpn_2H_Choam_Maula_01_Tier_06_Frame_05"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Maula_01_Barrel_PoisonCoat_01",
+    "os": "wpn_mod_barrel"
+   },
+   {
+    "glb": "SM_Wpn_2H_Choam_Maula_01_Ammo_QuickLoader_01",
+    "os": "wpn_mod_ammo"
+   }
+  ]
+ }
+}

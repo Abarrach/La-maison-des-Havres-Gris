@@ -21,6 +21,8 @@
 //   DuneExtract --config <fichier.json> [--only <id,id>] [--list] [--dry-run]
 //               [--paks <dossier>] [--usmap <f.usmap>] [--mapstructtypes <f.json>]
 //               [--out <racine d'export>] [--aes 0x…]
+//               [--index <fichier.txt>]   (écrit la liste de TOUS les fichiers montés, puis s'arrête :
+//                                          comparer deux index = inventaire exhaustif d'un patch)
 using CUE4Parse.Encryption.Aes;
 using CUE4Parse.UE4.Assets.Exports.SkeletalMesh;
 using CUE4Parse.UE4.Assets.Exports.StaticMesh;
@@ -94,7 +96,9 @@ var cibles = (conf["targets"] as JArray ?? new JArray())
         (t["id"] ?? "?").ToString(),
         (t["path"] ?? "").ToString(),
         (t["mode"] ?? "file").ToString(),
-        t["note"]?.ToString()))
+        t["note"]?.ToString(),
+        // « ext » : « .umap » pour lire des niveaux (positions des marqueurs de carte, 2026-11-27).
+        (t["ext"] ?? ".uasset").ToString()))
     .Where(c => seulement.Count == 0 || seulement.Contains(c.Id))
     .ToList();
 
@@ -122,6 +126,16 @@ if (!string.IsNullOrWhiteSpace(aes)) provider.SubmitKey(new FGuid(), new FAesKey
 provider.Mount();
 provider.MappingsContainer = new FileUsmapTypeMappingsProvider(usmap!);
 Console.WriteLine($"         {provider.Files.Count} fichiers montés");
+
+// Inventaire brut : la liste triée des chemins montés. Sert à repérer TOUT ce qu'un patch
+// ajoute (cartes, véhicules, capacités…), y compris ce qu'aucune cible ci-dessous ne couvre.
+if (Arg("index") is string cheminIndex)
+{
+    var chemins = provider.Files.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+    File.WriteAllLines(cheminIndex, chemins);
+    Console.WriteLine($"index  : {chemins.Count} chemins écrits dans {cheminIndex}");
+    return 0;
+}
 
 // La table des types de TMap : sans elle, Ingredients/Outcome et les coûts sortent VIDES,
 // sans la moindre erreur. C'est le piège qui nous avait fait croire à des données
@@ -199,7 +213,12 @@ if (textures is not null)
     foreach (var dll in new[] { Arg("detex"), @"J:\Download\Fmodel\Output\.data\Detex.dll",
                                 @"J:\Download\dune_extract\CUE4Parse\CUE4Parse-Conversion\Resources\Detex.dll" })
         if (!string.IsNullOrEmpty(dll) && File.Exists(dll)) { CUE4Parse_Conversion.Textures.BC.DetexHelper.Initialize(dll); break; }
-    foreach (var chemin in textures.Split(',', StringSplitOptions.RemoveEmptyEntries))
+    // « @fichier » : une texture par ligne (2026-11-27, les 260 images de l'aperçu Polar Cap
+    // dépassaient la longueur maximale d'une ligne de commande Windows).
+    var listeTex = textures.StartsWith('@')
+        ? File.ReadAllLines(textures[1..]).Select(l => l.Trim()).Where(l => l.Length > 0)
+        : textures.Split(',', StringSplitOptions.RemoveEmptyEntries);
+    foreach (var chemin in listeTex)
     {
         var sansObjet = chemin.Contains('.') ? chemin[..chemin.LastIndexOf('.')] : chemin;
         var cle = sansObjet.StartsWith("/Game/") ? "DuneSandbox/Content" + sansObjet[5..] : sansObjet;
@@ -211,6 +230,41 @@ if (textures is not null)
         var png = CUE4Parse_Conversion.Textures.TextureEncoder.Encode(bmp, CUE4Parse_Conversion.Textures.ETextureFormat.Png, false, out var ext);
         File.WriteAllBytes(Path.Combine(dossierTex, nom + "." + ext), png);
         Console.WriteLine($"  ✔ {nom}.{ext} ({bmp.Width}×{bmp.Height})");
+    }
+    return 0;
+}
+
+// --terrain <dossier moteur des tuiles> --models <dossier> (2026-11-27) : relief d'une carte,
+// pour en tirer une image HD (tools/build_carte_relief.py). Pour chaque tuile de paysage
+// (heightmap_xN_yM.umap) : ses textures d'élévation en PNG (<tuile>__Heightmap_K.png, hauteur
+// 16 bits dans R et G) et ses LandscapeComponent en JSON (<tuile>.json : position de la
+// section, taille, décalage dans la texture). Rien d'autre du niveau n'est lu.
+var terrain = Arg("terrain");
+if (terrain is not null)
+{
+    var dossierT = Arg("models") ?? Path.Combine(Directory.GetCurrentDirectory(), "terrain");
+    Directory.CreateDirectory(dossierT);
+    var prefixe = "DuneSandbox/Content" + (terrain.StartsWith("/Game/") ? terrain[5..] : "/" + terrain.TrimStart('/'));
+    var tuiles = provider.Files.Keys.Where(k => k.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase)
+        && k.EndsWith(".umap", StringComparison.OrdinalIgnoreCase)).OrderBy(k => k).ToList();
+    Console.WriteLine($"terrain : {tuiles.Count} tuile(s) sous {prefixe}");
+    foreach (var cle in tuiles)
+    {
+        var nomTuile = Path.GetFileNameWithoutExtension(cle);
+        var objets = provider.LoadPackageObjects(cle[..^5]).ToArray();
+        var composants = objets.Where(o => o.ExportType == "LandscapeComponent").ToArray();
+        File.WriteAllText(Path.Combine(dossierT, nomTuile + ".json"), JsonConvert.SerializeObject(composants));
+        var nTex = 0;
+        foreach (var o in objets)
+        {
+            if (o is not CUE4Parse.UE4.Assets.Exports.Texture.UTexture tex || !o.Name.StartsWith("Heightmap")) continue;
+            var bmp = CUE4Parse_Conversion.Textures.TextureDecoder.Decode(tex);
+            if (bmp is null) continue;
+            var png = CUE4Parse_Conversion.Textures.TextureEncoder.Encode(bmp, CUE4Parse_Conversion.Textures.ETextureFormat.Png, false, out var ext);
+            File.WriteAllBytes(Path.Combine(dossierT, $"{nomTuile}__{o.Name}.{ext}"), png);
+            nTex++;
+        }
+        Console.WriteLine($"  {nomTuile} : {composants.Length} composant(s), {nTex} texture(s) d'élévation");
     }
     return 0;
 }
@@ -322,18 +376,21 @@ Console.WriteLine($"sortie : {racineSortie}{(sec ? "   (dry-run : rien ne sera �
 
 foreach (var cible in cibles)
 {
-    var fichiers = cible.Mode == "dir"
-        ? provider.Files.Keys.Where(k => k.Contains(cible.Chemin, StringComparison.OrdinalIgnoreCase)
-                                      && k.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase)).ToList()
-        : provider.Files.Keys.Where(k => k.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase)
-                                      && k.Contains(cible.Chemin, StringComparison.OrdinalIgnoreCase)).ToList();
+    // Un « * » dans le chemin = n'importe quel nom de fichier ou de dossier (sans « / ») :
+    // « PolarCap_1/SubLevels/*Marker » ne prend que les niveaux de marqueurs, pas les 900.
+    var joker = cible.Chemin.Contains('*')
+        ? new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape(cible.Chemin).Replace(@"\*", "[^/]*"),
+                                                   System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        : null;
+    var fichiers = provider.Files.Keys.Where(k => (joker?.IsMatch(k) ?? k.Contains(cible.Chemin, StringComparison.OrdinalIgnoreCase))
+                                               && k.EndsWith(cible.Ext, StringComparison.OrdinalIgnoreCase)).ToList();
 
     if (fichiers.Count == 0) { rates.Add($"{cible.Id} : aucun asset pour « {cible.Chemin} »"); continue; }
 
     var n = 0; var nEcrits = 0;
     foreach (var cle in fichiers)
     {
-        var sansExt = cle[..^".uasset".Length];
+        var sansExt = cle[..^cible.Ext.Length];
         try
         {
             var objets = provider.LoadPackageObjects(sansExt).ToArray();
@@ -378,12 +435,19 @@ if (Drapeau("meshes"))
         Console.WriteLine("\nmeshes : ⚠ catalogue ou dossier de sortie non configuré — étape ignorée");
     else
     {
-        var pieces = (JObject.Parse(File.ReadAllText(catalogue))["pieces"] as JArray) ?? new JArray();
+        // --mesh-liste <fichier> : une liste de chemins moteur (1er champ, séparateur tabulation)
+        // REMPLACE le catalogue du planner (2026-11-27 : modèles de l'aperçu Polar Cap).
+        var listeMeshes = Arg("mesh-liste");
+        var pieces = listeMeshes is not null
+            ? new JArray(File.ReadAllLines(listeMeshes).Select(l => l.Split('\t')[0].Trim()).Where(l => l.Length > 0)
+                .Select(l => new JObject { ["mesh_path"] = l }))
+            : (JObject.Parse(File.ReadAllText(catalogue))["pieces"] as JArray) ?? new JArray();
         // Meshes que le planner utilise SANS qu'une pièce du catalogue les cite (véhicules
         // complets, ornis ailes repliées) : `meshes.extra` de la config, mêmes chemins moteur.
         // Sans cette liste, ils ne venaient que d'un export FModel fait une fois à la main.
-        foreach (var x in (confMeshes?["extra"] as JArray) ?? new JArray())
-            pieces.Add(new JObject { ["mesh_path"] = x.ToString() });
+        if (listeMeshes is null)
+            foreach (var x in (confMeshes?["extra"] as JArray) ?? new JArray())
+                pieces.Add(new JObject { ["mesh_path"] = x.ToString() });
         // mesh_path → nom de fichier attendu : dernier segment, sans le suffixe « .Objet ».
         var voulus = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var piece in pieces)
@@ -490,4 +554,4 @@ string? Chercher(string nom)
     catch { return (null, null); }
 }
 
-record Cible(string Id, string Chemin, string Mode, string? Note);
+record Cible(string Id, string Chemin, string Mode, string? Note, string Ext = ".uasset");

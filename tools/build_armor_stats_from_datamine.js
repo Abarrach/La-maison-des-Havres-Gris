@@ -42,6 +42,8 @@ const MIT_FIELDS = {
   heatMitigation:       { raw: 'HeatDamageMitigationArmor',      n: 'Réduction des dégâts de feu :' },
   radiationMitigation:  { raw: 'RadiationDamageMitigationArmor', n: 'Réduc. des dégâts de radiations :' },
   poisonMitigation:     { raw: 'PoisonDamageMitigationArmor',    n: 'Réduction des dégâts de poison :' },
+  // 1.6 (Fosse Polaire) : 9e type de dégâts, le froid (« Cryo »). Libellé = celui de gaming.tools.
+  coldMitigation:       { raw: 'ColdDamageMitigationArmor',      n: 'Réduction des dégâts cryogéniques :' },
 };
 const MIT_F = '{v:+0.#;-0.#}%';
 const ARMOR_F = '{v:0}';
@@ -76,5 +78,5 @@ for (const it of data.items) {
   if (ALL_KEYS.some(k => Math.abs(oldVals[k] - (dm[k] || 0)) > 0.05)) changed++;
 }
 fs.writeFileSync(dataPath, JSON.stringify(data));
-console.log(`garments (271) : ${matched} appariés au datamine, ${changed} avec une valeur modifiée (patch depuis le dernier scrape gaming.tools).`);
-console.log('stuff_data.json mis à jour (armorValue + 8 mitigations 100% dataminés pour les armures). Déploie-le via WinSCP.');
+console.log(`garments : ${matched} appariés au datamine, ${changed} avec une valeur modifiée (patch depuis le dernier scrape gaming.tools).`);
+console.log('stuff_data.json mis à jour (armorValue + 9 mitigations 100% dataminés pour les armures). Déploie-le via WinSCP.');

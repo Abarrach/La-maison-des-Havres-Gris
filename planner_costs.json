@@ -5293,6 +5293,110 @@
       "tier": "Tier2",
       "health": 5000
     },
+    "MTX_Env_PB_Hark_Column_Center": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Pillar",
+      "tier": "Tier1",
+      "health": 7000
+    },
+    "MTX_Env_PB_Hark_Column_Corner": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Pillar_Corner",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Floor": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Floor",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Passageway": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Passageway",
+      "tier": "Tier1",
+      "health": 3500
+    },
+    "MTX_Env_PB_Hark_RoofTop": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Rooftop",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Wall_01": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Wall_02": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Wall_03": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_WallRoundCorner": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall_Round_Corner",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Passageway_Int": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Passageway",
+      "tier": "Tier1",
+      "health": 3500
+    },
+    "MTX_Env_PB_Hark_Wall_01_Int": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_Wall_02_Int": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Hark_WallRoundCorner_Int": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall_Round_Corner",
+      "tier": "Tier1",
+      "health": 5600
+    },
     "LandingPad_Floor": {
       "resources": {
         "Granite Stone": 10
@@ -5548,6 +5652,134 @@
       "group": "Passageway",
       "tier": "Tier1",
       "health": 3500
+    },
+    "MTX_Env_PB_Neut_JailSet_Door": {
+      "resources": {
+        "Granite Stone": 7
+      },
+      "group": "Door_Frame",
+      "tier": "Tier1",
+      "health": 3500
+    },
+    "MTX_Env_PB_Neut_JailSet_Floor": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Floor",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Neut_JailSet_Foundation": {
+      "resources": {
+        "Granite Stone": 15
+      },
+      "group": "Foundation",
+      "tier": "Tier1",
+      "health": 7000
+    },
+    "MTX_Env_PB_Neut_JailSet_Passageway": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Passageway",
+      "tier": "Tier1",
+      "health": 3500
+    },
+    "MTX_Env_PB_Neut_JailSet_PrudenceDoor": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "PrudenceDoor_Frame",
+      "tier": "Tier1",
+      "health": 4500
+    },
+    "MTX_Env_PB_Neut_JailSet_Wall_01": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Neut_JailSet_Wall_02": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Column_Center": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Pillar",
+      "tier": "Tier1",
+      "health": 7000
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Column_Corner": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Pillar_Corner",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Floor": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Floor",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Foundation": {
+      "resources": {
+        "Granite Stone": 15
+      },
+      "group": "Foundation",
+      "tier": "Tier1",
+      "health": 7000
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Passageway": {
+      "resources": {
+        "Granite Stone": 20
+      },
+      "group": "Passageway_Wide",
+      "tier": "Tier1",
+      "health": 3500
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Wall_01": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Wall_02": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Wall",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Wall_Wide": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Window_Wide",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Env_PB_Choam_ReceptionSet_Window_Wide": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Window_Wide",
+      "tier": "Tier1",
+      "health": 5600
     },
     "Sardaukar_Column": {
       "resources": {
@@ -7244,10 +7476,26 @@
       "group": "Passageway_Wide",
       "tier": "Tier1",
       "health": 3500
+    },
+    "MTX_Player_PB_WaterS_Window_Wide2": {
+      "resources": {
+        "Granite Stone": 10
+      },
+      "group": "Window_Wide",
+      "tier": "Tier1",
+      "health": 5600
+    },
+    "MTX_Player_PB_WaterS_Window_Tall": {
+      "resources": {
+        "Granite Stone": 7
+      },
+      "group": "Door_Frame_Tall",
+      "tier": "Tier1",
+      "health": 3500
     }
   },
   "_by_piece_note": "Coûts dataminés (CDT_BuildableGroupData.m_BuildableTierData[].m_PlacementCosts), indexés par identifiant de pièce. Le coût dépend du couple groupe × palier, et le palier est porté par la pièce : indexer ainsi évite le pont faction → set → nom anglais. Les noms de matériaux sont les noms anglais du jeu (Name.SourceString), identiques à ceux de tcno, pour que les deux sources s'agrègent. Les clés tcno sont conservées : le planner s'en sert en repli.",
-  "_by_piece_generated_at": "2026-10-22T14:37:28.923Z",
+  "_by_piece_generated_at": "2026-12-01T18:48:53.314Z",
   "by_placeable": {
     "Totem_Placeable": {
       "resources": {
@@ -8194,6 +8442,170 @@
       },
       "power": 0,
       "group": "DoorGarage",
+      "tier": "Tier1"
+    },
+    "SuperCooler_Placeable": {
+      "resources": {
+        "Spice Melange": 700,
+        "Deuterium": 650,
+        "Chromium Ingot": 480,
+        "Plastanium Ingot": 450,
+        "Silicone Block": 1125,
+        "Fluid Efficient Industrial Pump": 135,
+        "Cryo Adapters": 110,
+        "Cryo Insulated Foam": 115
+      },
+      "power": -400,
+      "group": "SuperCooler",
+      "tier": "Tier0"
+    },
+    "IceRefinery_Placeable": {
+      "resources": {
+        "Chromium Ingot": 120,
+        "Cryo Insulated Foam": 45,
+        "Cryo Adapters": 30,
+        "Insulated Polymer Sheeting": 55,
+        "Industrial Thermocore": 70,
+        "Cold Resistant Grease": 45,
+        "Cobalt Paste": 85
+      },
+      "power": -350,
+      "group": "IceRefinery",
+      "tier": "Tier0",
+      "water_capacity": 5000
+    },
+    "PolarFabricator_Placeable": {
+      "resources": {
+        "Chromium Ingot": 30,
+        "Thermocore": 15
+      },
+      "power": -10,
+      "group": "PolarFabricator",
+      "tier": "Tier0"
+    },
+    "WaterTower_Placeable": {
+      "resources": {
+        "Chromium Ingot": 270,
+        "Silicone Block": 340,
+        "Industrial Thermocore": 55,
+        "Heating Coil": 45,
+        "Insulated Polymer Sheeting": 100,
+        "Cryo Adapters": 45,
+        "Cryo Insulated Foam": 70
+      },
+      "power": 0,
+      "group": "WaterTower",
+      "tier": "Tier0",
+      "water_capacity": 750000
+    },
+    "IsotopeGenerator_Placeable": {
+      "resources": {
+        "Chromium Ingot": 240,
+        "Plastanium Ingot": 225,
+        "Deuterium": 200,
+        "Cryo Insulated Foam": 40,
+        "Cryo Adapters": 40,
+        "Cobalt Paste": 110,
+        "Advanced Machinery": 30,
+        "Industrial Thermocore": 55
+      },
+      "power": 750,
+      "group": "Generator",
+      "tier": "Tier2"
+    },
+    "AmmoContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 45,
+        "Plastanium Ingot": 60,
+        "Deuterium": 80,
+        "Spice Melange": 50,
+        "Plasteel Composite Gun Parts": 40
+      },
+      "power": 0,
+      "group": "AmmoContainer",
+      "tier": "Tier0"
+    },
+    "MedicalContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 45,
+        "Plastanium Ingot": 60,
+        "Deuterium": 80,
+        "Spice Melange": 50,
+        "Off-world Medical Supplies": 45
+      },
+      "power": 0,
+      "group": "MedicalContainer",
+      "tier": "Tier0"
+    },
+    "ComponentsContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 45,
+        "Plastanium Ingot": 60,
+        "Deuterium": 80,
+        "Spice Melange": 50,
+        "Advanced Machinery": 35
+      },
+      "power": 0,
+      "group": "ComponentContainer",
+      "tier": "Tier0"
+    },
+    "SandContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 90,
+        "Plastanium Ingot": 115,
+        "Deuterium": 160,
+        "Spice Melange": 130,
+        "Atmospheric Filtered Fabric": 40
+      },
+      "power": 0,
+      "group": "SandContainer",
+      "tier": "Tier0"
+    },
+    "OreContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 90,
+        "Plastanium Ingot": 140,
+        "Deuterium": 160,
+        "Spice Melange": 105,
+        "Insulated Polymer Sheeting": 30
+      },
+      "power": 0,
+      "group": "OreContainer",
+      "tier": "Tier0"
+    },
+    "SchematicContainer_Placeable": {
+      "resources": {
+        "Chromium Ingot": 70,
+        "Plastanium Ingot": 85,
+        "Deuterium": 120,
+        "Spice Melange": 80,
+        "Schematic Pattern Grade 1": 60
+      },
+      "power": 0,
+      "group": "SchematicContainer",
+      "tier": "Tier0"
+    },
+    "FastRefinery_Placeable": {
+      "resources": {
+        "Chromium Ingot": 120,
+        "Plastanium Ingot": 150,
+        "Deuterium": 215,
+        "Spice Melange": 280,
+        "Cobalt Paste": 275,
+        "Advanced Machinery": 30,
+        "Industrial Thermocore": 110,
+        "Cryo Adapters": 80
+      },
+      "power": -1500,
+      "group": "FastRefinery",
+      "tier": "Tier0"
+    },
+    "MTX_Jailhouse_PrudenceDoor_Placeable": {
+      "resources": {
+        "Iron Ingot": 20
+      },
+      "power": 0,
+      "group": "PrudenceDoor",
       "tier": "Tier1"
     },
     "MTX_Sardaukar_GarageDoor_Placeable": {
@@ -11178,10 +11590,10 @@
     },
     "MTX_MovieTeaser_FirePlace_Placeable": {
       "resources": {
-        "Granite Stone": 100
+        "Granite Stone": 25
       },
       "power": 0,
-      "group": "LargeDeco",
+      "group": "Fireplace",
       "tier": "Tier0"
     },
     "MTX_Env_Prop_MovieTeaser_Throne_Placeable": {
@@ -11602,6 +12014,264 @@
       },
       "power": 0,
       "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_Leto_MeetingRoom_Chair_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "Chair",
+      "tier": "Tier0"
+    },
+    "MTX_Leto_MeetingRoom_Carpet_Placeable": {
+      "resources": {
+        "Plant Fiber": 50
+      },
+      "power": 0,
+      "group": "Carpet",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_WallRelief_Big_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_WallRelief_Small_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_LargeCarpet_Placeable": {
+      "resources": {
+        "Plant Fiber": 50
+      },
+      "power": 0,
+      "group": "Carpet",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_Light_Ceiling_Placeable": {
+      "resources": {
+        "Salvaged Metal": 25,
+        "Agave Seeds": 5
+      },
+      "power": 0,
+      "group": "GlowGlobe",
+      "tier": "Tier1"
+    },
+    "MTX_ReceptionSet_Chair_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "Chair",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_Mural_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_ParlorGames_KaitanCheops_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_KaitanBirdhouse_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_ReceptionSet_LightWall_Placeable": {
+      "resources": {
+        "Salvaged Metal": 25
+      },
+      "power": 0,
+      "group": "GlowGlobe",
+      "tier": "Tier0"
+    },
+    "MTX_AtreDecoSet_Light_Ceiling_Placeable": {
+      "resources": {
+        "Salvaged Metal": 25,
+        "Agave Seeds": 5
+      },
+      "power": 0,
+      "group": "GlowGlobe",
+      "tier": "Tier1"
+    },
+    "MTX_Artwork_Emperor_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_Artwork_Landsraad_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Bush_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "MediumDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Bush_Corner_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "MediumDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_FlowerBed_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "MediumDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_FlowerBed_Corner_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "MediumDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Fountain_Large_Placeable": {
+      "resources": {
+        "Granite Stone": 100
+      },
+      "power": 0,
+      "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Fountain_Placeable": {
+      "resources": {
+        "Granite Stone": 100
+      },
+      "power": 0,
+      "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Tree_Placeable": {
+      "resources": {
+        "Granite Stone": 100
+      },
+      "power": 0,
+      "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_KaitanGardens_Tree_Corner_Placeable": {
+      "resources": {
+        "Granite Stone": 100
+      },
+      "power": 0,
+      "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_DancerFemale_Hologram_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "Projectors",
+      "tier": "Tier0"
+    },
+    "MTX_DancerMale_Hologram_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "Projectors",
+      "tier": "Tier0"
+    },
+    "MTX_PolarCap_Map_Table_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "Table",
+      "tier": "Tier0"
+    },
+    "MTX_NavigatorSarcophagus_Placeable": {
+      "resources": {
+        "Granite Stone": 100
+      },
+      "power": 0,
+      "group": "LargeDeco",
+      "tier": "Tier0"
+    },
+    "MTX_GlowglobeLighting_Placeable": {
+      "resources": {
+        "Salvaged Metal": 25
+      },
+      "power": 0,
+      "group": "GlowGlobe",
+      "tier": "Tier0"
+    },
+    "MTX_DecoPainting_Placeable": {
+      "resources": {
+        "Granite Stone": 50
+      },
+      "power": 0,
+      "group": "WallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_DecoIceBlock_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_PS5_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
+      "tier": "Tier0"
+    },
+    "MTX_Xbox_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
+      "tier": "Tier0"
+    },
+    "LingarBewtBust_Placeable": {
+      "resources": {
+        "Granite Stone": 25
+      },
+      "power": 0,
+      "group": "SmallDeco",
       "tier": "Tier0"
     }
   },

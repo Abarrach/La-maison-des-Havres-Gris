@@ -48,6 +48,17 @@
   },
   {
     "metier": "COMBAT",
+    "niveau": 5,
+    "talent": "Résistance au ralentissement",
+    "description": "Réduit les effets ralentissants.",
+    "stat": "resist_ralenti",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 2
+  },
+  {
+    "metier": "COMBAT",
     "niveau": 6,
     "talent": "Accroissement du maximum de santé",
     "description": "Votre maximum de santé augmente.",
@@ -108,6 +119,17 @@
     "stat": "skill_points",
     "valeur": 1,
     "cout_epice": 5
+  },
+  {
+    "metier": "COMBAT",
+    "niveau": 23,
+    "talent": "Résistance au ralentissement",
+    "description": "Réduit les effets ralentissants.",
+    "stat": "resist_ralenti",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 10
   },
   {
     "metier": "COMBAT",
@@ -201,6 +223,17 @@
   },
   {
     "metier": "COMBAT",
+    "niveau": 50,
+    "talent": "Résistance au ralentissement",
+    "description": "Réduit les effets ralentissants.",
+    "stat": "resist_ralenti",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 20
+  },
+  {
+    "metier": "COMBAT",
     "niveau": 51,
     "talent": "Points de compétence",
     "description": "À chaque gain de point(s) de compétence, vous en recevez un en plus.",
@@ -282,6 +315,17 @@
   },
   {
     "metier": "COMBAT",
+    "niveau": 72,
+    "talent": "Résistance au ralentissement",
+    "description": "Réduit les effets ralentissants.",
+    "stat": "resist_ralenti",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 25
+  },
+  {
+    "metier": "COMBAT",
     "niveau": 74,
     "talent": "Points de compétence",
     "description": "À chaque gain de point(s) de compétence, vous en recevez un en plus.",
@@ -335,6 +379,17 @@
   },
   {
     "metier": "COMBAT",
+    "niveau": 87,
+    "talent": "Résistance au ralentissement",
+    "description": "Réduit les effets ralentissants.",
+    "stat": "resist_ralenti",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 35
+  },
+  {
+    "metier": "COMBAT",
     "niveau": 89,
     "talent": "Points de compétence",
     "description": "À chaque gain de point(s) de compétence, vous en recevez un en plus.",
@@ -377,6 +432,17 @@
     "description": "À chaque gain de point(s) de compétence, vous en recevez un en plus.",
     "stat": "skill_points",
     "valeur": 1,
+    "cout_epice": 35
+  },
+  {
+    "metier": "COMBAT",
+    "niveau": 98,
+    "talent": "Prescience rallongée",
+    "description": "Rallonge la durée du mode prescience.",
+    "stat": "prescience_duree",
+    "valeur": 100,
+    "suffixe": "%",
+    "nouveau": "1.6",
     "cout_epice": 35
   },
   {
@@ -428,6 +494,16 @@
     "valeur": 5,
     "suffixe": "%",
     "is_landsraad_favorable": true,
+    "cout_epice": 2
+  },
+  {
+    "metier": "SABOTAGE",
+    "niveau": 4,
+    "talent": "Augmentation du maximum de sous-fiefs",
+    "description": "Augmente le maximum de sous-fiefs que vous pouvez posséder, sans toutefois augmenter leur limite par lieu.",
+    "stat": "sous_fiefs",
+    "valeur": 1,
+    "nouveau": "1.6",
     "cout_epice": 2
   },
   {
@@ -546,6 +622,17 @@
   },
   {
     "metier": "SABOTAGE",
+    "niveau": 31,
+    "talent": "Art de la négociation",
+    "description": "Le prix des marchandises que vous vendez aux marchands augmente.",
+    "stat": "prix_vente",
+    "valeur": 10,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 10
+  },
+  {
+    "metier": "SABOTAGE",
     "niveau": 32,
     "talent": "Pro de l'infiltration",
     "description": "Réduit la portée à laquelle il est possible de vous scanner.",
@@ -650,6 +737,17 @@
   },
   {
     "metier": "SABOTAGE",
+    "niveau": 56,
+    "talent": "Art de la négociation",
+    "description": "Le prix des marchandises que vous vendez aux marchands augmente.",
+    "stat": "prix_vente",
+    "valeur": 10,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 20
+  },
+  {
+    "metier": "SABOTAGE",
     "niveau": 58,
     "talent": "Graissage de pattes",
     "description": "Les pots-de-vin que vous versez aux émissaires du Landsraad vous coûtent moins d'argent.",
@@ -688,6 +786,17 @@
     "stat": "detection_speed",
     "valeur": -25,
     "suffixe": "%",
+    "cout_epice": 25
+  },
+  {
+    "metier": "SABOTAGE",
+    "niveau": 68,
+    "talent": "Art de la négociation",
+    "description": "Le prix des marchandises que vous vendez aux marchands augmente.",
+    "stat": "prix_vente",
+    "valeur": 10,
+    "suffixe": "%",
+    "nouveau": "1.6",
     "cout_epice": 25
   },
   {
@@ -784,6 +893,17 @@
   },
   {
     "metier": "SABOTAGE",
+    "niveau": 92,
+    "talent": "Art de la négociation",
+    "description": "Le prix des marchandises que vous vendez aux marchands augmente.",
+    "stat": "prix_vente",
+    "valeur": 10,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 35
+  },
+  {
+    "metier": "SABOTAGE",
     "niveau": 93,
     "talent": "Pro de la discrétion",
     "description": "Réduit la distance à laquelle les ennemis sentent votre présence.",
@@ -801,6 +921,17 @@
     "valeur": -5,
     "suffixe": "%",
     "is_landsraad_favorable": true,
+    "cout_epice": 35
+  },
+  {
+    "metier": "SABOTAGE",
+    "niveau": 97,
+    "talent": "Art de la négociation",
+    "description": "Le prix des marchandises que vous vendez aux marchands augmente.",
+    "stat": "prix_vente",
+    "valeur": 10,
+    "suffixe": "%",
+    "nouveau": "1.6",
     "cout_epice": 35
   },
   {
@@ -850,6 +981,17 @@
     "stat": "boost_heat",
     "valeur": -10,
     "suffixe": "%",
+    "cout_epice": 2
+  },
+  {
+    "metier": "EXPLORATION",
+    "niveau": 4,
+    "talent": "Survie dans le froid",
+    "description": "Augmente la protection contre le froid.",
+    "stat": "protection_froid",
+    "valeur": 5,
+    "nouveau": "1.6",
+    "polaire": true,
     "cout_epice": 2
   },
   {
@@ -936,6 +1078,17 @@
     "suffixe": "%",
     "is_landsraad_favorable": true,
     "cout_epice": 5
+  },
+  {
+    "metier": "EXPLORATION",
+    "niveau": 21,
+    "talent": "Survie dans le froid",
+    "description": "Augmente la protection contre le froid.",
+    "stat": "protection_froid",
+    "valeur": 5,
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 10
   },
   {
     "metier": "EXPLORATION",
@@ -1042,6 +1195,17 @@
   },
   {
     "metier": "EXPLORATION",
+    "niveau": 47,
+    "talent": "Maintenance des véhicules pour les voyages",
+    "description": "Réduit la détérioration des véhicules lorsque vous les utilisez pour voyager.",
+    "stat": "usure_voyage",
+    "valeur": -25,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "cout_epice": 20
+  },
+  {
+    "metier": "EXPLORATION",
     "niveau": 48,
     "talent": "Meilleure dissipation de chaleur",
     "description": "Vos véhicules dissipent plus efficacement la chaleur.",
@@ -1091,6 +1255,17 @@
     "valeur": -10,
     "suffixe": "%",
     "cout_epice": 20
+  },
+  {
+    "metier": "EXPLORATION",
+    "niveau": 61,
+    "talent": "Survie dans le froid",
+    "description": "Augmente la protection contre le froid.",
+    "stat": "protection_froid",
+    "valeur": 5,
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 25
   },
   {
     "metier": "EXPLORATION",
@@ -1195,6 +1370,17 @@
   },
   {
     "metier": "EXPLORATION",
+    "niveau": 86,
+    "talent": "Survie dans le froid",
+    "description": "Augmente la protection contre le froid.",
+    "stat": "protection_froid",
+    "valeur": 5,
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 35
+  },
+  {
+    "metier": "EXPLORATION",
     "niveau": 88,
     "talent": "Maîtrise du pilotage",
     "description": "Vous maîtrisez tellement bien vos véhicules qu'ils subissent moins de dégâts lorsque vous les pilotez.",
@@ -1242,6 +1428,17 @@
     "valeur": -10,
     "suffixe": "%",
     "is_landsraad_favorable": true,
+    "cout_epice": 35
+  },
+  {
+    "metier": "EXPLORATION",
+    "niveau": 99,
+    "talent": "Survie dans le froid",
+    "description": "Augmente la protection contre le froid.",
+    "stat": "protection_froid",
+    "valeur": 5,
+    "nouveau": "1.6",
+    "polaire": true,
     "cout_epice": 35
   },
   {
@@ -1328,6 +1525,18 @@
   },
   {
     "metier": "RECOLTE",
+    "niveau": 6,
+    "talent": "Augmentation du rendement d'extraction de glace",
+    "description": "Augmente le rendement de l'extraction de glace lorsque vous utilisez un buggy équipé d'un tailleray pour la glace.",
+    "stat": "rendement_glace",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 2
+  },
+  {
+    "metier": "RECOLTE",
     "niveau": 7,
     "talent": "Extraction efficace",
     "description": "Vous offre une chance d'obtenir des ressources qui ne sont pas toujours présentes dans les filons de minéraux que vous récoltez en mode analyse.",
@@ -1386,6 +1595,18 @@
     "valeur": 5,
     "suffixe": "%",
     "cout_epice": 5
+  },
+  {
+    "metier": "RECOLTE",
+    "niveau": 19,
+    "talent": "Augmentation du rendement d'extraction de glace",
+    "description": "Augmente le rendement de l'extraction de glace lorsque vous utilisez un buggy équipé d'un tailleray pour la glace.",
+    "stat": "rendement_glace",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 10
   },
   {
     "metier": "RECOLTE",
@@ -1520,6 +1741,18 @@
   },
   {
     "metier": "RECOLTE",
+    "niveau": 51,
+    "talent": "Augmentation du rendement d'extraction de glace",
+    "description": "Augmente le rendement de l'extraction de glace lorsque vous utilisez un buggy équipé d'un tailleray pour la glace.",
+    "stat": "rendement_glace",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 20
+  },
+  {
+    "metier": "RECOLTE",
     "niveau": 53,
     "talent": "Extraction efficace",
     "description": "Vous offre une chance d'obtenir des ressources qui ne sont pas toujours présentes dans les filons de minéraux que vous récoltez en mode analyse.",
@@ -1587,6 +1820,18 @@
     "stat": "mineraux_rares",
     "valeur": 5,
     "suffixe": "%",
+    "cout_epice": 25
+  },
+  {
+    "metier": "RECOLTE",
+    "niveau": 69,
+    "talent": "Augmentation du rendement d'extraction de glace",
+    "description": "Augmente le rendement de l'extraction de glace lorsque vous utilisez un buggy équipé d'un tailleray pour la glace.",
+    "stat": "rendement_glace",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
     "cout_epice": 25
   },
   {
@@ -1660,12 +1905,35 @@
   },
   {
     "metier": "RECOLTE",
+    "niveau": 88,
+    "talent": "Augmentation du rendement d'extraction de glace",
+    "description": "Augmente le rendement de l'extraction de glace lorsque vous utilisez un buggy équipé d'un tailleray pour la glace.",
+    "stat": "rendement_glace",
+    "valeur": 5,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 35
+  },
+  {
+    "metier": "RECOLTE",
     "niveau": 90,
     "talent": "Jackpot d'extraction",
     "description": "Ajoute une chance de gagner des ressources supplémentaires en récoltant des filons.",
     "stat": "jackpot",
     "valeur": 2.5,
     "suffixe": "%",
+    "cout_epice": 35
+  },
+  {
+    "metier": "RECOLTE",
+    "niveau": 92,
+    "talent": "Efficacité de récolte de moissonneuse",
+    "description": "Augmente l'efficacité avec laquelle une moissonneuse récolte l'épice.",
+    "stat": "moissonneuse",
+    "valeur": 100,
+    "suffixe": "%",
+    "nouveau": "1.6",
     "cout_epice": 35
   },
   {
@@ -1740,6 +2008,18 @@
   },
   {
     "metier": "FABRICATION",
+    "niveau": 6,
+    "talent": "Raffinage de glace supérieur",
+    "description": "Réduit la quantité de glace nécessaire pour fabriquer du deutérium, tout en augmentant la quantité d'eau qu'il est possible d'obtenir à partir de glace.",
+    "stat": "raffinage_glace",
+    "valeur": -20,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 2
+  },
+  {
+    "metier": "FABRICATION",
     "niveau": 8,
     "talent": "Fabrication de lot de consommables",
     "description": "Lorsque vous fabriquez des consommables tels que des trousses de secours, des munitions ou des consommables liés à l'épice, vous avez une chance d'en produire deux fois plus.",
@@ -1751,12 +2031,32 @@
   },
   {
     "metier": "FABRICATION",
+    "niveau": 9,
+    "talent": "Limite d'augmentations du bloc d'alimentation des véhicules",
+    "description": "Permet de brancher d'autres augmentations sur le bloc d'alimentation de vos véhicules.",
+    "stat": "slot_vehicule",
+    "valeur": 1,
+    "nouveau": "1.6",
+    "cout_epice": 2
+  },
+  {
+    "metier": "FABRICATION",
     "niveau": 10,
     "talent": "Limite d'augmentations des vêtements",
     "description": "Permet d'ajouter davantage d'augmentations aux armures.",
     "stat": "slot_armor",
     "valeur": 1,
     "cout_epice": 2
+  },
+  {
+    "metier": "FABRICATION",
+    "niveau": 11,
+    "talent": "Bricolage élaboré des objets utilitaires",
+    "description": "Permet d'ajouter davantage d'augmentations aux objets utilitaires (boucliers et cellules d'énergie).",
+    "stat": "slot_utilitaire",
+    "valeur": 1,
+    "nouveau": "1.6",
+    "cout_epice": 5
   },
   {
     "metier": "FABRICATION",
@@ -1933,6 +2233,18 @@
   },
   {
     "metier": "FABRICATION",
+    "niveau": 50,
+    "talent": "Raffinage de glace supérieur",
+    "description": "Réduit la quantité de glace nécessaire pour fabriquer du deutérium, tout en augmentant la quantité d'eau qu'il est possible d'obtenir à partir de glace.",
+    "stat": "raffinage_glace",
+    "valeur": -20,
+    "suffixe": "%",
+    "nouveau": "1.6",
+    "polaire": true,
+    "cout_epice": 20
+  },
+  {
+    "metier": "FABRICATION",
     "niveau": 52,
     "talent": "Amélioration de fragment",
     "description": "Débloque une recette du fabricateur de survie élaboré qui combine des fragments de moindre qualité pour en créer de qualité supérieure.",
@@ -2042,6 +2354,16 @@
   },
   {
     "metier": "FABRICATION",
+    "niveau": 81,
+    "talent": "Limite d'augmentations du bloc d'alimentation des véhicules",
+    "description": "Permet de brancher d'autres augmentations sur le bloc d'alimentation de vos véhicules.",
+    "stat": "slot_vehicule",
+    "valeur": 1,
+    "nouveau": "1.6",
+    "cout_epice": 30
+  },
+  {
+    "metier": "FABRICATION",
     "niveau": 83,
     "talent": "Maître des réparations",
     "description": "Réduit le coût en durabilité maximum de chaque réparation, et ce pour tous les types d'objets.",
@@ -2108,6 +2430,17 @@
     "stat": "qualite_modif",
     "valeur": 5,
     "suffixe": "%",
+    "cout_epice": 35
+  },
+  {
+    "metier": "FABRICATION",
+    "niveau": 98,
+    "talent": "Bricolage consciencieux",
+    "description": "Supprime la perte de durabilité quand on applique une augmentation à un objet.",
+    "stat": "augment_sans_usure",
+    "valeur": -100,
+    "suffixe": "%",
+    "nouveau": "1.6",
     "cout_epice": 35
   },
   {

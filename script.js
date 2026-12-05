@@ -11,6 +11,21 @@ const mapConfig = {
     image: "deep_desert.jpg?v=1",
     maxBases: 2,
     bounds: [[0, 0], [6120, 6144]]
+  },
+  // Calotte polaire (2026-11-27) : relief du terrain du jeu, tiré du client de test
+  // (tools/build_carte_relief.js, 5 081 px pour 4 064 m). 1 unité de carte = 1 m.
+  // Même règle que Hagga : une base par joueur, les admins en posent autant qu'ils veulent.
+  // Découpée en INSTANCES NUMÉROTÉES : DT_MapsInfo_PolarCap.PolarCap_1 est la seule carte du jeu
+  // avec bAllowDimensionSelection ; au voyage, la fenêtre « Choisir une instance » propose
+  // « Instance N » (onglets Guilde / Amis / Autres). Confirmé en jeu le 2026-12-01 (numéro, pas
+  // un sietch). Leur nombre n'est pas connu : saisie libre d'un numéro.
+  polar_cap: {
+    name: "Fosse Polaire",
+    // 2026-12-03 : fond « façon jeu » (tools/build_carte_jeu.py, 8 192 px, 0,5 m/px) : les quatre
+    // sols du matériau de la carte du jeu (mousse, roche, givre, sable) + relief + courbes de niveau.
+    image: "polar_cap.jpg?v=jeu20261203",
+    maxBases: 1,
+    bounds: [[0, 0], [4064, 4064]]
   }
 };
 
@@ -21,6 +36,15 @@ const SIETCHS = [
   'Sietch Rifana', 'Sietch Sandrat', 'Sietch Saajid', 'Sietch Ta\'lab', 'Sietch Tabr', 'Sietch Tharwa',
   'Sietch Thueban', 'Sietch Umbu', 'Sietch Yaracuwan'
 ];
+
+// Cartes découpées en sietchs (sélecteur, boutons rapides, choix à la pose).
+const SIETCH_MAPS = ['hagga'];
+const aSietchs = mapId => SIETCH_MAPS.includes(mapId || 'hagga');
+// Cartes à instances NUMÉROTÉES (Fosse Polaire) : le numéro est rangé dans le champ `instance`
+// de la base (comme PVP/PVE au Désert profond), boutons rapides « Instance N » pour filtrer.
+const INSTANCE_NUM_MAPS = ['polar_cap'];
+const aInstanceNum = mapId => INSTANCE_NUM_MAPS.includes(mapId || 'hagga');
+const numeroInstance = v => { const n = parseInt(String(v || '').trim(), 10); return n > 0 && n < 10000 ? String(n) : ''; };
 
 // === GLOBALES ===
 let map, currentLayer;
@@ -553,7 +577,9 @@ function updateTimer() {
 }
 
 function initMap() {
-  map = L.map("map", { crs: L.CRS.Simple, minZoom: -5, maxZoom: 2, zoomControl: false, attributionControl: false });
+  // zoomSnap 0.1 : fitBounds cadre au plus juste. Au zoom entier, une image de 4 064
+  // (Fosse Polaire) tombait un cran plus bas que Hagga (2 556) et s'ouvrait plus petite.
+  map = L.map("map", { crs: L.CRS.Simple, minZoom: -5, maxZoom: 2, zoomSnap: 0.1, zoomDelta: 1, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   loadMapLayer(currentMapId);
   map.on("click", (e) => {
@@ -584,6 +610,10 @@ function setupMapSwitcher() {
       const newMapId = e.target.dataset.map;
       if (newMapId !== currentMapId) {
         currentMapId = newMapId;
+        // Le filtre de sietch ne passe pas d'une carte à l'autre (bases différentes).
+        currentSietch = null;
+        const sel = document.getElementById('sietch-select');
+        if (sel) sel.value = '';
         loadMapLayer(currentMapId);
         if(document.getElementById("player-panel").classList.contains("visible")) togglePlayerPanel();
       }
@@ -644,6 +674,10 @@ async function loadMapLayer(mapId) {
 
   if (currentLayer) { map.removeLayer(currentLayer); currentLayer = null; }
 
+  // Fosse Polaire : grille et lieux du jeu, retirés en quittant la carte.
+  if (mapId !== 'polar_cap' && polarCalque) { map.removeLayer(polarCalque); polarCalque = null; }
+  if (mapId !== 'polar_cap' && polarControle) { map.removeControl(polarControle); polarControle = null; }
+
   // Retirer l'overlay DD, la grille ET les couches de marqueurs (épice, filons,
   // POI) si on quitte la Deep Desert — sinon ils restent affichés sur Hagga.
   if (mapId !== 'deep_desert') {
@@ -671,6 +705,8 @@ async function loadMapLayer(mapId) {
   markers = [];
   await fetchAndDisplayBases();
 
+  if (mapId === 'polar_cap') await afficherCalquePolaire();
+
   // Grille A1-I9 et overlay zones PVP/PVE en Deep Desert
   if (mapId === 'deep_desert') {
     if (ddGridLayer) { map.removeLayer(ddGridLayer); ddGridLayer = null; }
@@ -680,11 +716,86 @@ async function loadMapLayer(mapId) {
   }
 }
 
+// ── Fosse Polaire : grille A-J × 1-10 et lieux du jeu (2026-12-03) ─────────────────
+// Même grille et mêmes lieux que la page polarcap.html (polarcap/lieux.json, écrit par
+// tools/build_apercu_polarcap.js) : 61 lieux tirés des niveaux du jeu, avec l'icône de la carte
+// du jeu. Repère : x, y de 0 à 1 (y vers le bas) → lat = (1 − y) × côté, lng = x × côté.
+let polarCalque = null, polarControle = null, polarLieux = null;
+// Types de lieu masqués (filtre « Lieux du jeu »), mémorisés dans ce navigateur.
+const polarTypesOff = new Set(JSON.parse(localStorage.getItem('polar_types_off') || '[]'));
+const POLAR_TYPES = [['grotte', 'Grottes'], ['base', 'Avant-postes'], ['casse', 'Casses'], ['carriere', 'Carrières de glace'],
+  ['epave', 'Épaves'], ['manoir', 'Manoirs'], ['donjon', 'Donjon'], ['gouffre', 'Gouffre'], ['comptoir', 'Comptoir']];
+const POLAR_COULEURS = { carriere: '#5fb4f0', base: '#e0533c', casse: '#e89a3c', manoir: '#c06ee8', grotte: '#7fe0d0',
+  epave: '#f0e070', donjon: '#7fe07f', gouffre: '#9fd3ee', comptoir: '#ffd36a' };
+async function afficherCalquePolaire() {
+  const cote = mapConfig.polar_cap.bounds[1][0];
+  if (!polarLieux) {
+    try { polarLieux = await (await fetch('polarcap/lieux.json?v=jeu20261203')).json(); }
+    catch { polarLieux = { lieux: [] }; }
+  }
+  if (polarCalque) map.removeLayer(polarCalque);
+  polarCalque = L.layerGroup();
+  // Grille : lignes A-J du haut vers le bas, colonnes 1-10 de gauche à droite.
+  const pas = cote / 10;
+  for (let k = 0; k <= 10; k++) {
+    L.polyline([[k * pas, 0], [k * pas, cote]], { color: 'rgba(159,211,238,0.38)', weight: 1, interactive: false }).addTo(polarCalque);
+    L.polyline([[0, k * pas], [cote, k * pas]], { color: 'rgba(159,211,238,0.38)', weight: 1, interactive: false }).addTo(polarCalque);
+  }
+  for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+    L.marker([cote - r * pas - pas * 0.06, c * pas + pas * 0.03], { interactive: false, keyboard: false, zIndexOffset: -1000,
+      icon: L.divIcon({ className: 'polar-grid-label', html: 'ABCDEFGHIJ'[r] + (c + 1), iconSize: [34, 16], iconAnchor: [0, 0] }) }).addTo(polarCalque);
+  }
+  for (const l of polarLieux.lieux || []) {
+    if (polarTypesOff.has(l.c)) continue;
+    const col = POLAR_COULEURS[l.c] || '#ccc';
+    const html = l.i
+      ? `<div class="polar-lieu" style="border-color:${col}"><img src="polarcap/${ddEsc(l.i)}" alt=""></div>`
+      : `<div class="polar-lieu sans-icone" style="background:${col}"></div>`;
+    L.marker([(1 - l.y) * cote, l.x * cote], { keyboard: false, zIndexOffset: -500,
+      icon: L.divIcon({ className: 'polar-lieu-wrap', html, iconSize: [20, 20], iconAnchor: [10, 10] }) })
+      .bindTooltip(`<div>${ddEsc(l.n)}</div><div class="tooltip-subtext">${ddEsc(l.t)} · case ${ddEsc(l.k || '?')}</div>`, { direction: 'top', className: 'polar-tooltip', offset: [0, -9] })   // style « glace » (map.html)
+      .addTo(polarCalque);
+  }
+  polarCalque.addTo(map);
+  if (!polarControle) {
+    // Filtre par type de lieu : un bouton par type présent (pastille de couleur + nombre),
+    // plus « Tout » / « Rien ». Remplace le bouton unique du 2026-12-03.
+    polarControle = L.control({ position: 'topleft' });
+    polarControle.onAdd = () => {
+      const boite = L.DomUtil.create('div', 'polar-filtres');
+      L.DomEvent.disableClickPropagation(boite);
+      L.DomEvent.disableScrollPropagation(boite);
+      const comptes = {};
+      for (const l of polarLieux.lieux || []) comptes[l.c] = (comptes[l.c] || 0) + 1;
+      const rendre = () => {
+        boite.innerHTML = '<div class="polar-filtres-titre">📍 Lieux du jeu</div>'
+          + POLAR_TYPES.filter(([k]) => comptes[k]).map(([k, lib]) =>
+            `<button type="button" class="polar-filtre${polarTypesOff.has(k) ? '' : ' actif'}" data-type="${k}"><span class="pt" style="background:${POLAR_COULEURS[k]}"></span>${lib}<span class="n">${comptes[k]}</span></button>`).join('')
+          + '<div class="polar-filtres-tous"><button type="button" data-tous="1">Tout</button><button type="button" data-tous="0">Rien</button></div>';
+      };
+      rendre();
+      boite.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.type) { const k = b.dataset.type; polarTypesOff.has(k) ? polarTypesOff.delete(k) : polarTypesOff.add(k); }
+        else if (b.dataset.tous === '1') polarTypesOff.clear();
+        else if (b.dataset.tous === '0') POLAR_TYPES.forEach(([k]) => polarTypesOff.add(k));
+        localStorage.setItem('polar_types_off', JSON.stringify([...polarTypesOff]));
+        rendre();
+        afficherCalquePolaire();
+      });
+      return boite;
+    };
+    polarControle.addTo(map);
+  }
+}
+
 function updateSietchUI(mapId) {
   const sietchContainer = document.getElementById('sietch-selector-container');
   const ddLegend = document.getElementById('dd-legend');
   const ddFilters = document.getElementById('dd-filter-bar');
-  if (sietchContainer) sietchContainer.style.display = (mapId === 'hagga') ? 'flex' : 'none';
+  if (sietchContainer) sietchContainer.style.display = (aSietchs(mapId) || aInstanceNum(mapId)) ? 'flex' : 'none';
+  const sietchSel = document.getElementById('sietch-select');
+  if (sietchSel) sietchSel.style.display = aSietchs(mapId) ? '' : 'none';
   if (ddLegend) ddLegend.style.display = (mapId === 'deep_desert') ? 'flex' : 'none';
   if (ddFilters) ddFilters.style.display = (mapId === 'deep_desert') ? 'flex' : 'none';
 }
@@ -1552,7 +1663,7 @@ function createInstanceIcon(type, instance) {
   });
 }
 
-function renderSietchQuickBtns(sietchsWithBases, countsBySietch = {}) {
+function renderSietchQuickBtns(sietchsWithBases, countsBySietch = {}, libelle = s => s.replace('Sietch ', ''), tipTous = 'Afficher tous les sietchs') {
   const container = document.getElementById('sietch-quick-btns');
   if (!container) return;
   container.innerHTML = '';
@@ -1566,7 +1677,7 @@ function renderSietchQuickBtns(sietchsWithBases, countsBySietch = {}) {
     background:rgba(0,0,0,0.45);border-radius:9px;
     font-size:10px;font-weight:700;margin-left:4px;
     color:inherit;line-height:1;">${total}</span>`;
-  allBtn.dataset.tip = 'Afficher tous les sietchs';
+  allBtn.dataset.tip = tipTous;
   allBtn.onclick = () => {
     currentSietch = null;
     const sel = document.getElementById('sietch-select');
@@ -1578,7 +1689,7 @@ function renderSietchQuickBtns(sietchsWithBases, countsBySietch = {}) {
   sietchsWithBases.forEach(sietch => {
     const btn = document.createElement('button');
     btn.className = 'sietch-quick-btn' + (sietch === currentSietch ? ' active' : '');
-    const label = sietch.replace('Sietch ', '');
+    const label = libelle(sietch);
     const count = countsBySietch[sietch] || 0;
     btn.innerHTML = `${label} <span style="
       display:inline-flex;align-items:center;justify-content:center;
@@ -1586,7 +1697,7 @@ function renderSietchQuickBtns(sietchsWithBases, countsBySietch = {}) {
       background:rgba(0,0,0,0.45);border-radius:9px;
       font-size:10px;font-weight:700;margin-left:4px;
       color:inherit;line-height:1;">${count}</span>`;
-    btn.dataset.tip = sietch;
+    btn.dataset.tip = libelle(sietch);
     btn.onclick = () => {
       currentSietch = (currentSietch === sietch) ? null : sietch;
       const sel = document.getElementById('sietch-select');
@@ -1604,9 +1715,9 @@ async function fetchAndDisplayBases() {
 
       let currentMapBases = allBases.filter(b => (b.map || 'hagga') === currentMapId);
 
-      if (currentMapId === 'hagga') {
-        // Boutons rapides : sietchs qui ont au moins une base
-        const haggaBases = allBases.filter(b => (b.map || 'hagga') === 'hagga' && b.sietch);
+      if (aSietchs(currentMapId)) {
+        // Boutons rapides : sietchs qui ont au moins une base sur CETTE carte
+        const haggaBases = currentMapBases.filter(b => b.sietch);
         const sietchsWithBases = [...new Set(haggaBases.map(b => b.sietch))].sort();
         const countsBySietch = {};
         haggaBases.forEach(b => { countsBySietch[b.sietch] = (countsBySietch[b.sietch] || 0) + 1; });
@@ -1616,6 +1727,14 @@ async function fetchAndDisplayBases() {
         if (currentSietch) {
           currentMapBases = currentMapBases.filter(b => b.sietch === currentSietch);
         }
+      } else if (aInstanceNum(currentMapId)) {
+        // Fosse Polaire : boutons « Instance N » des instances qui ont au moins une base.
+        const avec = currentMapBases.filter(b => numeroInstance(b.instance));
+        const nums = [...new Set(avec.map(b => numeroInstance(b.instance)))].sort((a, b) => a - b);
+        const comptes = {};
+        avec.forEach(b => { const k = numeroInstance(b.instance); comptes[k] = (comptes[k] || 0) + 1; });
+        renderSietchQuickBtns(nums, comptes, n => 'Instance ' + n, 'Afficher toutes les instances');
+        if (currentSietch) currentMapBases = currentMapBases.filter(b => numeroInstance(b.instance) === currentSietch);
       }
 
       currentMapBases.forEach(b => addMarker(b.user, b.x, b.y, b.type, b.note, b.sietch || '', b.instance || ''));
@@ -1630,8 +1749,22 @@ async function fetchAndDisplayBases() {
 
   } catch (e) { console.error("Erreur chargement bases:", e); }
 }
+// Fosse Polaire : écusson « glace » (icons/glace/, tools/build_icones_glace.py), halo givré pour
+// ressortir devant les lieux du jeu, et numéro d'instance en pastille.
+function iconeBaseGlace(type, instance) {
+  const t = BASE_TYPES[type] ? type : 'joueur';
+  const n = numeroInstance(instance);
+  return L.divIcon({
+    className: 'base-glace-wrap',
+    html: `<div class="base-glace"><img src="icons/glace/${t}.png" width="48" height="48" alt="">${n ? `<span class="base-glace-inst">${n}</span>` : ''}</div>`,
+    iconSize: [48, 48], iconAnchor: [24, 48], popupAnchor: [0, -48],
+  });
+}
+
 function addMarker(user, x, y, type = "joueur", note = "", sietch = "", instance = "") {
-  const icon = (currentMapId === 'deep_desert' && instance)
+  const icon = aInstanceNum(currentMapId)
+    ? iconeBaseGlace(type, instance)
+    : (currentMapId === 'deep_desert' && instance)
     ? createInstanceIcon(type, instance)
     : (iconSet[type] || iconSet.joueur);
   const isOwner = (user === currentUser);
@@ -1641,7 +1774,10 @@ function addMarker(user, x, y, type = "joueur", note = "", sietch = "", instance
   const idx = markers.length;
 
   let instanceBadge = '';
-  if (instance) {
+  const instNum = aInstanceNum(currentMapId) ? numeroInstance(instance) : '';
+  if (instNum) {
+    instanceBadge = ` <span style="color:#9fd3ee;font-size:11px;font-weight:bold;">[Instance ${instNum}]</span>`;
+  } else if (instance && currentMapId === 'deep_desert') {
     const col = instance === 'pvp' ? '#cc2222' : '#2255cc';
     instanceBadge = ` <span style="color:${col};font-size:11px;font-weight:bold;">[${instance.toUpperCase()}]</span>`;
   }
@@ -1667,12 +1803,15 @@ function addMarker(user, x, y, type = "joueur", note = "", sietch = "", instance
 
   let tooltipContent = `<div>${ddEsc(user)}</div>`;
   if (sietch) tooltipContent += `<div class="tooltip-subtext">${ddEsc(sietch)}</div>`;
-  if (instance) tooltipContent += `<div class="tooltip-subtext">${instance.toUpperCase()}</div>`;
+  if (instNum) tooltipContent += `<div class="tooltip-subtext">Instance ${instNum}</div>`;
+  else if (instance && currentMapId === 'deep_desert') tooltipContent += `<div class="tooltip-subtext">${instance.toUpperCase()}</div>`;
   if (note && note.trim() !== "") tooltipContent += `<div class="tooltip-subtext">${ddEsc(note)}</div>`;
 
   const m = L.marker([x, y], { icon }).addTo(map)
-    .bindPopup(popupContent)
-    .bindTooltip(tooltipContent, { permanent: false, direction: 'top', offset: [0, -40], className: 'base-tooltip' });
+    .bindPopup(popupContent, aInstanceNum(currentMapId) ? { className: 'polar-popup' } : {})
+    // Fosse Polaire : infobulle et fenêtre « glace » (map.html), comme les lieux du jeu ; dorées ailleurs.
+    .bindTooltip(tooltipContent, { permanent: false, direction: 'top', offset: [0, -40],
+      className: aInstanceNum(currentMapId) ? 'polar-tooltip' : 'base-tooltip' });
 
   // L'infobulle de survol restait affichée DERRIÈRE la fenêtre ouverte (double
   // « fantôme » flou du même texte) : on la retire le temps que la fenêtre est ouverte.
@@ -1720,11 +1859,13 @@ window.openBaseEditor = function(idx) {
     h += `<label for="be-name">Nom</label><input id="be-name" class="modal-input-field" maxlength="60" value="${ddEsc(b.user)}">`;
     h += `<label for="be-type">Type</label><select id="be-type" class="modal-input-field">${opts(Object.entries(BASE_TYPES), b.type)}</select>`;
   }
-  if (b.map === 'hagga') {
+  if (aSietchs(b.map)) {
     const liste = SIETCHS.includes(b.sietch) || !b.sietch ? SIETCHS : [b.sietch, ...SIETCHS];
     h += `<label for="be-sietch">Sietch</label><select id="be-sietch" class="modal-input-field">${opts(liste.map(s => [s, s]), b.sietch || SIETCHS[0])}</select>`;
   } else if (b.map === 'deep_desert') {
     h += `<label for="be-instance">Instance</label><select id="be-instance" class="modal-input-field">${opts([['pvp', 'PVP'], ['pve', 'PVE']], b.instance || 'pvp')}</select>`;
+  } else if (aInstanceNum(b.map)) {
+    h += `<label for="be-instance">Numéro d'instance (fenêtre de voyage)</label><input id="be-instance" class="modal-input-field" type="number" min="1" max="9999" step="1" value="${ddEsc(numeroInstance(b.instance))}">`;
   }
   h += `<label for="be-note">Note</label><textarea id="be-note" class="modal-input-field" maxlength="500">${ddEsc(b.note || '')}</textarea>`;
   form.innerHTML = h;
@@ -1741,8 +1882,9 @@ window.openBaseEditor = function(idx) {
   conf.addEventListener('click', () => {
     const val = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
     const champs = { note: val('be-note').trim() };
-    if (b.map === 'hagga') champs.sietch = val('be-sietch');
+    if (aSietchs(b.map)) champs.sietch = val('be-sietch');
     if (b.map === 'deep_desert') champs.instance = val('be-instance');
+    if (aInstanceNum(b.map)) champs.instance = numeroInstance(val('be-instance'));
     if (isAdmin) { champs.name = val('be-name').trim(); champs.type = val('be-type'); }
     fermer();
     updateBase(b, champs);
@@ -1775,17 +1917,76 @@ window.stopBaseMove = function() {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && baseMoveTarget) stopBaseMove(); });
 
 async function addOrReplaceOwnBase(x, y) {
-  if (currentMapId === 'hagga') {
+  if (aSietchs(currentMapId)) {
     await addOrReplaceHaggaBase(x, y);
   } else if (currentMapId === 'deep_desert') {
     await addOrReplaceDeepDesertBase(x, y);
+  } else if (aInstanceNum(currentMapId)) {
+    await addOrReplaceInstanceBase(x, y);
+  } else if (mapConfig[currentMapId]) {
+    await addOrReplaceSimpleBase(x, y);
   }
 }
 
+// Demande le numéro d'instance (Fosse Polaire), puis `then(numero)`. Valeur proposée : le filtre
+// en cours, sinon la dernière saisie de ce navigateur.
+function demanderInstance(then) {
+  const defaut = currentSietch || localStorage.getItem('derniere_instance_' + currentMapId) || '';
+  showCustomPrompt("INSTANCE", `Numéro de l'instance de la ${ddEsc(mapConfig[currentMapId].name)} (affiché dans la fenêtre de voyage : « Instance N ») :`, defaut, (v) => {
+    const n = numeroInstance(v);
+    if (!n) { showCustomConfirm("INSTANCE", "Indiquez un numéro d'instance (1, 2, 3…).", null); return; }
+    localStorage.setItem('derniere_instance_' + currentMapId, n);
+    then(n);
+  });
+}
+
+// Carte à instances numérotées (Fosse Polaire) : une base par joueur ET par carte.
+async function addOrReplaceInstanceBase(x, y) {
+  const res = await fetch("bases.json?ts=" + Date.now());
+  const all = await res.json();
+  const myBases = all.filter(b => b.user === currentUser && (b.map || 'hagga') === currentMapId);
+  const nomCarte = mapConfig[currentMapId].name;
+  const doPlace = (n) => {
+    showCustomPrompt("NOTE", "Ajouter une note ? (Optionnel)", "", (note) => {
+      saveBase(currentUser, x, y, "joueur", note, '', n);
+    });
+  };
+  if (myBases.length >= 1) {
+    showCustomConfirm("DÉPLACEMENT", `Vous avez déjà une base sur ${ddEsc(nomCarte)}.<br>Voulez-vous la déplacer ici ?`, async () => {
+      await removeBase(currentUser, myBases[0].x, myBases[0].y);
+      demanderInstance(doPlace);
+    });
+  } else {
+    showCustomConfirm("NOUVELLE BASE", `Placer votre base sur ${ddEsc(nomCarte)} ici ?`, () => demanderInstance(doPlace));
+  }
+}
+
+// Carte sans sietch ni instance (aucune aujourd'hui) : une base par joueur, déplaçable, avec note.
+async function addOrReplaceSimpleBase(x, y) {
+  const res = await fetch("bases.json?ts=" + Date.now());
+  const all = await res.json();
+  const myBases = all.filter(b => b.user === currentUser && (b.map || 'hagga') === currentMapId);
+  const nomCarte = mapConfig[currentMapId].name;
+  const doPlace = () => {
+    showCustomPrompt("NOTE", "Ajouter une note ? (Optionnel)", "", (note) => {
+      saveBase(currentUser, x, y, "joueur", note, '', '');
+    });
+  };
+  if (myBases.length >= 1) {
+    showCustomConfirm("DÉPLACEMENT", `Vous avez déjà une base sur ${ddEsc(nomCarte)}.<br>Voulez-vous la déplacer ici ?`, async () => {
+      await removeBase(currentUser, myBases[0].x, myBases[0].y);
+      doPlace();
+    });
+  } else {
+    showCustomConfirm("NOUVELLE BASE", `Placer votre base sur ${ddEsc(nomCarte)} ici ?`, doPlace);
+  }
+}
+
+// Carte à sietchs (Hagga) : une base par joueur ET par carte.
 async function addOrReplaceHaggaBase(x, y) {
   const res = await fetch("bases.json?ts=" + Date.now());
   const all = await res.json();
-  const myBases = all.filter(b => b.user === currentUser && (b.map || 'hagga') === 'hagga');
+  const myBases = all.filter(b => b.user === currentUser && (b.map || 'hagga') === currentMapId);
 
   const doPlace = (sietch) => {
     showCustomPrompt("NOTE", "Ajouter une note ? (Optionnel)", "", (note) => {
@@ -1895,10 +2096,13 @@ function createAdminPanel() {
       showCustomSelect("INSTANCE", "Dans quelle instance du Deep Desert ?", ["PVP", "PVE"], "PVP", (instanceLabel) => {
         saveBase(n, selectedCoords.lat, selectedCoords.lng, type, note, '', instanceLabel.toLowerCase());
       });
-    } else if (currentMapId === 'hagga') {
+    } else if (aSietchs(currentMapId)) {
       showCustomSelect("SIETCH", "Dans quel sietch ?", SIETCHS, currentSietch || SIETCHS[0], (sietch) => {
         saveBase(n, selectedCoords.lat, selectedCoords.lng, type, note, sietch, '');
       });
+    } else if (aInstanceNum(currentMapId)) {
+      const c = selectedCoords;
+      demanderInstance(num => saveBase(n, c.lat, c.lng, type, note, '', num));
     } else {
       saveBase(n, selectedCoords.lat, selectedCoords.lng, type, note);
     }
@@ -1931,17 +2135,19 @@ async function togglePlayerPanel() {
           uniqueNames.sort((a, b) => a.localeCompare(b));
           uniqueNames.forEach(name => {
               const playerBase = items.find(b => b.user === name);
-              const playerSietch = playerBase ? (playerBase.sietch || '') : '';
+              const playerSietch = playerBase ? (aInstanceNum(currentMapId) ? numeroInstance(playerBase.instance) : (playerBase.sietch || '')) : '';
+              const filtrable = aSietchs(currentMapId) || aInstanceNum(currentMapId);
               const d = document.createElement("div");
               d.className = "player-item";
-              // Affiche le sietch en sous-titre si Hagga
-              if (currentMapId === 'hagga' && playerSietch) {
-                d.innerHTML = `<span>${name}</span><br><small style="color:#a67c33;font-size:10px;">${playerSietch.replace('Sietch ', '')}</small>`;
+              // Affiche le sietch (Hagga) ou l'instance (Fosse Polaire) en sous-titre
+              if (filtrable && playerSietch) {
+                const sous = aInstanceNum(currentMapId) ? 'Instance ' + playerSietch : playerSietch.replace('Sietch ', '');
+                d.innerHTML = `<span>${name}</span><br><small style="color:#a67c33;font-size:10px;">${sous}</small>`;
               } else {
                 d.innerText = name;
               }
               d.onclick = async () => {
-                if (currentMapId === 'hagga' && playerSietch && playerSietch !== currentSietch) {
+                if (filtrable && playerSietch && playerSietch !== currentSietch) {
                   currentSietch = playerSietch;
                   const sel = document.getElementById('sietch-select');
                   if (sel) sel.value = currentSietch;

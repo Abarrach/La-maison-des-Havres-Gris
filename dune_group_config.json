@@ -965,6 +965,54 @@
     "cornersShape": "Square",
     "ghostCameraAngleOffset": 0
   },
+  "AmmoContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "MedicalContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "ComponentContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "SandContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "OreContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "SchematicContainer": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "FastRefinery": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
+  "SuperCooler": {
+    "socketSetupName": "None",
+    "snapRotation": "SnapOne",
+    "cornersShape": "Square",
+    "ghostCameraAngleOffset": 0
+  },
   "SandbikeChassis": {
     "socketSetupName": "None",
     "snapRotation": "SnapOne",

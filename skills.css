@@ -292,3 +292,13 @@ body { overflow: hidden; background: radial-gradient(circle at center, #2b1d0e 0
   .skills-board { padding: 8px 10px 15px 10px; gap: 10px; }
   .skill-column { flex: 0 0 260px; }
 }
+
+/* === BADGE « 1.6 » : palier ajouté par la mise à jour Fosse Polaire === */
+.nouveau-badge {
+    display: inline-block; margin-right: 5px; padding: 0 4px;
+    font-size: 9px; font-weight: bold; font-family: monospace; line-height: 14px;
+    color: #9fd3ff; background: rgba(55, 138, 221, 0.15);
+    border: 1px solid rgba(55, 138, 221, 0.45); border-radius: 3px;
+    vertical-align: 1px; cursor: help;
+}
+.nouveau-badge.polaire { color: #d8f0ff; background: rgba(55, 138, 221, 0.3); border-color: rgba(159, 211, 255, 0.7); }

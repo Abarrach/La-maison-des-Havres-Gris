@@ -81,9 +81,15 @@ function fichiers(dir) {
 
 // ── Lieux ───────────────────────────────────────────────────────────────────
 const cartes = {};
-{
-  const j = lireJson(F_MAPS);
+// La 1.6 range ses nouvelles cartes (Fosse Polaire, Complexe) dans une table à part,
+// DT_MapsInfo_PolarCap : on lit DT_MapsInfo puis ses séurs DT_MapsInfo_<Nom> (sans les
+// copies datées DT_MapsInfo_1-5-0-0), la table principale gardant la priorité.
+const F_MAPS_TOUTES = [F_MAPS, ...fs.readdirSync(path.dirname(F_MAPS))
+  .filter(f => /^DT_MapsInfo_[A-Za-z]\w*\.json$/.test(f)).map(f => path.join(path.dirname(F_MAPS), f))];
+for (const fMaps of F_MAPS_TOUTES) {
+  const j = lireJson(fMaps);
   for (const [id, r] of Object.entries((Array.isArray(j) ? j[0] : j).Rows || {})) {
+    if (cartes[id]) continue;
     // m_RecommendedGroupSize = EGroupSize::Solo (lieux ouverts) ou ::Party (stations
     // expérimentales, l'Ancienne carrière) : c'est ce qui sépare un objectif faisable seul
     // d'un objectif qui justifie de grouper des joueurs.

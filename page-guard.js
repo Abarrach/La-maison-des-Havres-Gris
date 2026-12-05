@@ -41,7 +41,9 @@
   })
     .then(function (r) { return r.json(); })
     .then(function (s) {
-      var status = (s.pages && s.pages[key]) || 'open';
+      // data-defaut : état tant qu'aucun admin n'en a choisi un (même valeur que `defaut`
+      // dans pages.js). Sans lui, une page neuve naît ouverte à tous dès son déploiement.
+      var status = (s.pages && s.pages[key]) || (self && self.dataset && self.dataset.defaut) || 'open';
       if (status === 'open') return;
 
       // Exception nominative : un ou plusieurs joueurs peuvent recevoir l'accès

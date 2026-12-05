@@ -246,7 +246,7 @@
 
     <button class="logout-btn" onclick="logout()">Déconnexion</button>
 
-<script src="pages.js"></script>
+<script src="pages.js?v=fp16"></script>
 <script>
 function logout() {
     localStorage.removeItem("user");
@@ -289,7 +289,7 @@ function esc(s) {
         <img src="${esc(p.img)}" onerror="this.src='intro.jpg'" alt="${esc(p.title)}" class="card-image">${overlay(p)}`;
 
     const html = (window.MENU_PAGES || []).map(p => {
-        const status = pages[p.key] || 'open';
+        const status = pages[p.key] || p.defaut || 'open';
 
         // Admin : tout reste cliquable, mais masquée/en travaux sont signalées visuellement.
         if (isAdmin) {

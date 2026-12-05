@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="script.js?v=grille2" defer></script>
+  <script src="script.js?v=polaire10" defer></script>
   <script src="dune-tip.js" defer></script>
   
   <style>
@@ -187,6 +187,92 @@
       white-space: nowrap;
       line-height: 1;
     }
+
+    /* === FOSSE POLAIRE : style « glace » (script.js, afficherCalquePolaire) ===
+       Couleurs de la page Fosse Polaire : glace #9fd3ee, glace sombre #3d6b85, nuit #0b1620. */
+    .polar-grid-label {
+      color: #e8f6ff; font-size: 13px; font-weight: 800; letter-spacing: .5px; line-height: 1;
+      text-shadow: 0 0 4px #0b1620, 0 0 4px #0b1620, 0 0 8px rgba(159,211,238,.55);
+      pointer-events: none !important; white-space: nowrap;
+    }
+    .polar-lieu-wrap { background: none; border: none; }
+    /* Pastilles de lieux à 20 px (les écussons de base font 48 px) : les bases ressortent. */
+    .polar-lieu {
+      width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9fd3ee; opacity: .92;
+      background: radial-gradient(circle at 35% 30%, rgba(40,72,92,.95), rgba(8,18,26,.95));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 0 1px rgba(232,246,255,.25), 0 0 8px rgba(159,211,238,.45), 0 2px 6px rgba(0,0,0,.8);
+      transition: transform .12s, box-shadow .12s;
+    }
+    .polar-lieu img { width: 13px; height: 13px; object-fit: contain; filter: drop-shadow(0 0 2px rgba(0,0,0,.9)); }
+    .polar-lieu.sans-icone { width: 10px; height: 10px; margin: 5px; border-color: #e8f6ff; }
+    .polar-lieu-wrap:hover .polar-lieu { transform: scale(1.6); opacity: 1; box-shadow: 0 0 0 1px #e8f6ff, 0 0 14px rgba(159,211,238,.9); }
+    /* Bases sur la Fosse Polaire : écusson glace (icons/glace/), halo givré, numéro d'instance. */
+    .base-glace-wrap { background: none; border: none; }
+    .base-glace { position: relative; width: 48px; height: 48px; }
+    .base-glace img { display: block; filter: drop-shadow(0 0 3px #e8f6ff) drop-shadow(0 0 9px rgba(159,211,238,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.9)); transition: transform .12s; }
+    .base-glace-wrap:hover .base-glace img { transform: scale(1.12); }
+    .base-glace-inst {
+      position: absolute; top: -3px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+      background: #0b1620; border: 1.5px solid #e8f6ff; color: #e8f6ff; font: 800 11px/15px 'Segoe UI', sans-serif; text-align: center;
+      box-shadow: 0 0 6px rgba(159,211,238,.8);
+    }
+    .polar-tooltip {
+      background: linear-gradient(180deg, rgba(18,38,50,.97), rgba(8,16,24,.97)) !important;
+      border: 1px solid #9fd3ee !important; border-radius: 6px !important;
+      box-shadow: 0 0 12px rgba(159,211,238,.35), 0 6px 16px rgba(0,0,0,.85) !important;
+      font-family: 'Segoe UI', sans-serif; text-align: center; padding: 8px 12px !important; min-width: 150px; color: #e8f6ff !important;
+    }
+    .leaflet-tooltip-top.polar-tooltip::before { border-top-color: #9fd3ee !important; }
+    .leaflet-tooltip-bottom.polar-tooltip::before { border-bottom-color: #9fd3ee !important; }
+    .leaflet-tooltip-left.polar-tooltip::before { border-left-color: #9fd3ee !important; }
+    .leaflet-tooltip-right.polar-tooltip::before { border-right-color: #9fd3ee !important; }
+    .polar-tooltip div:first-child {
+      color: #e8f6ff; font-weight: 800; text-transform: uppercase; font-size: 13px; letter-spacing: 1.5px;
+      margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(159,211,238,.35);
+      text-shadow: 0 0 10px rgba(159,211,238,.75);
+    }
+    .polar-tooltip .tooltip-subtext { color: #9fd3ee; font-style: normal; font-size: 12px; }
+    /* Fenêtre d'une base sur la Fosse Polaire (clic) : même thème que l'infobulle. */
+    .polar-popup .leaflet-popup-content-wrapper {
+      background: linear-gradient(180deg, rgba(18,38,50,.97), rgba(8,16,24,.97)) !important;
+      border: 1px solid #9fd3ee !important; color: #e8f6ff !important;
+      box-shadow: 0 0 14px rgba(159,211,238,.35), 0 6px 16px rgba(0,0,0,.85) !important;
+    }
+    .polar-popup .leaflet-popup-tip { background: #9fd3ee !important; }
+    .polar-popup .leaflet-popup-close-button { color: #9fd3ee !important; }
+    .polar-popup .leaflet-popup-close-button:hover { color: #fff !important; }
+    .polar-popup b { color: #e8f6ff; text-shadow: 0 0 8px rgba(159,211,238,.7); letter-spacing: .5px; }
+    .polar-popup small { color: #9fd3ee; }
+    .polar-popup .base-note { color: #cfe9f7; }
+    .polar-popup .editable-note:hover { color: #fff; text-shadow: 0 0 5px rgba(159,211,238,.7); }
+    .polar-popup .base-note-add { color: #6f93a8; }
+    .polar-popup .base-note-add:hover { color: #e8f6ff; }
+    .polar-popup .edit-btn { background: linear-gradient(180deg, #9fd3ee 0%, #3d6b85 100%); border-color: #9fd3ee; color: #0b1620; }
+    .polar-popup .edit-btn:hover { background: #cfeaf7; }
+    .polar-popup .edit-btn.secondaire { background: #122632; color: #cfe9f7; border-color: #3d6b85; }
+    .polar-popup .edit-btn.secondaire:hover { border-color: #9fd3ee; color: #fff; }
+    .polar-filtres {
+      background: linear-gradient(180deg, rgba(18,38,50,.94), rgba(8,16,24,.94)); border: 1px solid #3d6b85; border-radius: 8px;
+      padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 170px; box-shadow: 0 0 10px rgba(159,211,238,.2), 0 4px 12px rgba(0,0,0,.7);
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .polar-filtres-titre { color: #e8f6ff; font-size: 12px; font-weight: 800; letter-spacing: .5px; margin-bottom: 2px; text-shadow: 0 0 8px rgba(159,211,238,.6); }
+    .polar-filtre {
+      display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 12px 'Segoe UI', sans-serif; text-align: left;
+      background: transparent; color: #6f8ea0; border: 1px solid transparent; border-radius: 5px; padding: 3px 6px;
+    }
+    .polar-filtre .pt { width: 10px; height: 10px; border-radius: 50%; opacity: .35; flex: none; }
+    .polar-filtre .n { margin-left: auto; font-size: 11px; color: inherit; opacity: .8; }
+    .polar-filtre.actif { color: #e8f6ff; background: rgba(159,211,238,.12); border-color: rgba(159,211,238,.35); }
+    .polar-filtre.actif .pt { opacity: 1; box-shadow: 0 0 5px currentColor; }
+    .polar-filtre:hover { border-color: #9fd3ee; }
+    .polar-filtres-tous { display: flex; gap: 6px; margin-top: 4px; }
+    .polar-filtres-tous button {
+      flex: 1; cursor: pointer; font: 700 11px 'Segoe UI', sans-serif; background: rgba(8,18,26,.9); color: #9fd3ee;
+      border: 1px solid #3d6b85; border-radius: 5px; padding: 3px 0;
+    }
+    .polar-filtres-tous button:hover { border-color: #9fd3ee; color: #e8f6ff; }
 
     /* === TOOLTIP ZONES DD === */
     .dd-zone-tooltip {
@@ -411,6 +497,7 @@
   <div id="map-switcher">
     <button class="map-switch-btn active" data-map="hagga">Bassin de Hagga</button>
     <button class="map-switch-btn" data-map="deep_desert">Deep Desert</button>
+    <button class="map-switch-btn" data-map="polar_cap" data-tip="Fosse Polaire (mise à jour 1.6) : relief du terrain du jeu. Indiquez le numéro de votre instance (fenêtre de voyage : « Instance N »)">Fosse Polaire</button>
   </div>
 
   <div id="sietch-selector-container">

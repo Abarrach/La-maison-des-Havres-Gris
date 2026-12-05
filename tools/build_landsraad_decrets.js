@@ -50,6 +50,11 @@ const COURT = {
   SpecialVendorActive_Weapons:   ['🔫', 'Importation — vendeur d\'armes'],
   SpecialVendorActive_Armor:     ['🥋', 'Importation — vendeur d\'armures'],
   SpecialVendorActive_Utilities: ['🧰', 'Importation — vendeur d\'outils'],
+  // 1.6 (Fosse Polaire) : 4 décrets ajoutés
+  DampeningControllersRemoved:   ['🐛', 'Contrôleurs retirés — moissonneuses ×2, vers +50 %'],
+  WaterRationsEased:             ['💧', 'Rations d\'eau — eau de fabrication/raffinage −70 %'],
+  StolenGoodsRecovery:           ['🎁', 'Marchandises volées — meilleur équipement'],
+  IncreasedCompetitionDirective: ['⚙️', 'Protocoles du CHOM levés — augments +15 %'],
 };
 
 if (!fs.existsSync(F_TABLE)) {

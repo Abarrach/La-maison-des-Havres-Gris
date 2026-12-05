@@ -63,7 +63,20 @@ const statConfig = {
     "minerais": { label: "Rendement Lingots", desc: "Bonus de production lors de la fonte de minerais." },
     "recup_schema": { label: "Récupération Schéma", desc: "Chance de récupérer le schéma de fabrication lors du recyclage." },
     "double_permis": { label: "Chance Double Permis", desc: "Chance d'obtenir un permis supplémentaire en apprenant un schéma." },
-    "skill_points": { label: "Points Compétence", desc: "Points utilisés pour débloquer de nouveaux talents." }
+    "skill_points": { label: "Points Compétence", desc: "Points utilisés pour débloquer de nouveaux talents." },
+    // 1.6 (Fosse Polaire) : talents ajoutés par le patch
+    "resist_ralenti": { label: "Résistance Ralentissement", desc: "Réduit les effets ralentissants." },
+    "prescience_duree": { label: "Durée Prescience", desc: "Rallonge la durée du mode prescience." },
+    "sous_fiefs": { label: "Sous-fiefs max", desc: "Augmente le maximum de sous-fiefs possédés (pas la limite par lieu)." },
+    "prix_vente": { label: "Prix de Vente", desc: "Le prix des marchandises vendues aux marchands augmente." },
+    "protection_froid": { label: "Protection Froid", desc: "Augmente la protection contre le froid (Fosse Polaire)." },
+    "usure_voyage": { label: "Usure Véhicule (voyage)", desc: "Réduit la détérioration des véhicules utilisés pour voyager." },
+    "rendement_glace": { label: "Rendement Glace", desc: "Rendement de l'extraction de glace au buggy équipé d'un tailleray pour la glace." },
+    "moissonneuse": { label: "Efficacité Moissonneuse", desc: "Efficacité de récolte d'épice de la moissonneuse." },
+    "raffinage_glace": { label: "Glace pour Deutérium", desc: "Moins de glace pour fabriquer du deutérium, plus d'eau tirée de la glace." },
+    "slot_vehicule": { label: "Slots Augment (bloc véhicule)", desc: "Augmentations supplémentaires sur le bloc d'alimentation des véhicules." },
+    "slot_utilitaire": { label: "Slots Augment (utilitaires)", desc: "Augmentations supplémentaires sur les boucliers et cellules d'énergie." },
+    "augment_sans_usure": { label: "Perte Durabilité (augment)", desc: "Supprime la perte de durabilité quand on applique une augmentation." }
 };
 
 // === JALONS IMPORTANTS PAR MÉTIER ===
@@ -88,10 +101,10 @@ const PRESETS = [
 
 // ================================================================
 // TABLES XP & MISSIONS (source: method.gg / données officielles)
-// 1 mission Landsraad = 125 XP. Identiques pour tous les arbres.
+// 1 mission Landsraad = 150 XP (1.6 ; 125 avant). Identiques pour tous les arbres.
 // ================================================================
 const XP_CUMUL     = {1:100, 2:205, 3:315, 4:431, 5:553, 6:681, 7:816, 8:958, 9:1107, 10:1264, 11:1428, 12:1599, 13:1777, 14:1963, 15:2157, 16:2359, 17:2570, 18:2790, 19:3019, 20:3258, 21:3504, 22:3757, 23:4017, 24:4285, 25:4561, 26:4845, 27:5137, 28:5438, 29:5748, 30:6067, 31:6393, 32:6727, 33:7069, 34:7419, 35:7777, 36:8143, 37:8518, 38:8902, 39:9295, 40:9697, 41:10107, 42:10525, 43:10951, 44:11385, 45:11827, 46:12277, 47:12736, 48:13204, 49:13681, 50:14167, 51:14661, 52:15163, 53:15673, 54:16191, 55:16717, 56:17251, 57:17794, 58:18346, 59:18907, 60:19477, 61:20052, 62:20632, 63:21217, 64:21807, 65:22402, 66:23002, 67:23608, 68:24220, 69:24838, 70:25462, 71:26086, 72:26710, 73:27334, 74:27958, 75:28582, 76:29206, 77:29830, 78:30454, 79:31078, 80:31702, 81:32326, 82:32950, 83:33574, 84:34198, 85:34822, 86:35446, 87:36070, 88:36694, 89:37318, 90:37942, 91:38566, 92:39190, 93:39814, 94:40438, 95:41062, 96:41686, 97:42310, 98:42934, 99:43558, 100:44182};
-const MISSIONS_CUMUL = {1:1, 2:2, 3:3, 4:4, 5:5, 6:6, 7:7, 8:8, 9:9, 10:11, 11:12, 12:13, 13:15, 14:16, 15:18, 16:19, 17:21, 18:23, 19:25, 20:27, 21:29, 22:31, 23:33, 24:35, 25:37, 26:39, 27:42, 28:44, 29:46, 30:49, 31:52, 32:54, 33:57, 34:60, 35:63, 36:66, 37:69, 38:72, 39:75, 40:78, 41:81, 42:85, 43:88, 44:92, 45:95, 46:99, 47:102, 48:106, 49:110, 50:114, 51:118, 52:122, 53:126, 54:130, 55:134, 56:139, 57:143, 58:147, 59:152, 60:156, 61:161, 62:166, 63:170, 64:175, 65:180, 66:185, 67:189, 68:194, 69:199, 70:204, 71:209, 72:214, 73:219, 74:224, 75:229, 76:234, 77:239, 78:244, 79:249, 80:254, 81:259, 82:264, 83:269, 84:274, 85:279, 86:284, 87:289, 88:294, 89:299, 90:304, 91:309, 92:314, 93:319, 94:324, 95:329, 96:334, 97:339, 98:344, 99:349, 100:354};
+const MISSIONS_CUMUL = {1:1, 2:2, 3:3, 4:3, 5:4, 6:5, 7:6, 8:7, 9:8, 10:9, 11:10, 12:11, 13:12, 14:14, 15:15, 16:16, 17:18, 18:19, 19:21, 20:22, 21:24, 22:26, 23:27, 24:29, 25:31, 26:33, 27:35, 28:37, 29:39, 30:41, 31:43, 32:45, 33:48, 34:50, 35:52, 36:55, 37:57, 38:60, 39:62, 40:65, 41:68, 42:71, 43:74, 44:76, 45:79, 46:82, 47:85, 48:89, 49:92, 50:95, 51:98, 52:102, 53:105, 54:108, 55:112, 56:116, 57:119, 58:123, 59:127, 60:130, 61:134, 62:138, 63:142, 64:146, 65:150, 66:154, 67:158, 68:162, 69:166, 70:170, 71:174, 72:179, 73:183, 74:187, 75:191, 76:195, 77:199, 78:204, 79:208, 80:212, 81:216, 82:220, 83:224, 84:228, 85:233, 86:237, 87:241, 88:245, 89:249, 90:253, 91:258, 92:262, 93:266, 94:270, 95:274, 96:278, 97:283, 98:287, 99:291, 100:295};
 // Calcule XP et missions entre deux niveaux (from → to)
 // Les missions utilisent la table officielle MISSIONS_CUMUL pour éviter les écarts d'arrondi
 function progressionEntre(from, to) {
@@ -107,6 +120,7 @@ function progressionEntre(from, to) {
 // === ÉTAT GLOBAL ===
 let selectionState = { COMBAT:0, SABOTAGE:0, EXPLORATION:0, RECOLTE:0, FABRICATION:0 };
 let isLandsraadFilter = false;
+let isNouveautesFilter = false;   // ❄ paliers ajoutés par la 1.6
 
 const URL_KEYS     = { COMBAT:"c", SABOTAGE:"s", EXPLORATION:"e", RECOLTE:"r", FABRICATION:"f" };
 const URL_KEYS_REV = { c:"COMBAT", s:"SABOTAGE", e:"EXPLORATION", r:"RECOLTE", f:"FABRICATION" };
@@ -154,6 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const item = document.createElement("div");
             item.className = "skill-item";
             if (skill.is_landsraad_favorable) item.classList.add("is-landsraad");
+            if (skill.nouveau) item.classList.add("is-nouveau");
             item.dataset.metier = mName;
             item.dataset.niveau = skill.niveau;
             item.dataset.json = JSON.stringify(skill);
@@ -162,7 +177,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             const msIcon    = (MILESTONES[mName]?.[skill.niveau]) ? `<span class="milestone-badge tooltip-container">⭐<span class="tooltip-text milestone-tip">${MILESTONES[mName][skill.niveau]}</span></span>` : '';
             const spiceBadge= (!skill.is_passive && skill.cout_epice !== undefined) ? `<span class="spice-cost-badge">💎${skill.cout_epice}</span>` : '';
 
-            item.innerHTML = `${lsIcon}${msIcon}<span class="lvl-badge">${skill.niveau}</span>${spiceBadge}<div class="talent-name">${skill.talent}</div><div class="talent-desc">${skill.description}</div>`;
+            // 1.6 : palier ajouté par le patch, sur la piste HABITUELLE du métier (le jeu n'a pas de piste à part).
+            const tipNouveau = skill.polaire
+                ? "Ajouté par la 1.6 (Fosse Polaire) : bonus utile pour le froid et la glace de la Fosse Polaire. Il est sur la piste habituelle du métier, pas sur une piste à part."
+                : "Ajouté par la 1.6 (Fosse Polaire), sur la piste habituelle du métier, à un niveau qui était vide.";
+            const newBadge  = skill.nouveau ? `<span class="nouveau-badge${skill.polaire ? ' polaire' : ''}" data-tip="${tipNouveau}">${skill.polaire ? '❄ ' : ''}${skill.nouveau}</span>` : '';
+            item.innerHTML = `${lsIcon}${msIcon}<span class="lvl-badge">${skill.niveau}</span>${spiceBadge}<div class="talent-name">${newBadge}${skill.talent}</div><div class="talent-desc">${skill.description}</div>`;
             item.onclick = () => toggleSkill(mName, skill.niveau);
             listContainer.appendChild(item);
         });
@@ -305,7 +325,13 @@ function injectToolbar() {
     btnF.id = "btn-landsraad-filter"; btnF.className = "switch-btn";
     btnF.innerHTML = "🏛 Vue Landsraad"; btnF.dataset.tip = "Filtrer sur les talents Landsraad";
     btnF.onclick = toggleLandsraadFilter;
-    t.appendChild(btnF); t.appendChild(makeSep());
+    t.appendChild(btnF);
+    const btnN = document.createElement("button");
+    btnN.id = "btn-nouveautes-filter"; btnN.className = "switch-btn";
+    btnN.innerHTML = "❄ Nouveautés 1.6";
+    btnN.dataset.tip = "Met en avant les 30 paliers ajoutés par la 1.6 (Fosse Polaire). Ils sont sur la piste habituelle de chaque métier, à des niveaux qui étaient vides : pas de piste à part. ❄ = utile contre le froid ou pour la glace.";
+    btnN.onclick = toggleNouveautesFilter;
+    t.appendChild(btnN); t.appendChild(makeSep());
 
     const lbl = document.createElement("span");
     lbl.style.cssText = "color:#888;font-size:11px;align-self:center;font-family:'Cinzel',serif;";
@@ -380,7 +406,7 @@ function updateDisplay(metier) {
         <div class="stat-row tooltip-container">
             <span>📜 Missions nécessaires</span>
             <span class="stat-val" style="color:#d4a23b">${prog.missions}</span>
-            <div class="tooltip-text">Nombre de missions Landsraad (125 XP chacune) pour atteindre le niveau ${sel} depuis zéro. Total XP : ${prog.xp.toLocaleString()}.</div>
+            <div class="tooltip-text">Nombre de missions Landsraad (150 XP chacune depuis la 1.6) pour atteindre le niveau ${sel} depuis zéro. Total XP : ${prog.xp.toLocaleString()}.</div>
         </div>
         <div class="stat-row tooltip-container">
             <span>💎 Épice (nœuds keystones)</span>
@@ -451,9 +477,20 @@ window.loadPreset = function(p) {
 };
 window.toggleLandsraadFilter = function() {
     isLandsraadFilter = !isLandsraadFilter;
+    if (isLandsraadFilter && isNouveautesFilter) toggleNouveautesFilter();
     const b = document.getElementById("btn-landsraad-filter");
     if(b){b.classList.toggle("active",isLandsraadFilter);b.innerHTML=isLandsraadFilter?"🏛 Vue Landsraad ✓":"🏛 Vue Landsraad";}
     applyLandsraadFilter();
+};
+window.toggleNouveautesFilter = function() {
+    isNouveautesFilter = !isNouveautesFilter;
+    if (isNouveautesFilter && isLandsraadFilter) toggleLandsraadFilter();
+    const b = document.getElementById("btn-nouveautes-filter");
+    if(b){b.classList.toggle("active",isNouveautesFilter);b.innerHTML=isNouveautesFilter?"❄ Nouveautés 1.6 ✓":"❄ Nouveautés 1.6";}
+    document.querySelectorAll(".skill-item").forEach(el=>{
+        if(isNouveautesFilter){const d=JSON.parse(el.dataset.json);el.style.opacity=d.nouveau?"":"0.18";el.style.filter=d.nouveau?"":"grayscale(1)";}
+        else if(!isLandsraadFilter){el.style.opacity="";el.style.filter="";}
+    });
 };
 function applyLandsraadFilter() {
     document.querySelectorAll(".skill-item").forEach(el=>{

@@ -6,6 +6,13 @@
  *   node tools/build_colored_models.js --extraire   (refait l'extraction des matériaux)
  *   node tools/build_colored_models.js --seul=SM_Truc,SM_Machin   (essai sur quelques modèles)
  *
+ * Autre jeu de modèles (2026-11-27, aperçu Polar Cap tiré du client de test) — tout est
+ * surchargeable, rien ne touche alors la base ni models_planner/ :
+ *   --source=<dossier des .glb bruts> --sortie=<dossier> --liste=<fichier, un nom par ligne>
+ *   --paks=<dossier de paks> --travail=<dossier de cache des matériaux>
+ *   --surcharges  peinture par défaut « Layer Override - ColorTint » sur tous les matériaux
+ *                 (sinon véhicules seulement)
+ *
  * Méthode mise au point sur le tank (2026-10-24), appliquée à tous les modèles que
  * planner_pieces.json référence : le jeu n'a pas de texture « couleur » d'une pièce, son
  * matériau superpose 12 couches de la bibliothèque du jeu, et chaque morceau choisit sa
@@ -41,11 +48,14 @@ try { os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { 
 const RACINE = path.resolve(__dirname, '..');
 const EXTRACT = path.join(RACINE, 'tools/extract');
 const EXE = path.join(EXTRACT, 'bin/Release/net10.0/DuneExtract.exe');
-const SOURCE = require('./models_dir')();
-const SORTIE = path.join(path.dirname(SOURCE), 'models_planner');
-const TRAVAIL = path.join(os.tmpdir(), 'dunemap_couleurs');
 const ARGS = process.argv.slice(2);
+const opt = n => { const a = ARGS.find(x => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
+const SOURCE = opt('source') ? path.resolve(opt('source')) : require('./models_dir')();
+const SORTIE = opt('sortie') ? path.resolve(opt('sortie')) : path.join(path.dirname(SOURCE), 'models_planner');
+const TRAVAIL = opt('travail') ? path.resolve(opt('travail')) : path.join(os.tmpdir(), 'dunemap_couleurs');
+const PAKS = opt('paks');
 const SEUL = (ARGS.find(a => a.startsWith('--seul=')) || '').slice(7).split(',').filter(Boolean);
+const SURCHARGES = ARGS.includes('--surcharges');
 const GENERATEUR = 'DuneMap tools/build_colored_models.js';
 const ARGILE = [0.62, 0.56, 0.46];          // repli : matériau illisible (linéaire)
 const VITRE = [0.12, 0.16, 0.2];
@@ -60,7 +70,9 @@ const PROXY_LIVREE = {
   SM_ProxyMesh_Atreides_Ornithopter_Medium_Folded: 'SM_Composite_AMO_Ornithopter_Medium',
   SM_ProxyMesh_Choam_Ornithopter_Transport_Folded: 'SM_Composite_CTO_Ornithopter_Transport',
 };
-let modeles = [...new Set(pieces.map(p => p.mesh).filter(Boolean))];
+let modeles = opt('liste')
+  ? fs.readFileSync(opt('liste'), 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  : [...new Set(pieces.map(p => p.mesh).filter(Boolean))];
 if (SEUL.length) modeles = modeles.filter(m => SEUL.includes(m) || Object.entries(PROXY_LIVREE).some(([px, c]) => c === m && SEUL.includes(px)));
 modeles.sort((a, b) => (Object.values(PROXY_LIVREE).includes(b) ? 1 : 0) - (Object.values(PROXY_LIVREE).includes(a) ? 1 : 0));
 const lireGlb = f => {
@@ -68,12 +80,26 @@ const lireGlb = f => {
   return { json: JSON.parse(b.slice(20, 20 + len).toString()), bin: b.slice(20 + len + 8) };
 };
 const nomsMateriaux = new Set();
+// Posables de la 1.6 (planner_utilities.json, champ `since`) : leur peinture par défaut est dans
+// « Layer Override - ColorTint », comme les véhicules. Sans cette règle, le pipeline du planner
+// (sans --surcharges) les ressortait gris/blancs à chaque passage (vécu le 2026-11-30 sur /v2,
+// puis recréé par l'étape `couleurs` le 2026-12-01). Leurs matériaux prennent donc la surcharge.
+const MODELES_SURCHARGE = new Set();
+try {
+  const u = JSON.parse(fs.readFileSync(path.join(RACINE, 'planner_utilities.json'), 'utf8'));
+  const liste = Array.isArray(u) ? u : (u.utilities || u.items || Object.values(u).find(Array.isArray) || []);
+  for (const x of liste) if (x && x.since && x.mesh) MODELES_SURCHARGE.add(x.mesh);
+} catch { /* sans planner_utilities.json : pas de surcharge supplémentaire */ }
+const MATS_SURCHARGE = new Set();
 for (const m of modeles) {
   const f = path.join(SOURCE, m + '.glb');
   if (!fs.existsSync(f)) continue;
   const g = lireGlb(f);
   if ((g.json.asset.generator || '').startsWith('DuneMap')) continue;   // déjà produit par nous (tank)
-  for (const mat of g.json.materials || []) if (mat.name) nomsMateriaux.add(mat.name);
+  for (const mat of g.json.materials || []) if (mat.name) {
+    nomsMateriaux.add(mat.name);
+    if (MODELES_SURCHARGE.has(m)) MATS_SURCHARGE.add(mat.name);
+  }
 }
 fs.mkdirSync(TRAVAIL, { recursive: true });
 const listeMat = path.join(TRAVAIL, 'materiaux.txt');
@@ -82,7 +108,7 @@ const manquants = [...nomsMateriaux].filter(n => !dejaListe.has(n));
 if (ARGS.includes('--extraire') || manquants.length) {
   fs.writeFileSync(listeMat, [...new Set([...dejaListe, ...nomsMateriaux])].filter(Boolean).join('\n'));
   console.log(`▶ extraction de ${nomsMateriaux.size} matériaux et des textures de leurs couches (priorité basse)…`);
-  execFileSync(EXE, ['--config', path.join(EXTRACT, 'extract.config.json'), '--materiaux', listeMat, '--models', TRAVAIL],
+  execFileSync(EXE, ['--config', path.join(EXTRACT, 'extract.config.json'), '--materiaux', listeMat, '--models', TRAVAIL, ...(PAKS ? ['--paks', PAKS] : [])],
     { cwd: EXTRACT, stdio: ['ignore', 'inherit', 'inherit'] });
 } else console.log(`(extraction en cache : ${TRAVAIL})`);
 
@@ -113,7 +139,10 @@ function infoMateriau(nom) {
   const teintes = {}, repetitions = {}, surcharges = {};
   // Véhicules : leur peinture est personnalisable, la texture de base est blanche et la couleur
   // par défaut (celle du pack de teintes de la faction) est dans « Layer Override - ColorTint ».
-  const vehicule = chaine.some(({ ex }) => ex.some(e => /^MI?_DuneMaster_(LayeredMaterial_)?Vehicles?$/.test(e.Name || '')));
+  // --surcharges : la même règle pour TOUS les matériaux (aperçu Polar Cap : les nouveaux
+  // posables, raffinerie rapide, refroidisseur…, tiennent aussi leur peinture par défaut de
+  // « Layer Override - ColorTint », alpha 1 = actif). Sans l'option, véhicules seulement.
+  const vehicule = SURCHARGES || MATS_SURCHARGE.has(nom) || chaine.some(({ ex }) => ex.some(e => /^MI?_DuneMaster_(LayeredMaterial_)?Vehicles?$/.test(e.Name || '')));
   for (const { ex, props } of chaine) {
     if (!grille && props.OpaqueLayerIndexMap && props.OpaqueLayerIndexMap.ObjectPath) grille = nomDepuisChemin(props.OpaqueLayerIndexMap.ObjectPath);
     for (const v of props.ScalarParameterValues || []) {
@@ -385,15 +414,17 @@ for (const m of modeles) {
 // Textures des couches, partagées par toutes les pièces : JPEG copiés tels quels + leur liste.
 const DOSSIER_COUCHES = path.join(SORTIE, 'couches');
 fs.mkdirSync(DOSSIER_COUCHES, { recursive: true });
-// --seul : les autres modèles gardent leurs textures, la liste se complète au lieu d'être refaite.
+// --seul ou --liste : les autres modèles du dossier gardent leurs textures, la liste se complète au lieu
+// d'être refaite (2026-11-30 : un --liste de 64 modèles avait réduit couches.json à leurs 41 textures).
 const ancienneListe = path.join(SORTIE, 'couches.json');
-if (SEUL.length && fs.existsSync(ancienneListe)) {
+if ((SEUL.length || opt('liste')) && fs.existsSync(ancienneListe)) {
   for (const nom of JSON.parse(fs.readFileSync(ancienneListe, 'utf8')).textures || []) texturesUtilisees.add(nom);
 }
 const listeCouches = [...texturesUtilisees].sort().filter(nom => {
-  const src = path.join(TRAVAIL, 'textures', nom + '.jpg');
-  if (!fs.existsSync(src)) return false;
-  fs.copyFileSync(src, path.join(DOSSIER_COUCHES, nom + '.jpg'));
+  const src = path.join(TRAVAIL, 'textures', nom + '.jpg'), dst = path.join(DOSSIER_COUCHES, nom + '.jpg');
+  // Texture d'une passe précédente (autre dossier de travail) : déjà dans la sortie, on la garde.
+  if (!fs.existsSync(src)) return fs.existsSync(dst);
+  fs.copyFileSync(src, dst);
   return true;
 });
 const poidsCouches = listeCouches.reduce((s, nom) => s + fs.statSync(path.join(DOSSIER_COUCHES, nom + '.jpg')).size, 0);

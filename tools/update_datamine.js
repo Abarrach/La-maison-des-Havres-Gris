@@ -1007,6 +1007,12 @@ if (resultats.some(r => r.id === 'export' && r.status === 'ok') && !ONLY && !DRY
   // tourne, donc jugé à jour. Le catalogue du planner est resté en arrière d'un cran,
   // silencieusement. On réévalue donc après chaque vague, jusqu'à ce que plus rien ne
   // bouge.
+  //
+  // L'état n'est écrit sur disque qu'à la fin : sans cette ligne, `analyser` ignore que
+  // l'export vient de couvrir la build actuelle, et toute étape qui lit AUSSI une table
+  // inchangée (donc datée d'avant le patch) reste « à ré-exporter ». Vécu le 2026-12-08 :
+  // landsraad, plan_sources et costs sautés, il avait fallu relancer la commande.
+  ctx.etat.steps.export = { ...(ctx.etat.steps.export || {}), game_build_id: ctx.jeu.buildId || null };
   for (let vague = 0; vague < 6; vague++) {
     const suite = STEPS
       .filter(st => !dejaFaites.has(st.id))

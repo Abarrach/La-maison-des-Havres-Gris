@@ -1954,6 +1954,20 @@ Non fait (à reprendre après la sortie) : augments sur boucliers/cellules d'én
 dans l'Optimiseur (le jeu les autorise désormais), positions réelles des nouveaux coffres de plans
 (`plan_locations`), sockets des nouveaux posables (pose en cellule, sans accroche).
 
+**Correctif du 3 décembre (build live 27097626), datamine le 2026-12-08** : presque rien pour le site.
+- **Fichiers du jeu** : mêmes 288 618 chemins, seule la casse d'un dossier d'IA change (`Npc_MarksmanBase` → `NPC_MarksmanBase`).
+- **Contenu** : DuneExtract réécrit 31 tables. `tools/inventaire_patch.js`, restreint à ces 31 fichiers, ne trouve que 4 lignes modifiées,
+  toutes pour la même pièce. Le « Insulated Carrier Ornithopter **Side** Hull Mk6 » devient « **Main** Hull », avec une nouvelle icône
+  (`OrnithopterTransportHullFront_Insulated_6`). Le libellé français du jeu dit toujours « fuselage latéral ».
+  Les autres fichiers ne diffèrent que par des identifiants techniques (contrats Landsraad, effet de point faible du bouclier).
+  `Maps/Biomes` est réexporté sans aucun changement (0 asset réécrit sur 12 920).
+- **Site** : seul `plans_index.json` change (le nom du plan ci-dessus). Les autres sorties régénérées ne diffèrent que par leur date de génération,
+  et ont été remises à leur version commitée. Pas de nouveau modèle 3D. Le snapshot gaming.tools n'est pas à refaire : aucun objet n'est ajouté.
+- **Bug corrigé dans `update_datamine.js`** : la reprise après export ne savait pas encore que l'export couvrait la build actuelle.
+  Cet état n'était écrit qu'en fin de passage. Toute étape lisant aussi une table inchangée restait donc « à ré-exporter » :
+  `landsraad`, `plan_sources` et `costs` étaient sautés, et il fallait relancer la commande. L'état est désormais mis à jour en mémoire
+  avant la reprise. Exports et rapports : `J:Downloaddune_extractlive_27097626`.
+
 ### Page d'aperçu Polar Cap (`polarcap.html`) — 2026-11-27, PAS ENCORE DÉPLOYÉE
 
 Présentation à la guilde, **derrière une alerte spoil** (il faut écrire « oui » en toutes

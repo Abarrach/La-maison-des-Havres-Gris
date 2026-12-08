@@ -1,9 +1,9 @@
 {
   "_note": "Écrit par tools/update_datamine.js. Dit de QUEL build du jeu proviennent les données du site, et quand chaque étape a tourné pour la dernière fois. Versionné exprès : c'est la seule trace de la fraîcheur des données.",
-  "updated_at": "2026-12-01T18:54:17.486Z",
+  "updated_at": "2026-12-08T18:58:21.653Z",
   "game": {
-    "build_id": "26983797",
-    "last_updated": "2026-12-01T18:31:34.000Z",
+    "build_id": "27097626",
+    "last_updated": "2026-12-03T18:20:54.000Z",
     "paks_dir": "D:\\SteamLibrary\\steamapps\\common\\DuneAwakening\\DuneSandbox\\Content\\Paks"
   },
   "export": {
@@ -32,16 +32,16 @@
       }
     },
     "export": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {},
       "outputs": {}
     },
     "descriptions": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {
-        "Systems/Items/CDT_BaseItems.json": "2026-12-01T18:47:31.238Z"
+        "Systems/Items/CDT_BaseItems.json": "2026-12-08T18:52:06.339Z"
       },
       "outputs": {
         "stuff_data.json": {
@@ -88,12 +88,12 @@
       }
     },
     "plan_sources": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:57:28.889Z",
+      "game_build_id": "27097626",
       "sources": {
         "Systems/LootTables": "2026-12-01T18:47:44.992Z",
         "Systems/Looting": "2026-12-01T18:47:47.278Z",
-        "Systems/Items/CDT_BaseItems.json": "2026-12-01T18:47:31.238Z"
+        "Systems/Items/CDT_BaseItems.json": "2026-12-08T18:52:06.339Z"
       },
       "outputs": {
         "plan_sources.json": {
@@ -102,11 +102,11 @@
       }
     },
     "plans_index": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {
-        "Localization/ST_Localization_Items.json": "2026-12-01T18:47:47.703Z",
-        "Systems/Items/CDT_BaseItems.json": "2026-12-01T18:47:31.238Z"
+        "Localization/ST_Localization_Items.json": "2026-12-08T18:52:25.224Z",
+        "Systems/Items/CDT_BaseItems.json": "2026-12-08T18:52:06.339Z"
       },
       "outputs": {
         "plans_index.json": {
@@ -147,12 +147,12 @@
       }
     },
     "costs": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:57:28.889Z",
+      "game_build_id": "27097626",
       "sources": {
         "Systems/Building/Data/CDT_BuildableGroupData.json": "2026-12-01T18:47:54.402Z",
         "Systems/Building/Data/BuildingData": "2026-12-01T18:48:01.618Z",
-        "Systems/Building/Data/CDT_PlaceableData.json": "2026-12-01T18:47:52.021Z"
+        "Systems/Building/Data/CDT_PlaceableData.json": "2026-12-08T18:52:29.294Z"
       },
       "outputs": {
         "planner_costs.json": {
@@ -173,11 +173,11 @@
       }
     },
     "landsraad": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:57:28.889Z",
+      "game_build_id": "27097626",
       "sources": {
         "Systems/Landsraad/VotingBlock": "2026-12-01T18:48:13.268Z",
-        "Systems/MnemonicRecall/Data/JourneyCards/LandsraadContracts": "2026-12-01T18:48:13.117Z",
+        "Systems/MnemonicRecall/Data/JourneyCards/LandsraadContracts": "2026-12-08T18:52:47.557Z",
         "Maps/DT_MapsInfo.json": "2026-12-01T18:48:13.928Z"
       },
       "outputs": {
@@ -216,20 +216,20 @@
       }
     },
     "meshes": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {},
       "outputs": {}
     },
     "vehicules": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {},
       "outputs": {}
     },
     "couleurs": {
-      "ran_at": "2026-12-01T18:48:53.395Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:53:32.308Z",
+      "game_build_id": "27097626",
       "sources": {},
       "outputs": {}
     },
@@ -246,8 +246,8 @@
       }
     },
     "plan_locations": {
-      "ran_at": "2026-12-01T18:54:17.449Z",
-      "game_build_id": "26983797",
+      "ran_at": "2026-12-08T18:58:21.621Z",
+      "game_build_id": "27097626",
       "sources": {
         "Maps/Biomes": "2026-12-01T18:53:30.788Z",
         "Systems/LootTables": "2026-12-01T18:47:44.992Z"

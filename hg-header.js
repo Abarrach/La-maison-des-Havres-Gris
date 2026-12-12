@@ -217,10 +217,14 @@
     pagesEtTitre(shadow);
   }
 
-  // Même avatar que l'ancien widget compte : image Discord, sinon initiale sur teinte stable.
+  // Même avatar que l'ancien widget compte : image choisie dans Mon Compte, sinon initiale sur teinte stable.
+  // account_api.php enregistre un chemin RELATIF à la racine (« avatars/u_…png ») : on le préfixe de ROOT
+  // pour qu'il marche aussi depuis un sous-dossier (jeux/, epice/, bd/). Les URL https (Discord) passent telles quelles.
   function avatar(u) {
-    var img = ls('avatar');
-    if (img && /^https:\/\//.test(img)) return '<span class="hg-avatar"><img src="' + esc(img) + '" alt=""></span>';
+    var img = ls('avatar'), src = '';
+    if (img && /^https:\/\//.test(img)) src = img;
+    else if (img && /^avatars\/[^"'<>\\]+$/.test(img) && img.indexOf('..') < 0) src = ROOT + img;
+    if (src) return '<span class="hg-avatar"><img src="' + esc(src) + '" alt=""></span>';
     var hsh = 0;
     for (var i = 0; i < u.length; i++) hsh = ((hsh << 5) - hsh) + u.charCodeAt(i);
     return '<span class="hg-avatar" style="background:hsl(' + (Math.abs(hsh) % 360) + ',55%,32%)">' + esc((u.charAt(0) || '?').toUpperCase()) + '</span>';

@@ -4,8 +4,8 @@
 //
 //  Clic droit sur un message → Applications → « Fiches objets » : le bot repère les
 //  noms d'armes, d'armures et d'outils cités dans le texte et répond par une fiche
-//  par objet (10 au plus) : stats, classement dans SA catégorie, versions Mk, liens
-//  gaming.tools et optimiseur.
+//  par objet (10 au plus) : stats, classement dans SA catégorie, versions Mk, où le
+//  trouver, recette, liens gaming.tools et optimiseur.
 //  /objet nom:<autocomplétion>  : la même fiche, en tapant le nom.
 //
 //  Réponses PRIVÉES (éphémères) avec un bouton « Publier dans le salon » : une fiche
@@ -17,6 +17,8 @@
 //  Données : stuff_data.json (instantané gaming.tools, armes et capacités recoupées
 //  avec les fichiers du jeu, cf. tools/build_stuff_snapshot.js). Rien n'est inventé :
 //  un objet sans stat comparable n'a pas de classement.
+//  Recettes : stuff_recipes.json (dataminé, cf. tools/build_recipes_from_datamine.js),
+//  au grade le plus haut fabricable pour les objets gradés (armes, armures, augments).
 //
 //  Classement : on ne compare que le comparable (même `cat` : pistolet contre pistolet,
 //  casque léger contre casque léger), sur UNE stat nommée dans la fiche.
@@ -155,6 +157,44 @@ function do_lieux(array $it, array $data, bool $compacte): array {
         }
     }
     return $l;
+}
+
+/** Recettes dataminées : chargées seulement pour composer une fiche (3 Mo), pas pour l'autocomplétion. */
+function do_recettes(): array {
+    static $r = null;
+    if ($r === null) $r = json_decode((string)@file_get_contents(__DIR__ . '/stuff_recipes.json'), true) ?: [];
+    return $r;
+}
+
+/**
+ * Recette affichée : pour un objet gradé (champ « grades », index = grade 0..5, null = pas
+ * fabricable à ce grade), celle du grade le plus haut fabricable — c'est ce qu'on fabrique en
+ * fin de jeu ; les autres grades sont dans l'optimiseur. Sinon la recette unique.
+ * null si l'objet ne se fabrique pas.
+ */
+function do_recette(string $id, array $recettes): ?array {
+    $r = $recettes[$id] ?? null;
+    if (!$r) return null;
+    if (!empty($r['grades'])) {
+        for ($g = count($r['grades']) - 1; $g >= 0; $g--) {
+            if (!empty($r['grades'][$g])) return ['grade' => $g, 'ings' => $r['grades'][$g], 'output' => 1];
+        }
+        return null;
+    }
+    $ings = $r['recipes'][0]['ingredients'] ?? [];
+    return $ings ? ['grade' => null, 'ings' => $ings, 'output' => (int)($r['recipes'][0]['output'] ?? 1)] : null;
+}
+
+/** Bloc « Recette » de la fiche. Compacte : les 4 premiers ingrédients (l'eau en tête, ordre du jeu). */
+function do_recette_txt(array $rec, bool $compacte, bool $optimiseur): string {
+    $ings = $compacte ? array_slice($rec['ings'], 0, 4) : $rec['ings'];
+    $parts = array_map(function ($g) { return $g['name'] . ' ×' . do_nombre((float)$g['qty'], 0); }, $ings);
+    $reste = count($rec['ings']) - count($ings);
+    $titre = $rec['grade'] === null ? '**Recette**'
+        : '**Recette au grade ' . $rec['grade'] . '**'
+          . ($compacte ? '' : ($optimiseur ? ' — *les autres grades dans l\'optimiseur*' : ' — *grade le plus haut fabricable*'));
+    if ($rec['output'] > 1) $titre .= ' (donne ' . $rec['output'] . ')';
+    return $titre . "\n" . implode(' · ', $parts) . ($reste > 0 ? " (+{$reste})" : '');
 }
 
 /** Objet par identifiant. */
@@ -501,8 +541,10 @@ function do_fiche(array $it, array $data, string $base, bool $compacte, string $
     if ($lieux = do_lieux($it, $data, $compacte)) $desc[] = "**Où le trouver**
 " . implode("
 ", $lieux);
+    $o = do_lien_optimiseur($it, $base);
+    if ($rec = do_recette($it['id'], do_recettes())) $desc[] = do_recette_txt($rec, $compacte, $o !== null);
     $liens = ['[Fiche gaming.tools](https://dune.gaming.tools/fr/items/' . rawurlencode($it['id']) . ')'];
-    if ($o = do_lien_optimiseur($it, $base)) $liens[] = '[Comparer dans l\'optimiseur](' . $o . ')';
+    if ($o) $liens[] = '[Comparer dans l\'optimiseur](' . $o . ')';
     $desc[] = implode(' · ', $liens);
 
     $fields = [];
@@ -530,6 +572,11 @@ function do_fiche(array $it, array $data, string $base, bool $compacte, string $
     return $e;
 }
 
+/** Description sans son bloc « Recette » (titre + ligne d'ingrédients, cf. do_recette_txt). */
+function do_sans_recette(string $desc): string {
+    return preg_replace('/\n\n\*\*Recette[^\n]*\n[^\n]*/u', '', $desc);
+}
+
 function do_taille(array $embeds): int {
     $n = 0;
     foreach ($embeds as $e) {
@@ -539,7 +586,11 @@ function do_taille(array $embeds): int {
     return $n;
 }
 
-/** Fiches complètes jusqu'à 2 objets, compactes au-delà ; on rogne si on dépasse 6000 caractères. */
+/**
+ * Fiches complètes jusqu'à 2 objets, compactes au-delà. Au-delà de 6000 caractères on rogne,
+ * du moins utile au plus utile : les stats au-delà de 3, puis les recettes (le lien optimiseur
+ * ou gaming.tools les donne), puis des fiches entières.
+ */
 function do_fiches(array $ids, array $data, string $base, array $approches = []): array {
     $compacte = count($ids) > 2;
     $embeds = [];
@@ -548,6 +599,13 @@ function do_fiches(array $ids, array $data, string $base, array $approches = [])
         $rogne = false;
         foreach ($embeds as &$e) if (count($e['fields']) > 3) { array_pop($e['fields']); $rogne = true; }
         unset($e);
+        if (!$rogne) {
+            foreach ($embeds as &$e) {
+                $sans = do_sans_recette($e['description']);
+                if ($sans !== $e['description']) { $e['description'] = $sans; $rogne = true; }
+            }
+            unset($e);
+        }
         if (!$rogne) { array_pop($embeds); }
     }
     if ($embeds) {

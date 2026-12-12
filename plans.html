@@ -4,13 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plans manquants — Havres Gris</title>
+<!-- Refonte Sable & Givre : socle + en-tête commun (lot 4) -->
+<link rel="stylesheet" href="hg-design.css">
+<script src="hg-design.js"></script>
+<script src="hg-header.js" data-titre="Plans manquants" defer></script>
 <link rel="stylesheet" href="style.css">
 <style>
 :root {
-  --bg:#0B0805; --surface:#181008; --surface-2:#221508; --border:#3C2C14;
-  --accent:#C89210; --accent-dim:#7A5A0A;
-  --text:#E8DEC8; --muted:#7A6A4A; --faint:#3A2E18;
-  --green:#4A9A5A; --red:#B85428;
+  /* Refonte Sable & Givre (lot 4) : noms historiques gardés, valeurs au thème */
+  --bg:var(--hg-bg-0); --surface:var(--hg-surface); --surface-2:var(--hg-surface-strong); --border:color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
+  --accent:var(--hg-accent); --accent-dim:color-mix(in srgb, var(--hg-accent) 50%, transparent);
+  --text:var(--hg-text); --muted:var(--hg-text-2); --faint:var(--hg-text-3);
+  --green:var(--hg-ok); --red:var(--hg-danger);
 }
 *,*::before,*::after { box-sizing:border-box; }
 /* style.css impose `html,body{height:100%}` + `body{overflow:hidden}` pour les pages
@@ -19,7 +24,7 @@
 html { background:var(--bg); height:auto; overflow:auto; }
 body {
   margin:0; height:auto; min-height:100vh; overflow-y:auto; color:var(--text);
-  font-family:'Segoe UI',system-ui,sans-serif; padding-bottom:4rem;
+  font-family:var(--hg-font-ui); padding-bottom:4rem;
   background:radial-gradient(ellipse 90% 60% at 20% 10%,rgba(120,70,10,.16),transparent 55%),var(--bg);
 }
 .nav { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; padding:.85rem 1.5rem;
@@ -27,7 +32,7 @@ body {
 .nav a { color:var(--muted); text-decoration:none; font-size:.7rem; letter-spacing:.14em; text-transform:uppercase;
   border:1px solid var(--border); border-radius:2px; padding:.4rem .9rem; }
 .nav a:hover { color:var(--accent); border-color:var(--accent-dim); }
-.nav .t { font-family:'Cinzel',Georgia,serif; color:var(--accent); font-size:.82rem; letter-spacing:.24em; text-transform:uppercase; }
+.nav .t { font-family:var(--hg-font-display); color:var(--accent); font-size:.82rem; letter-spacing:.24em; text-transform:uppercase; }
 .wrap { max-width:1180px; margin:0 auto; padding:1.6rem 1.25rem 0; }
 
 .card { background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:1.1rem 1.2rem; margin-bottom:1rem; }
@@ -36,7 +41,7 @@ body {
 textarea { width:100%; min-height:130px; background:var(--surface-2); border:1px solid var(--border); border-radius:2px;
   color:var(--text); padding:.7rem .9rem; font-family:ui-monospace,Consolas,monospace; font-size:.8rem; resize:vertical; outline:none; }
 textarea:focus { border-color:var(--accent-dim); }
-.btn { background:linear-gradient(#e2bb56,#b8862a); color:#22160a; border:none; padding:.55rem 1.2rem; border-radius:2px;
+.btn { background:linear-gradient(135deg,var(--hg-accent-hi),var(--hg-accent) 55%); color:var(--hg-accent-ink); border:none; padding:.55rem 1.2rem; border-radius:2px;
   font-weight:800; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; font-family:inherit; }
 .btn:hover { filter:brightness(1.09); }
 .btn.ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
@@ -56,13 +61,13 @@ textarea:focus { border-color:var(--accent-dim); }
 .chip { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:2px;
   padding:.32rem .75rem; font-size:.7rem; cursor:pointer; font-family:inherit; }
 .chip:hover { border-color:var(--accent-dim); color:var(--text); }
-.chip.on { background:rgba(200,146,16,.14); border-color:var(--accent); color:var(--accent); font-weight:700; }
+.chip.on { background:color-mix(in srgb, var(--hg-accent) 14%, transparent); border-color:var(--accent); color:var(--accent); font-weight:700; }
 
 table { width:100%; border-collapse:collapse; }
 th { text-align:left; font-size:.58rem; letter-spacing:.13em; text-transform:uppercase; color:var(--muted);
   padding:.45rem .6rem; border-bottom:1px solid var(--border); font-weight:700; white-space:nowrap; }
 td { padding:.4rem .6rem; border-bottom:1px solid rgba(60,44,20,.45); font-size:.84rem; vertical-align:middle; }
-tr:hover td { background:rgba(200,146,16,.04); }
+tr:hover td { background:color-mix(in srgb, var(--hg-accent) 4%, transparent); }
 .tier { font-size:.62rem; letter-spacing:.06em; text-transform:uppercase; border:1px solid var(--border);
   border-radius:2px; padding:.1rem .4rem; white-space:nowrap; }
 .t-Copper{color:#c98b5a;border-color:#6b4526}.t-Iron{color:#b8b0a4;border-color:#4d4a44}
@@ -94,19 +99,23 @@ tr:hover td { background:rgba(200,146,16,.04); }
 .note { font-size:.72rem; color:var(--faint); font-style:italic; margin-top:.5rem; }
 .flash { background:rgba(74,154,90,.12); border:1px solid var(--green); border-left:3px solid var(--green);
   border-radius:2px; padding:.6rem .85rem; font-size:.8rem; color:var(--text); margin-bottom:.8rem; }
-.flash.warn { background:rgba(200,146,16,.1); border-color:var(--accent-dim); border-left-color:var(--accent); }
+.flash.warn { background:color-mix(in srgb, var(--hg-accent) 10%, transparent); border-color:var(--accent-dim); border-left-color:var(--accent); }
 @media(max-width:640px){ .hide-s { display:none; } .wrap { padding:1rem .7rem 0; } }
+/* Refonte Sable & Givre (lot 4) : cartes en verre fumé, titres en capitales larges */
+.card { backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2); border-radius:var(--hg-r-md);
+  box-shadow:0 20px 50px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04); }
+.card h2 { font-family:var(--hg-font-display); letter-spacing:var(--hg-track-mid); }
+.btn, textarea, input, select { border-radius:var(--hg-r-sm); }
+select, input, textarea { color-scheme:dark; }
 </style>
 </head>
-<body>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
 <script src="auth-guard.js"></script>
 <script src="dune-tip.js" defer></script>
 <script src="plans_companion.js"></script>
 
-<nav class="nav">
-  <a href="menu.html">← Portail</a>
-  <span class="t">Plans manquants</span>
-</nav>
+<header data-hg-header class="hg-header-cree"></header>
 
 <div class="wrap">
 

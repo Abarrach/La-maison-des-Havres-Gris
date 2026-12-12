@@ -13,6 +13,8 @@
 //    listes rendues en JS…).
 //  - Les retours à la ligne (\n) sont conservés : plusieurs pages
 //    s'en servent pour lister des sources ou des lieux de drop.
+//  - `data-tip-large` (facultatif) : infobulle plus large (480 px au lieu
+//    de 320), pour une liste dont chaque ligne doit tenir sur une ligne.
 //  - Accessibilité : `title` servait aussi de nom accessible aux
 //    boutons à icône. On reporte donc `data-tip` dans `aria-label`
 //    quand l'élément n'a ni texte visible ni libellé propre.
@@ -23,9 +25,11 @@
 
   var CSS =
     '#dune-tip{position:fixed;z-index:99999;pointer-events:none;' +
-    'background:rgba(20,12,4,.96);border:1px solid #5c4025;color:#f5deb3;' +
-    'font-family:sans-serif;font-size:12px;font-weight:bold;line-height:1.45;' +
-    'padding:5px 9px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.7);' +
+    // Couleurs : jetons du thème Sable & Givre (hg-design.css) s'ils existent,
+    // sinon les couleurs historiques — une page non migrée ne change pas.
+    'background:var(--hg-tip-bg,rgba(20,12,4,.96));border:1px solid var(--hg-tip-line,#5c4025);color:var(--hg-tip-text,#f5deb3);' +
+    'font-family:var(--hg-font-ui,sans-serif);font-size:12px;font-weight:var(--hg-tip-weight,bold);line-height:1.45;' +
+    'padding:5px 9px;border-radius:var(--hg-r-sm,4px);box-shadow:0 2px 8px rgba(0,0,0,.7);' +
     'max-width:320px;white-space:pre-line;opacity:0;transition:opacity .08s linear}' +
     '#dune-tip.on{opacity:1}';
 
@@ -67,6 +71,7 @@
     if (!txt) return;
     var t = box();
     t.textContent = txt;
+    t.style.maxWidth = el.hasAttribute('data-tip-large') ? '480px' : '';
     t.classList.add('on');
     label(el);
     place(el);

@@ -4,16 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Métiers & Services - Havres Gris</title>
+  <!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+  <link rel="stylesheet" href="hg-design.css">
+  <script src="hg-design.js"></script>
+  <script src="hg-header.js" data-page="skills" defer></script>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="skills.css?v=16">
-  <link rel="stylesheet" href="skills_additions.css">
+  <link rel="stylesheet" href="skills.css?v=17">
+  <link rel="stylesheet" href="skills_additions.css?v=2">
 </head>
-<body class="fade-in">
+<body class="fade-in hg-page">
+<div class="hg-backdrop"></div>
 <script src="auth-guard.js"></script>
 <script src="dune-tip.js" defer></script>
 <script src="page-guard.js" data-page="skills"></script>
 
-  <header>
+  <header data-hg-header>
     <div class="title">Métiers & Services</div>
     <div class="header-controls">
       <a href="account.html" class="user-account-widget" id="ua-widget">
@@ -77,9 +82,9 @@
                   maxlength="400"
                   rows="3"
                   oninput="updateNotesCounter(this)"
-                  style="width:100%; box-sizing:border-box; padding:8px; background:#111; color:#fff; border:1px solid #555; border-radius:4px; font-family:sans-serif; font-size:12px; resize:vertical; line-height:1.5;"
+                  style="width:100%; box-sizing:border-box; padding:8px; background:var(--hg-bg-0); color:var(--hg-text); border:1px solid var(--hg-line-strong); border-radius:4px; font-family:sans-serif; font-size:12px; resize:vertical; line-height:1.5;"
               ></textarea>
-              <div id="notes-counter" style="text-align:right; font-size:10px; color:#555; margin-top:2px;">0 / 400</div>
+              <div id="notes-counter" style="text-align:right; font-size:10px; color:var(--hg-text-3); margin-top:2px;">0 / 400</div>
           </div>
 
           <!-- Ligne 3 : Upload multiple + bouton soumettre -->
@@ -88,7 +93,7 @@
                   <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                       <label for="request-image" class="file-upload-label">📸 Ajouter captures (max 4 — ou Ctrl+V)</label>
                       <input type="file" id="request-image" accept="image/png, image/jpeg, image/webp" multiple style="display:none;" onchange="handleFileSelect(this)">
-                      <span id="file-name" style="font-size:11px; color:#aaa;"></span>
+                      <span id="file-name" style="font-size:11px; color:var(--hg-text-2);"></span>
                   </div>
                   <!-- Zone de prévisualisation des images en attente -->
                   <div id="img-preview-zone" class="img-preview-zone"></div>
@@ -113,19 +118,19 @@
 
   <!-- Modal confirmation suppression -->
   <div id="delete-confirm-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:10000; justify-content:center; align-items:center;">
-      <div style="background:#14100a; border:2px solid #a83b3b; border-radius:8px; padding:28px 24px; width:360px; max-width:92vw; box-shadow:0 0 30px rgba(0,0,0,0.9);">
-          <h3 style="margin:0 0 10px 0; color:#ff6b6b; text-align:center; text-transform:uppercase; font-family:'Cinzel',serif; font-size:14px; letter-spacing:1px;">🗑️ Supprimer la demande</h3>
-          <p style="margin:0 0 20px 0; color:#aaa; font-size:13px; text-align:center; line-height:1.5;">Cette action est irréversible.<br>Confirmer la suppression ?</p>
+      <div style="background:var(--hg-surface-strong); backdrop-filter:blur(14px); border:2px solid #a83b3b; border-radius:8px; padding:28px 24px; width:360px; max-width:92vw; box-shadow:0 0 30px rgba(0,0,0,0.9);">
+          <h3 style="margin:0 0 10px 0; color:#ff6b6b; text-align:center; text-transform:uppercase; font-family:var(--hg-font-display); font-size:14px; letter-spacing:1px;">🗑️ Supprimer la demande</h3>
+          <p style="margin:0 0 20px 0; color:var(--hg-text-2); font-size:13px; text-align:center; line-height:1.5;">Cette action est irréversible.<br>Confirmer la suppression ?</p>
           <div style="display:flex; gap:10px;">
               <button id="delete-confirm-yes" style="flex:1; padding:10px; background:#a83b3b; color:#fff; border:none; border-radius:4px; font-weight:bold; cursor:pointer; font-size:13px; transition:background 0.2s;" onmouseover="this.style.background='#c94444'" onmouseout="this.style.background='#a83b3b'">Supprimer</button>
-              <button onclick="closeDeleteModal()" style="flex:1; padding:10px; background:#222; color:#ccc; border:1px solid #444; border-radius:4px; font-weight:bold; cursor:pointer; font-size:13px; transition:background 0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">Annuler</button>
+              <button onclick="closeDeleteModal()" style="flex:1; padding:10px; background:var(--hg-surface-hover); color:var(--hg-text); border:1px solid var(--hg-line-strong); border-radius:4px; font-weight:bold; cursor:pointer; font-size:13px; transition:background 0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">Annuler</button>
           </div>
       </div>
   </div>
 
   <!-- Modal Discord -->
   <div id="discord-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; justify-content:center; align-items:center;">
-      <div style="background:#14100a; border:2px solid #5865f2; border-radius:8px; padding:24px; width:440px; max-width:92vw; box-shadow:0 0 30px rgba(0,0,0,0.8);">
+      <div style="background:var(--hg-surface-strong); backdrop-filter:blur(14px); border:2px solid #5865f2; border-radius:8px; padding:24px; width:440px; max-width:92vw; box-shadow:0 0 30px rgba(0,0,0,0.8);">
           <h3 style="margin:0 0 8px 0; color:#5865f2; text-align:center; text-transform:uppercase; font-size:15px;">📨 Message Discord prêt</h3>
           <p style="margin:0 0 12px 0; color:#888; font-size:11px; text-align:center;">Copiez ce message et postez-le sur Discord pour prévenir la guilde.</p>
           <textarea id="discord-msg-text" readonly style="width:100%; height:120px; background:#0e0804; border:1px solid #3c45a5; color:#d3b46f; font-size:12px; line-height:1.6; padding:10px; box-sizing:border-box; resize:none; border-radius:4px; font-family:sans-serif;"></textarea>

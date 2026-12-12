@@ -20,6 +20,13 @@
              "hidden" pour qu'une page neuve ne soit pas ouverte à tous dès son
              déploiement. La page porte la même valeur dans son
              <script src="page-guard.js" data-page="…" data-defaut="wip">.
+     groupe: (facultatif) famille de la tuile sur l'accueil : explorer, batir,
+             guilde ou detente (titres des familles dans menu.html). Sans groupe,
+             la tuile tombe dans une famille « Autres » en fin de page.
+     taille: (facultatif) emprise de la tuile sur la grille de l'accueil, en
+             « colonnes x rangées » sur 12 colonnes : "7x2", "5x1", "12x1"…
+             Défaut "4x1". Sur tablette et mobile la grille se replie seule.
+             L'ordre des tuiles dans une famille = l'ordre de ce fichier.
      badge : (facultatif) URL renvoyant {ok, count}. Pour les ADMINS, le menu
              affiche une pastille avec ce nombre quand il dépasse 0 (ex. histoires
              BD en attente de validation). Rien n'est appelé pour les joueurs.
@@ -33,6 +40,8 @@
 window.MENU_PAGES = [
   {
     key: "map",
+    groupe: "explorer",
+    taille: "7x2",
     href: "map.html",
     img: "cartes.jpg",
     title: "Cartographie",
@@ -41,6 +50,8 @@ window.MENU_PAGES = [
   },
   {
     key: "skills",
+    groupe: "batir",
+    taille: "6x1",
     href: "skills.html",
     img: "metiers.jpg",
     title: "Métiers",
@@ -49,6 +60,8 @@ window.MENU_PAGES = [
   },
   {
     key: "missions",
+    groupe: "guilde",
+    taille: "3x2",
     href: "planner.html",
     img: "missions.jpg",
     title: "Missions",
@@ -57,6 +70,8 @@ window.MENU_PAGES = [
   },
   {
     key: "migration",
+    groupe: "guilde",
+    taille: "3x2",
     href: "migration.html",
     img: "migration.png",
     title: "Migration",
@@ -65,6 +80,8 @@ window.MENU_PAGES = [
   },
   {
     key: "chroniques",
+    groupe: "explorer",
+    taille: "5x1",
     href: "dune_chronologie.html",
     img: "menu_histoire.jpg",
     title: "Chroniques",
@@ -73,6 +90,8 @@ window.MENU_PAGES = [
   },
   {
     key: "aventures",
+    groupe: "guilde",
+    taille: "6x1",
     href: "bd/aventures.html",
     img: "bd/aventures.jpg",
     title: "Havres Gris Stories",
@@ -82,6 +101,8 @@ window.MENU_PAGES = [
   },
   {
     key: "analytics",
+    groupe: "explorer",
+    taille: "7x1",
     href: "dune_analytics.html",
     img: "analytics.jpg",
     title: "Œil du Mentat",
@@ -90,6 +111,8 @@ window.MENU_PAGES = [
   },
   {
     key: "base_planner",
+    groupe: "batir",
+    taille: "6x2",
     href: "base_planner.html",
     img: "planner.jpg",
     title: "Constructeur de Base",
@@ -98,6 +121,8 @@ window.MENU_PAGES = [
   },
   {
     key: "optimiseur",
+    groupe: "batir",
+    taille: "6x1",
     href: "optimiseur.html",
     img: "optimiseur.jpg",
     title: "Optimiseur de Stuff",
@@ -106,8 +131,10 @@ window.MENU_PAGES = [
   },
   {
     key: "polarcap",
+    groupe: "explorer",
+    taille: "5x2",
     href: "polarcap.html",
-    img: "polarcap/img/vignette.jpg",
+    img: "images/accueil/tuile_polarcap.webp",
     title: "Fosse Polaire — aperçu",
     desc: "Tout sur la mise à jour 1.6 et la Fosse Polaire, dataminé — carte, talents, véhicules, armes, tenues, en 3D.",
     defaut: "wip",
@@ -115,6 +142,8 @@ window.MENU_PAGES = [
   },
   {
     key: "debrief",
+    groupe: "guilde",
+    taille: "6x1",
     href: "epice/debrief.html",
     img: "debrief.jpg",
     title: "Activité Guilde",
@@ -123,6 +152,8 @@ window.MENU_PAGES = [
   },
   {
     key: "jeux",
+    groupe: "detente",
+    taille: "12x1",
     href: "jeux/hub.html",
     img: "jeux/hub_thumb.jpg",
     title: "Hub Jeux",

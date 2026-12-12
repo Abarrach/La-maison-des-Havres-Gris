@@ -4,25 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Havres Gris - Analytique Serveurs</title>
+<!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+<link rel="stylesheet" href="hg-design.css">
+<script src="hg-design.js"></script>
+<script src="hg-header.js" data-page="analytics" defer></script>
 <link rel="stylesheet" href="style.css">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Segoe+UI&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
 <style>
     :root {
-        --or-vif: #f3c44f;
-        --or-base: #d4a23b;
-        --or-sombre: #8b6e3b;
-        --brun-bordure: #3b2a16;
-        --brun-fond: rgba(20, 12, 4, 0.88);
-        --texte-beige: #f5deb3;
-        --bg-page: #0a0603; 
-        --grid-line: rgba(245, 222, 179, 0.05);
+        /* Refonte Sable & Givre (lot 5) : noms historiques gardés, valeurs au thème */
+        --or-vif: var(--hg-accent);
+        --or-base: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
+        --or-sombre: var(--hg-text-2);
+        --brun-bordure: color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
+        --brun-fond: var(--hg-surface);
+        --texte-beige: var(--hg-text);
+        --bg-page: var(--hg-bg-0);
+        --grid-line: var(--hg-line);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-        font-family: 'Segoe UI', 'Inter', sans-serif;
+        font-family: var(--hg-font-ui);
         background-color: transparent;
         background-image: none;
         color: var(--texte-beige);
@@ -32,7 +37,7 @@
     }
     
     header {
-        background: rgba(10, 6, 3, 0.9);
+        background: color-mix(in srgb, var(--hg-bg-0) 90%, transparent);
         backdrop-filter: blur(10px);
         height: 70px;
         display: flex;
@@ -50,19 +55,19 @@
         padding: 10px 20px; text-decoration: none;
         font-size: 0.8em; font-weight: bold; border-radius: 4px;
         transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 1px;
-        font-family: 'Segoe UI', sans-serif;
+        font-family: var(--hg-font-ui);
     }
     .btn-menu:hover { background: var(--or-base); color: #000; border-color: #fff; box-shadow: 0 0 10px #fff, 0 0 30px var(--or-vif); }
     
     .logo { display: flex; align-items: center; gap: 12px; }
     .logo-title { 
         color: var(--or-vif); 
-        font-family: 'Cinzel', serif; 
+        font-family: var(--hg-font-display); 
         font-size: 24px; 
         font-weight: bold;
         letter-spacing: 2px; 
         text-transform: uppercase;
-        text-shadow: 0 2px 10px rgba(243, 196, 79, 0.3);
+        text-shadow: 0 2px 10px color-mix(in srgb, var(--hg-accent) 30%, transparent);
     }
     .logo-sub { 
         color: var(--texte-beige); 
@@ -91,19 +96,19 @@
     }
     .drop-area:hover, .drop-area.drag { 
         border-color: var(--or-vif); transform: translateY(-5px);
-        box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 15px rgba(212,162,59,0.1);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 15px color-mix(in srgb, var(--hg-accent) 10%, transparent);
     }
-    .drop-title { font-family: 'Cinzel', serif; font-size: 24px; color: var(--or-vif); margin-bottom: 15px; letter-spacing: 1px; }
+    .drop-title { font-family: var(--hg-font-display); font-size: 24px; color: var(--or-vif); margin-bottom: 15px; letter-spacing: 1px; }
     .drop-sub { color: var(--texte-beige); font-size: 13px; margin-bottom: 24px; opacity: 0.8; }
     #file-input { display: none; }
     
     /* Boutons */
     .nouveau-bouton {
-        background: linear-gradient(to bottom, #d4a23b, #8b6e3b); color: #1a1007; font-family: 'Segoe UI', sans-serif;
-        font-weight: bold; text-transform: uppercase; font-size: 12px; padding: 8px 16px; border: 1px solid #f3c44f;
-        border-radius: 4px; cursor: pointer; box-shadow: 0 0 10px rgba(212, 162, 59, 0.3); transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)), var(--hg-text-2)); color: var(--hg-bg-1); font-family: var(--hg-font-ui);
+        font-weight: bold; text-transform: uppercase; font-size: 12px; padding: 8px 16px; border: 1px solid var(--hg-accent);
+        border-radius: 4px; cursor: pointer; box-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 30%, transparent); transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
     }
-    .nouveau-bouton:hover { transform: scale(1.05); filter: brightness(1.1); box-shadow: 0 0 20px rgba(212, 162, 59, 0.6); }
+    .nouveau-bouton:hover { transform: scale(1.05); filter: brightness(1.1); box-shadow: 0 0 20px color-mix(in srgb, var(--hg-accent) 60%, transparent); }
     
     .btn-reset-light {
         background: transparent; color: var(--texte-beige); border: 1px solid var(--brun-bordure);
@@ -130,79 +135,79 @@
     }
     .nouveau-composant:hover {
         border-color: var(--or-base); transform: translateY(-2px); 
-        box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 15px rgba(212,162,59,0.1);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 15px color-mix(in srgb, var(--hg-accent) 10%, transparent);
     }
     
     /* Titres */
     .nouveau-composant-titre {
-        font-family: 'Cinzel', serif; font-size: 16px; font-weight: bold; color: var(--or-vif);
-        text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #5c4025;
+        font-family: var(--hg-font-display); font-size: 16px; font-weight: bold; color: var(--or-vif);
+        text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
         padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;
     }
 
     /* KPIs */
     .stat-card { padding: 20px; }
     .stat-label { 
-        font-family: 'Cinzel', serif; font-size: 13px; font-weight: bold; color: var(--or-base);
-        text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #5c4025;
+        font-family: var(--hg-font-display); font-size: 13px; font-weight: bold; color: var(--or-base);
+        text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
         padding-bottom: 8px; margin-bottom: 12px;
     }
-    .stat-value { font-size: 32px; font-weight: bold; color: var(--texte-beige); font-family: 'Cinzel', serif; }
+    .stat-value { font-size: 32px; font-weight: bold; color: var(--texte-beige); font-family: var(--hg-font-display); }
     .stat-sub { font-size: 12px; color: var(--texte-beige); opacity: 0.6; margin-top: 4px; }
     
     /* Barre de filtres */
     #filter-bar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; padding: 15px 20px; }
-    .f-label { font-family: 'Cinzel', serif; font-size: 12px; font-weight: bold; color: var(--or-base); letter-spacing: 1px; }
-    .f-sep { width: 1px; height: 24px; background: #5c4025; flex-shrink: 0; }
+    .f-label { font-family: var(--hg-font-display); font-size: 12px; font-weight: bold; color: var(--or-base); letter-spacing: 1px; }
+    .f-sep { width: 1px; height: 24px; background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); flex-shrink: 0; }
     
     /* Menus déroulants */
     select.f-select { 
-        background-color: #120a05; color: var(--texte-beige); border: 1px solid var(--brun-bordure); 
-        padding: 8px 30px 8px 12px; border-radius: 4px; font-family: 'Segoe UI', sans-serif; 
+        background-color: var(--hg-bg-1); color: var(--texte-beige); border: 1px solid var(--brun-bordure); 
+        padding: 8px 30px 8px 12px; border-radius: 4px; font-family: var(--hg-font-ui); 
         font-size: 13px; outline: none; cursor: pointer; transition: border-color 0.2s;
         appearance: none;
         background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d4a23b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
         background-repeat: no-repeat; background-position: right .7em top 50%; background-size: .65em auto;
     }
     select.f-select:hover, select.f-select:focus { border-color: var(--or-vif); }
-    select.f-select option { background-color: #120a05; color: var(--texte-beige); padding: 8px; }
+    select.f-select option { background-color: var(--hg-bg-1); color: var(--texte-beige); padding: 8px; }
     
     /* Barre de Drill-down */
     #drill-bar { 
-        display: none; background: rgba(212, 162, 59, 0.05); border: 1px solid rgba(212, 162, 59, 0.2); 
+        display: none; background: color-mix(in srgb, var(--hg-accent) 5%, transparent); border: 1px solid color-mix(in srgb, var(--hg-accent) 20%, transparent); 
         border-radius: 6px; padding: 12px 20px; margin-bottom: 24px; align-items: center; gap: 12px; flex-wrap: wrap; 
     }
     .drill-chip { 
-        background: rgba(212, 162, 59, 0.15); color: var(--or-vif); padding: 6px 14px; border-radius: 4px; 
-        font-size: 13px; font-weight: bold; border: 1px solid rgba(212, 162, 59, 0.4); display: flex; align-items: center; gap: 8px; 
+        background: color-mix(in srgb, var(--hg-accent) 15%, transparent); color: var(--or-vif); padding: 6px 14px; border-radius: 4px; 
+        font-size: 13px; font-weight: bold; border: 1px solid color-mix(in srgb, var(--hg-accent) 40%, transparent); display: flex; align-items: center; gap: 8px; 
     }
-    .drill-chip-exclude { color: #e74c3c; background: rgba(231, 76, 60, 0.1); border-color: rgba(231, 76, 60, 0.3); }
+    .drill-chip-exclude { color: var(--hg-danger); background: color-mix(in srgb, var(--hg-danger) 10%, transparent); border-color: color-mix(in srgb, var(--hg-danger) 30%, transparent); }
     
     /* Boutons de Zoom Temporel */
     .zoom-controls { position: absolute; top: 10px; left: 60px; z-index: 50; display: flex; gap: 6px; }
     .zoom-btn { 
         background: rgba(0,0,0,0.6); color: var(--texte-beige); border: 1px solid var(--brun-bordure); 
         padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; 
-        transition: all 0.2s; font-family: 'Segoe UI', sans-serif; 
+        transition: all 0.2s; font-family: var(--hg-font-ui); 
     }
-    .zoom-btn:hover:not(.disabled) { background: rgba(212, 162, 59, 0.2); border-color: var(--or-base); color: var(--or-vif); }
-    .zoom-btn.active { background: rgba(212, 162, 59, 0.4); border-color: var(--or-vif); color: var(--or-vif); font-weight: bold; }
+    .zoom-btn:hover:not(.disabled) { background: color-mix(in srgb, var(--hg-accent) 20%, transparent); border-color: var(--or-base); color: var(--or-vif); }
+    .zoom-btn.active { background: color-mix(in srgb, var(--hg-accent) 40%, transparent); border-color: var(--or-vif); color: var(--or-vif); font-weight: bold; }
     .zoom-btn.disabled { opacity: 0.25; cursor: not-allowed; background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.05); color: rgba(255,255,255,0.4); }
 
     .chart-wrap { position: relative; width: 100%; height: 350px; }
     .chart-wrap.tall { height: 450px; }
     
-    .migration-table th { padding: 12px; font-family: 'Cinzel', serif; color: var(--or-vif); border-bottom: 1px solid var(--or-base); text-align: left; }
-    .migration-table td { padding: 12px; border-bottom: 1px solid rgba(245, 222, 179, 0.1); }
+    .migration-table th { padding: 12px; font-family: var(--hg-font-display); color: var(--or-vif); border-bottom: 1px solid var(--or-base); text-align: left; }
+    .migration-table td { padding: 12px; border-bottom: 1px solid color-mix(in srgb, var(--hg-text) 10%, transparent); }
 
     /* Rangeslider — zones non-sélectionnées quasi-opaques */
     .rangeslider-mask-min, .rangeslider-mask-max {
-        fill: rgba(4, 2, 0, 0.91) !important;
+        fill: color-mix(in srgb, var(--hg-bg-0) 91%, transparent) !important;
     }
     /* Zone sélectionnée : tint doré subtil + bordure visible */
     .rangeslider-slidebox {
-        fill: rgba(212, 162, 59, 0.08) !important;
-        stroke: rgba(212, 162, 59, 0.55) !important;
+        fill: color-mix(in srgb, var(--hg-accent) 8%, transparent) !important;
+        stroke: color-mix(in srgb, var(--hg-accent) 55%, transparent) !important;
         stroke-width: 1 !important;
     }
     /* Poignées dorées */
@@ -211,18 +216,19 @@
         stroke: var(--or-vif) !important;
         stroke-width: 1 !important;
     }
-    .user-account-widget{display:flex;align-items:center;gap:8px;text-decoration:none;color:#cda434;padding:4px 10px 4px 4px;border:1px solid transparent;border-radius:20px;transition:border-color .2s,background .2s}
-    .user-account-widget:hover{border-color:#cda434;background:rgba(205,164,52,.08)}
+    .user-account-widget{display:flex;align-items:center;gap:8px;text-decoration:none;color:color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));padding:4px 10px 4px 4px;border:1px solid transparent;border-radius:20px;transition:border-color .2s,background .2s}
+    .user-account-widget:hover{border-color:color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));background:color-mix(in srgb, var(--hg-accent) 8%, transparent)}
     .ua-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1em;font-weight:700;color:#fff;flex-shrink:0;text-transform:uppercase;overflow:hidden}
     .ua-pseudo{font-size:.85em;font-weight:700;letter-spacing:.5px;white-space:nowrap}
     @media(max-width:480px){.ua-pseudo{display:none}}
 </style>
 </head>
-<body>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
 <script src="auth-guard.js"></script>
 <script src="page-guard.js" data-page="analytics"></script>
 
-<header>
+<header data-hg-header>
     <div class="logo">
         <div class="logo-title">HAVRES GRIS</div>
         <span class="logo-sub">Télémétrie des Mondes</span>
@@ -232,7 +238,7 @@
         <div class="ua-avatar" id="ua-avatar">?</div>
         <span class="ua-pseudo" id="ua-pseudo">…</span>
       </a>
-      <a href="rapport_regroupement.html" class="btn-menu">📊 Synthèse Regroupement</a>
+      <a href="rapport_regroupement.html" class="btn-menu" data-hg-garder>📊 Synthèse Regroupement</a>
       <a href="menu.html" class="btn-menu">Retour Menu</a>
     </div>
 </header>
@@ -241,7 +247,7 @@
 <main>
     <div id="loading">
         <div class="spinner"></div>
-        <p style="font-family: 'Cinzel', serif; font-size: 20px; color: #f3c44f; letter-spacing: 2px;" id="loading-text">LECTURE DES ARCHIVES...</p>
+        <p style="font-family: var(--hg-font-display); font-size: 20px; color: var(--hg-accent); letter-spacing: 2px;" id="loading-text">LECTURE DES ARCHIVES...</p>
     </div>
 
     <div id="import-zone">
@@ -270,7 +276,7 @@
         </div>
 
         <div id="drill-bar">
-            <span style="font-family: 'Cinzel', serif; font-size:13px; font-weight:bold; color: var(--or-vif); letter-spacing: 1px;">Isolement Actif :</span>
+            <span style="font-family: var(--hg-font-display); font-size:13px; font-weight:bold; color: var(--or-vif); letter-spacing: 1px;">Isolement Actif :</span>
             <div id="drill-chips-container" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
             <button class="nouveau-bouton" onclick="resetDrillDown()" style="margin-left: auto;">Rétablir la vue</button>
         </div>
@@ -510,16 +516,43 @@
         hoverBg: 'rgba(20, 12, 4, 0.95)'
     };
     
+    // Refonte Sable & Givre (lot 5) : les graphiques prennent les couleurs du thème (jetons --hg-*
+    // lus dans la feuille ; Plotly veut des couleurs littérales, pas de var()) et sont redessinés
+    // à la bascule (événement hg:theme). La palette des serveurs (migration) reste fixe : identité des courbes.
+    function hgJeton(nom, repli) { const v = getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); return v || repli; }
+    function hgPeindreGraphes() {
+        Object.assign(cTheme, {
+            primary: hgJeton('--hg-accent', '#f3c44f'), primaryGlow: hgJeton('--hg-accent-glow', 'rgba(243, 196, 79, 0.2)'),
+            secondary: hgJeton('--hg-text-2', '#d4a23b'), secondaryMuted: hgJeton('--hg-line', 'rgba(212, 162, 59, 0.1)'),
+            accent: hgJeton('--hg-text-3', '#8b6e3b'), grid: hgJeton('--hg-line', 'rgba(245, 222, 179, 0.05)'),
+            text: hgJeton('--hg-text', '#f5deb3'), exclude: hgJeton('--hg-danger', '#e74c3c'), hoverBg: hgJeton('--hg-tip-bg', 'rgba(20, 12, 4, 0.95)')
+        });
+        // Premier appel (avant leur déclaration) : pLayout et steamDbXaxis lisent cTheme à leur création.
+        // typeof ne suffit pas sur un const pas encore initialisé (zone morte temporelle) : il lève aussi.
+        try { pLayout; steamDbXaxis; } catch (e) { return; }
+        pLayout.font.color = pLayout.hoverlabel.font.color = cTheme.text;
+        pLayout.xaxis.gridcolor = pLayout.xaxis.zerolinecolor = pLayout.yaxis.gridcolor = pLayout.yaxis.zerolinecolor = cTheme.grid;
+        pLayout.hoverlabel.bgcolor = cTheme.hoverBg; pLayout.hoverlabel.bordercolor = cTheme.secondary;
+        steamDbXaxis.gridcolor = steamDbXaxis.zerolinecolor = cTheme.grid;
+        steamDbXaxis.rangeslider.bgcolor = hgJeton('--hg-surface-strong', 'rgba(30, 18, 6, 0.9)');
+        steamDbXaxis.rangeslider.bordercolor = hgJeton('--hg-line-strong', 'rgba(212, 162, 59, 0.45)');
+    }
+    hgPeindreGraphes();
+    document.addEventListener('hg:theme', function () {
+        hgPeindreGraphes();
+        try { if (getActiveData().length) { updateDashboard(); updateMigrationView(); } } catch (e) { console.warn('Redessin des graphiques après bascule de thème :', e); }
+    });
+
     const migrationPalette = ['#f3c44f', '#0288d1', '#e74c3c', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#3498db'];
 
     const pLayout = {
         paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', 
-        font: { color: cTheme.text, family: 'Segoe UI' },
+        font: { color: cTheme.text, family: 'Inter, Segoe UI, sans-serif' },
         xaxis: { gridcolor: cTheme.grid, zerolinecolor: cTheme.grid, tickfont: {size: 11} },
         yaxis: { gridcolor: cTheme.grid, zerolinecolor: cTheme.grid, tickfont: {size: 11}, tickformat: 'd' }, 
         hoverlabel: {
             bgcolor: cTheme.hoverBg,
-            font: { color: cTheme.text, family: 'Segoe UI' },
+            font: { color: cTheme.text, family: 'Inter, Segoe UI, sans-serif' },
             bordercolor: cTheme.secondary
         }
     };
@@ -1546,7 +1579,7 @@
         const hours = Array.from({length: 24}, (_, i) => `${i}h`);
         Plotly.newPlot('chart-heatmap', [{
             type: 'heatmap', z: heatMapData.reverse(), x: hours, y: [...days].reverse(),
-            colorscale: [['0.0', 'rgba(20, 12, 4, 0)'], ['0.3', '#8b6e3b'], ['0.7', '#d4a23b'], ['1.0', '#f3c44f']],
+            colorscale: [['0.0', 'rgba(0, 0, 0, 0)'], ['0.3', cTheme.accent], ['0.7', cTheme.secondary], ['1.0', cTheme.primary]],
             hoverongaps: false, xgap: 1, ygap: 1, hovertemplate: '%{y} à %{x}<br>Moyenne: %{z:.0f} joueurs<extra></extra>'
         }], { ...pLayout, margin: {l: 80, r: 20, t: 20, b: 40}, xaxis: { type: 'category', gridcolor: 'transparent', zerolinecolor: 'transparent', tickangle: 0 }, yaxis: { type: 'category', gridcolor: 'transparent', zerolinecolor: 'transparent' } }, {displayModeBar: false, responsive: true});
     }
@@ -1826,7 +1859,7 @@
             const topSietch = sietches.length > 0 ? `${sietches[0].name} (${sietches[0].avg.toFixed(1)} moy.)` : '-';
 
             let sietchDetailsHtml = '<div style="padding: 15px 20px; background: rgba(0,0,0,0.3); border-radius: 4px; margin: 10px 0;">';
-            sietchDetailsHtml += `<div style="font-family:'Cinzel', serif; color:var(--or-base); margin-bottom:6px; font-size:12px; font-weight:bold;">Répartition par Sietch sur ${srv} (Moyenne d'affluence)</div>`;
+            sietchDetailsHtml += `<div style="font-family: var(--hg-font-display); color:var(--or-base); margin-bottom:6px; font-size:12px; font-weight:bold;">Répartition par Sietch sur ${srv} (Moyenne d'affluence)</div>`;
             sietchDetailsHtml += `<div style="font-size:11px; color:var(--texte-beige); opacity:0.6; margin-bottom:12px; font-style:italic;">→ Survolez un sietch pour afficher son évolution temporelle</div>`;
             const maxSietchPop = sietches.length > 0 ? sietches[0].avg : 1;
             const srvJson = JSON.stringify(srv);
@@ -1964,7 +1997,7 @@
             border-radius:6px; padding:14px 16px;
             box-shadow:0 12px 40px rgba(0,0,0,0.85), 0 0 20px rgba(212,162,59,0.08);
             animation: fadeIn 0.15s ease-out; pointer-events:all;">
-    <div style="font-family:'Cinzel',serif; font-size:13px; color:var(--or-vif); font-weight:bold;
+    <div style="font-family: var(--hg-font-display); font-size:13px; color:var(--or-vif); font-weight:bold;
                 margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #5c4025;
                 letter-spacing:1px; text-transform:uppercase;">
         <span id="sietch-tooltip-title"></span>

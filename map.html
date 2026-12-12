@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Carte des bases – Maison des Havres Gris</title>
+  <!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+  <link rel="stylesheet" href="hg-design.css">
+  <script src="hg-design.js"></script>
+  <script src="hg-header.js" data-page="map" defer></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -23,25 +27,25 @@
         z-index: 10000; justify-content: center; align-items: center;
     }
     .modal-box {
-        background: #14100a; border: 2px solid #cda434; padding: 25px;
+        background: var(--hg-bg-1); border: 2px solid var(--hg-accent); padding: 25px;
         width: 400px; max-width: 90%; text-align: center; border-radius: 6px;
-        box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px rgba(205, 164, 52, 0.2);
+        box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px color-mix(in srgb, var(--hg-accent) 20%, transparent);
         animation: fadeIn 0.3s ease;
     }
     .modal-title { 
-        color: #cda434; font-family: 'Cinzel', serif; font-size: 1.4em; 
+        color: var(--hg-accent); font-family: var(--hg-font-display); font-size: 1.4em; 
         margin: 0 0 15px 0; border-bottom: 1px solid #333; padding-bottom: 10px; 
     }
-    .modal-message { color: #ccc; margin-bottom: 20px; font-size: 1em; line-height: 1.5; }
+    .modal-message { color: var(--hg-text); margin-bottom: 20px; font-size: 1em; line-height: 1.5; }
     .modal-input-field {
         width: 100%; padding: 10px; margin-bottom: 20px;
-        background: #000; border: 1px solid #cda434; color: #fff;
+        background: #000; border: 1px solid var(--hg-accent); color: #fff;
         border-radius: 4px; box-sizing: border-box; font-family: sans-serif;
         display: none;
     }
-    .modal-input-field:focus { outline: none; box-shadow: 0 0 10px #cda434; }
+    .modal-input-field:focus { outline: none; box-shadow: 0 0 10px var(--hg-accent); }
     .modal-form { text-align: left; margin-bottom: 18px; }
-    .modal-form label { display: block; color: #cda434; font-size: 0.8em; text-transform: uppercase; margin: 10px 0 4px; }
+    .modal-form label { display: block; color: var(--hg-accent); font-size: 0.8em; text-transform: uppercase; margin: 10px 0 4px; }
     .modal-form .modal-input-field { display: block; margin-bottom: 0; }
     .modal-form textarea.modal-input-field { min-height: 70px; resize: vertical; }
     /* Boutons de la fenêtre d'une base : Modifier / Déplacer / Supprimer */
@@ -49,30 +53,30 @@
     .base-actions button { flex: 1; }
     .base-actions .delete-btn { width: auto; margin-top: 0; }
     .edit-btn {
-      padding: 6px 8px; border: 1px solid #cda434; border-radius: 4px; cursor: pointer;
-      background: linear-gradient(180deg, #cda434 0%, #8a6e23 100%); color: #1a0505;
+      padding: 6px 8px; border: 1px solid var(--hg-accent); border-radius: 4px; cursor: pointer;
+      background: linear-gradient(180deg, var(--hg-accent) 0%, color-mix(in srgb, var(--hg-accent) 60%, var(--hg-bg-1)) 100%); color: var(--hg-accent-ink);
       font-weight: bold; font-size: 11px; text-transform: uppercase;
     }
     .edit-btn:hover { background: #eac154; }
-    .edit-btn.secondaire { background: #2a2016; color: #e8d4a8; border-color: #5c4025; }
-    .edit-btn.secondaire:hover { border-color: #cda434; color: #f3c44f; }
+    .edit-btn.secondaire { background: #2a2016; color: var(--hg-text); border-color: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); }
+    .edit-btn.secondaire:hover { border-color: var(--hg-accent); color: var(--hg-accent); }
     /* Mode « déplacer une base » : bandeau + curseur viseur */
     #base-move-banner {
       position: fixed; top: 90px; left: 50%; transform: translateX(-50%); z-index: 3000;
-      background: rgba(20,12,4,0.95); border: 1px solid #cda434; border-radius: 6px;
-      color: #f5deb3; padding: 8px 14px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+      background: color-mix(in srgb, var(--hg-bg-0) 95%, transparent); border: 1px solid var(--hg-accent); border-radius: 6px;
+      color: var(--hg-text); padding: 8px 14px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
     }
     #base-move-banner button { margin-left: 10px; }
     .map-moving, .map-moving .leaflet-interactive { cursor: crosshair !important; }
     .modal-buttons { display: flex; gap: 10px; justify-content: center; }
     .modal-btn {
-        padding: 10px 20px; border: 1px solid #555; cursor: pointer;
+        padding: 10px 20px; border: 1px solid var(--hg-text-3); cursor: pointer;
         font-weight: bold; text-transform: uppercase; border-radius: 3px;
         flex: 1; transition: all 0.2s; color: #fff;
     }
-    .modal-btn-confirm { background: linear-gradient(180deg, #cda434 0%, #8a6e23 100%); border-color: #ffd700; color: #1a0505; }
-    .modal-btn-confirm:hover { background: #eac154; box-shadow: 0 0 15px rgba(205, 164, 52, 0.4); }
-    .modal-btn-cancel { background: #333; border-color: #555; color: #aaa; }
+    .modal-btn-confirm { background: linear-gradient(180deg, var(--hg-accent) 0%, color-mix(in srgb, var(--hg-accent) 60%, var(--hg-bg-1)) 100%); border-color: var(--hg-accent); color: var(--hg-accent-ink); }
+    .modal-btn-confirm:hover { background: #eac154; box-shadow: 0 0 15px color-mix(in srgb, var(--hg-accent) 40%, transparent); }
+    .modal-btn-cancel { background: #333; border-color: var(--hg-text-3); color: var(--hg-text-2); }
     .modal-btn-cancel:hover { background: #444; color: #fff; }
 
     /* === BOUTON TOGGLE ADMIN (CORRIGÉ) === */
@@ -84,8 +88,8 @@
         z-index: 2000;
         
         background: #0b0b0b; 
-        border: 2px solid #cda434; 
-        color: #cda434; 
+        border: 2px solid var(--hg-accent); 
+        color: var(--hg-accent); 
         
         width: 42px; height: 42px; 
         border-radius: 50%;
@@ -105,13 +109,13 @@
         background: #1a1510; 
         color: #fff; 
         transform: rotate(90deg); 
-        box-shadow: 0 0 15px #cda434; 
+        box-shadow: 0 0 15px var(--hg-accent); 
     }
 
     /* Le panneau admin */
     .admin-panel {
         position: fixed; top: 155px; right: 35px; z-index: 1999;
-        background: rgba(20, 16, 10, 0.95); border: 1px solid #cda434;
+        background: rgba(20, 16, 10, 0.95); border: 1px solid var(--hg-accent);
         padding: 15px; border-radius: 6px; width: 250px;
         box-shadow: 0 0 20px rgba(0,0,0,0.9);
         display: none;
@@ -136,9 +140,9 @@
     }
 
     #sietch-select {
-      background: rgba(20, 12, 4, 0.95);
-      border: 1px solid #a67c33;
-      color: #f3c44f;
+      background: color-mix(in srgb, var(--hg-bg-0) 95%, transparent);
+      border: 1px solid color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
+      color: var(--hg-accent);
       padding: 6px 14px;
       border-radius: 20px;
       font-size: 12px;
@@ -147,7 +151,7 @@
       outline: none;
       box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
-    #sietch-select option { background: #14100a; color: #f5deb3; }
+    #sietch-select option { background: var(--hg-bg-1); color: var(--hg-text); }
 
     #sietch-quick-btns {
       display: flex;
@@ -159,9 +163,9 @@
     }
 
     .sietch-quick-btn {
-      background: rgba(20, 12, 4, 0.9);
-      border: 1px solid #5c4025;
-      color: #a67c33;
+      background: color-mix(in srgb, var(--hg-bg-0) 90%, transparent);
+      border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
+      color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
       padding: 3px 10px;
       border-radius: 12px;
       cursor: pointer;
@@ -170,11 +174,11 @@
       transition: all 0.2s;
       white-space: nowrap;
     }
-    .sietch-quick-btn:hover { border-color: #f3c44f; color: #f3c44f; }
+    .sietch-quick-btn:hover { border-color: var(--hg-accent); color: var(--hg-accent); }
     .sietch-quick-btn.active {
-      background: linear-gradient(to bottom, #f3c44f, #a67c33);
-      color: #1a1007;
-      border-color: #f3c44f;
+      background: linear-gradient(to bottom, var(--hg-accent), color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)));
+      color: var(--hg-bg-1);
+      border-color: var(--hg-accent);
     }
 
     /* === GRILLE DD === */
@@ -214,14 +218,14 @@
     .base-glace-wrap:hover .base-glace img { transform: scale(1.12); }
     .base-glace-inst {
       position: absolute; top: -3px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
-      background: #0b1620; border: 1.5px solid #e8f6ff; color: #e8f6ff; font: 800 11px/15px 'Segoe UI', sans-serif; text-align: center;
+      background: #0b1620; border: 1.5px solid #e8f6ff; color: #e8f6ff; font: 800 11px/15px var(--hg-font-ui); text-align: center;
       box-shadow: 0 0 6px rgba(159,211,238,.8);
     }
     .polar-tooltip {
       background: linear-gradient(180deg, rgba(18,38,50,.97), rgba(8,16,24,.97)) !important;
       border: 1px solid #9fd3ee !important; border-radius: 6px !important;
       box-shadow: 0 0 12px rgba(159,211,238,.35), 0 6px 16px rgba(0,0,0,.85) !important;
-      font-family: 'Segoe UI', sans-serif; text-align: center; padding: 8px 12px !important; min-width: 150px; color: #e8f6ff !important;
+      font-family: var(--hg-font-ui); text-align: center; padding: 8px 12px !important; min-width: 150px; color: #e8f6ff !important;
     }
     .leaflet-tooltip-top.polar-tooltip::before { border-top-color: #9fd3ee !important; }
     .leaflet-tooltip-bottom.polar-tooltip::before { border-bottom-color: #9fd3ee !important; }
@@ -255,11 +259,11 @@
     .polar-filtres {
       background: linear-gradient(180deg, rgba(18,38,50,.94), rgba(8,16,24,.94)); border: 1px solid #3d6b85; border-radius: 8px;
       padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 170px; box-shadow: 0 0 10px rgba(159,211,238,.2), 0 4px 12px rgba(0,0,0,.7);
-      font-family: 'Segoe UI', sans-serif;
+      font-family: var(--hg-font-ui);
     }
     .polar-filtres-titre { color: #e8f6ff; font-size: 12px; font-weight: 800; letter-spacing: .5px; margin-bottom: 2px; text-shadow: 0 0 8px rgba(159,211,238,.6); }
     .polar-filtre {
-      display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 12px 'Segoe UI', sans-serif; text-align: left;
+      display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 12px var(--hg-font-ui); text-align: left;
       background: transparent; color: #6f8ea0; border: 1px solid transparent; border-radius: 5px; padding: 3px 6px;
     }
     .polar-filtre .pt { width: 10px; height: 10px; border-radius: 50%; opacity: .35; flex: none; }
@@ -269,16 +273,16 @@
     .polar-filtre:hover { border-color: #9fd3ee; }
     .polar-filtres-tous { display: flex; gap: 6px; margin-top: 4px; }
     .polar-filtres-tous button {
-      flex: 1; cursor: pointer; font: 700 11px 'Segoe UI', sans-serif; background: rgba(8,18,26,.9); color: #9fd3ee;
+      flex: 1; cursor: pointer; font: 700 11px var(--hg-font-ui); background: rgba(8,18,26,.9); color: #9fd3ee;
       border: 1px solid #3d6b85; border-radius: 5px; padding: 3px 0;
     }
     .polar-filtres-tous button:hover { border-color: #9fd3ee; color: #e8f6ff; }
 
     /* === TOOLTIP ZONES DD === */
     .dd-zone-tooltip {
-      background: rgba(20, 12, 4, 0.88);
-      border: 1px solid #5c4025;
-      color: #f5deb3;
+      background: color-mix(in srgb, var(--hg-bg-0) 88%, transparent);
+      border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
+      color: var(--hg-text);
       font-size: 12px;
       font-weight: bold;
       padding: 4px 8px;
@@ -291,13 +295,13 @@
     .dd-tip-uniques {
       margin-top: 5px;
       padding-top: 5px;
-      border-top: 1px solid #5c4025;
+      border-top: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
       font-weight: normal;
       max-width: 280px;
       white-space: normal;
     }
-    .dd-tip-uniques b { color: #f3c44f; display: block; margin-bottom: 2px; }
-    .dd-tip-pct { color: #a67c33; }
+    .dd-tip-uniques b { color: var(--hg-accent); display: block; margin-bottom: 2px; }
+    .dd-tip-pct { color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); }
     .dd-tip-more { color: #8a7550; font-style: italic; margin-top: 3px; }
 
     /* === LÉGENDE DD PVP/PVE === */
@@ -307,8 +311,8 @@
       right: 60px;
       left: auto;
       z-index: 1500;
-      background: rgba(20, 12, 4, 0.92);
-      border: 1px solid #5c4025;
+      background: var(--hg-surface-strong);
+      border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
       border-radius: 6px;
       padding: 8px 14px;
       display: none;
@@ -318,7 +322,7 @@
     }
     .legend-star {
       width: 12px; text-align: center; flex-shrink: 0;
-      color: #f3c44f; font-size: 14px; line-height: 1;
+      color: var(--hg-accent); font-size: 14px; line-height: 1;
       text-shadow: 0 1px 2px #000;
     }
     .dd-legend-hint { font-size: 11px; color: #a89470; max-width: 210px; }
@@ -327,7 +331,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #f5deb3;
+      color: var(--hg-text);
       font-size: 12px;
       font-weight: bold;
     }
@@ -335,15 +339,15 @@
     #dd-search[hidden] { display: none; }
     #dd-search-input {
       width: 230px; box-sizing: border-box; padding: 5px 8px;
-      background: rgba(0,0,0,0.5); color: #f5deb3;
-      border: 1px solid #5c4025; border-radius: 4px; font-size: 12px;
+      background: rgba(0,0,0,0.5); color: var(--hg-text);
+      border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border-radius: 4px; font-size: 12px;
     }
-    #dd-search-input:focus { outline: none; border-color: #cda434; }
+    #dd-search-input:focus { outline: none; border-color: var(--hg-accent); }
     #dd-search-res { max-width: 230px; max-height: 200px; overflow-y: auto; margin-top: 4px; }
     #dd-search-res:empty { display: none; }
-    .dd-search-site { font-size: 11px; color: #e8d4a8; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
-    .dd-search-site:hover { background: rgba(205,164,52,0.18); }
-    .dd-search-site b { color: #f3c44f; }
+    .dd-search-site { font-size: 11px; color: var(--hg-text); padding: 3px 4px; border-radius: 3px; cursor: pointer; }
+    .dd-search-site:hover { background: color-mix(in srgb, var(--hg-accent) 18%, transparent); }
+    .dd-search-site b { color: var(--hg-accent); }
     .dd-search-agg, .dd-search-vide { cursor: default; color: #a89470; font-style: italic; font-size: 11px; }
     /* `hidden` seul ne gagne pas contre le display:flex de .legend-item */
     .legend-item[hidden] { display: none; }
@@ -371,8 +375,8 @@
       width: max-content;
       max-width: 90vw;
       padding: 6px 10px;
-      background: rgba(20, 12, 4, 0.92);
-      border: 1px solid #5c4025;
+      background: var(--hg-surface-strong);
+      border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
       border-radius: 28px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.6);
     }
@@ -391,13 +395,13 @@
     }
     .dd-filter-btn img { width: 26px; height: 26px; pointer-events: none; }
     /* Trait entre deux familles de couches (épice | filons | sites | ressources) */
-    .dd-filter-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: #5c4025; }
+    .dd-filter-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); }
     .dd-filter-star { margin-left: 12px; position: relative; }
     .dd-filter-star::before {
       content: ""; position: absolute; left: -7px; top: 6px; bottom: 6px;
-      width: 1px; background: #5c4025;
+      width: 1px; background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     }
-    .dd-filter-btn:hover { border-color: #f3c44f; transform: translateY(-2px); }
+    .dd-filter-btn:hover { border-color: var(--hg-accent); transform: translateY(-2px); }
     /* Envoi de la carte sur Discord (script.js, ddPublishBtn) : allumé quand on
        peut envoyer, éteint une fois la carte de la semaine partie. */
     .dd-filter-discord { margin-left: 6px; position: relative; }
@@ -405,17 +409,17 @@
     .dd-discord-badge {
       position: absolute; top: -5px; right: -5px;
       min-width: 16px; height: 16px; padding: 0 2px;
-      border-radius: 8px; background: #cda434; color: #1a0505;
-      border: 1px solid #1a0505;
+      border-radius: 8px; background: var(--hg-accent); color: var(--hg-accent-ink);
+      border: 1px solid var(--hg-accent-ink);
       font-size: 10px; font-weight: bold; line-height: 14px; text-align: center;
     }
     .dd-filter-btn:disabled { cursor: default; }
     .dd-filter-btn:disabled:hover { border-color: #4a3a22; transform: none; }
     .dd-filter-btn.active {
       filter: none;
-      border-color: #f3c44f;
-      background: rgba(243, 196, 79, 0.18);
-      box-shadow: 0 0 10px rgba(243, 196, 79, 0.45);
+      border-color: var(--hg-accent);
+      background: color-mix(in srgb, var(--hg-accent) 18%, transparent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 45%, transparent);
     }
 
     /* === ANNEAU DE RARETÉ (grottes/labos/épaves rares) === */
@@ -432,7 +436,7 @@
     .dd-rare-ring img { display: block; }
     .dd-rare-star {
       position: absolute; top: -9px; right: -7px;
-      color: #f3c44f; font-size: 13px; line-height: 1;
+      color: var(--hg-accent); font-size: 13px; line-height: 1;
       text-shadow: 0 1px 2px #000, 0 0 4px #000;
     }
 
@@ -444,9 +448,9 @@
       top: -6px; right: -8px;
       min-width: 16px; height: 16px;
       padding: 0 3px;
-      background: #cda434;
-      color: #1a0505;
-      border: 1px solid #1a0505;
+      background: var(--hg-accent);
+      color: var(--hg-accent-ink);
+      border: 1px solid var(--hg-accent-ink);
       border-radius: 9px;
       font-size: 10px;
       font-weight: bold;
@@ -460,12 +464,48 @@
     select.modal-input-field {
       background: #000;
       color: #fff;
-      border: 1px solid #cda434;
+      border: 1px solid var(--hg-accent);
       border-radius: 4px;
       padding: 10px;
       font-family: sans-serif;
     }
-  </style>
+  
+    /* Refonte Sable & Givre (lot 5) : les teintes « glace » (#9fd3ee…) de la Fosse Polaire restent fixes, elles disent le froid */
+    /* Refonte Sable & Givre (2026-12-12) : la carte charge encore style.css (feuille commune
+       d'autres pages, laissée intacte) ; ses couleurs en dur sont reprises ici au thème.
+       Les marqueurs et les teintes « glace » de la Fosse Polaire restent fixes (données de la carte). */
+    #map-switcher { background: color-mix(in srgb, var(--hg-bg-0) 88%, transparent); border-color: var(--hg-line-strong); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .map-switch-btn { color: var(--hg-text-2); }
+    .map-switch-btn:hover { color: var(--hg-accent); background: color-mix(in srgb, var(--hg-accent) 10%, transparent); }
+    .map-switch-btn.active { background: var(--hg-accent); color: var(--hg-accent-ink); box-shadow: 0 0 14px -2px var(--hg-accent-glow); }
+    #map { border-color: color-mix(in srgb, var(--hg-accent) 55%, var(--hg-line-strong)); background: color-mix(in srgb, var(--hg-bg-1) 60%, transparent); }
+    #storm-timer { background: var(--hg-surface-strong); border-color: var(--hg-line-strong); color: var(--hg-accent); }
+    .admin-panel, #player-panel { background: var(--hg-surface-strong); border-color: var(--hg-line-strong); color: var(--hg-text); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .admin-panel h3, #player-panel h3 { color: var(--hg-accent); border-bottom-color: var(--hg-line); font-family: var(--hg-font-display); letter-spacing: .12em; }
+    .admin-panel input, .admin-panel select { background: var(--hg-bg-1); border-color: var(--hg-line-strong); color: var(--hg-text); }
+    .admin-panel button { background: var(--hg-accent); color: var(--hg-accent-ink); box-shadow: 0 0 10px -2px var(--hg-accent-glow); }
+    .admin-panel button:hover { box-shadow: 0 0 16px var(--hg-accent-glow); }
+    .admin-panel #coordDisplay { color: var(--hg-text-2) !important; }
+    .user-row { border-color: var(--hg-line); }
+    .category-header { color: var(--hg-accent); border-bottom-color: var(--hg-line); }
+    .player-item { border-bottom-color: var(--hg-line); }
+    .player-item:hover { background: color-mix(in srgb, var(--hg-accent) 18%, transparent); color: var(--hg-text); }
+    .toggle-players { background: var(--hg-accent); border-color: color-mix(in srgb, var(--hg-accent) 70%, var(--hg-text)); color: var(--hg-accent-ink); box-shadow: 0 0 20px var(--hg-accent-glow); }
+    .leaflet-popup-content-wrapper { background: var(--hg-surface-strong) !important; border-color: var(--hg-line-strong) !important; color: var(--hg-text) !important; }
+    .leaflet-popup-tip { background: var(--hg-surface-strong) !important; }
+    .leaflet-popup-close-button { color: var(--hg-accent) !important; }
+    .base-tooltip { background-color: var(--hg-tip-bg) !important; border-color: color-mix(in srgb, var(--hg-accent) 70%, transparent) !important; }
+    .leaflet-tooltip-top.base-tooltip::before { border-top-color: color-mix(in srgb, var(--hg-accent) 70%, transparent) !important; }
+    .leaflet-tooltip-bottom.base-tooltip::before { border-bottom-color: color-mix(in srgb, var(--hg-accent) 70%, transparent) !important; }
+    .leaflet-tooltip-left.base-tooltip::before { border-left-color: color-mix(in srgb, var(--hg-accent) 70%, transparent) !important; }
+    .leaflet-tooltip-right.base-tooltip::before { border-right-color: color-mix(in srgb, var(--hg-accent) 70%, transparent) !important; }
+    .base-tooltip div:first-child { color: var(--hg-accent); border-bottom-color: color-mix(in srgb, var(--hg-accent) 30%, transparent); text-shadow: 0 0 10px var(--hg-accent-glow); }
+    .tooltip-subtext { color: var(--hg-text-2); }
+    .base-note { color: var(--hg-accent-hi); }
+    .editable-note:hover, .base-note-add:hover { color: var(--hg-accent); text-shadow: 0 0 5px var(--hg-accent-glow); }
+    .base-note-add { color: var(--hg-text-3); }
+
+</style>
 
   <script>
     function logout() {
@@ -478,11 +518,11 @@
   </script>
 </head>
 
-<body class="fade-in">
+<body class="fade-in hg-page">
 <script src="auth-guard.js"></script>
 <script src="page-guard.js" data-page="map"></script>
   
-  <header>
+  <header data-hg-header>
     <div class="title">Maison des Havres Gris</div>
     <div class="header-controls">
       <a href="account.html" class="user-account-widget" id="ua-widget">

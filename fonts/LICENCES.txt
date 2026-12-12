@@ -1,0 +1,13 @@
+Polices auto-hébergées du système de design « Sable & Givre » (hg-design.css).
+Toutes sous licence SIL Open Font License 1.1 — https://openfontlicense.org
+Fichiers WOFF2, sous-ensemble « latin » (français complet, œ et € compris),
+récupérés depuis Google Fonts le 2026-12-12.
+
+  syncopate-400-latin.woff2, syncopate-700-latin.woff2   Syncopate — Astigmatic (Brian J. Bonislawsky)
+  inter-latin.woff2           (variable 400–700)          Inter — The Inter Project Authors (Rasmus Andersson)
+  jetbrainsmono-latin.woff2   (variable 500–600)          JetBrains Mono — The JetBrains Mono Project Authors
+  cinzel-latin.woff2          (variable 400–700)          Cinzel — Natanael Gama
+
+Pourquoi auto-hébergées : pas d'appel à un tiers (Google) à chaque page, pas de
+dépendance réseau externe, et le rendu reste identique si fonts.googleapis.com
+est lent ou bloqué.

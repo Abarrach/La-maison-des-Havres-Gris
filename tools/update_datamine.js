@@ -305,6 +305,10 @@ const STEPS = [
     outputs: ['stuff_recipes.json'],
     sources: ['Systems/Crafting/DT_ItemsCraftingRecipes.json'],
     paks: ['Systems.pak'],
+    note: 'Recettes PAR GRADE comprises (champ `grades`, 0 à 5) : même table, '
+      + '`IngredientsPerQuality` a 6 entrées pour les objets gradés. Le script refuse d\'écrire '
+      + 's\'il n\'en trouve aucune (export amputé par un .usmap en retard). '
+      + 'Contrôle : node tools/optimiseur_grades.test.cjs.',
     // PIÈGE VÉRIFIÉ (2026-09-13) : sans stuff_names.json, le script ne peut plus nommer les
     // ingrédients. Il ne s'arrête pas — il retombe sur des noms dérivés du template et
     // réécrit les 1 271 recettes avec ces noms dégradés, en n'affichant qu'un ⚠ noyé dans

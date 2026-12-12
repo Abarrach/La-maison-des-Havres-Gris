@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <title>Planificateur Landsraad</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+    <link rel="stylesheet" href="hg-design.css">
+    <script src="hg-design.js"></script>
+    <script src="hg-header.js" data-page="missions" defer></script>
     <link rel="stylesheet" href="style.css">
     <style>
         /* === MISE EN PAGE GLOBALE === */
@@ -213,7 +217,7 @@
 <script src="dune-tip.js" defer></script>
 <script src="page-guard.js" data-page="missions"></script>
 
-    <header>
+    <header data-hg-header>
         <h1>PLANIFICATEUR LANDSRAAD</h1>
         <div style="position:absolute;right:30px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px;">
           <a href="account.html" class="user-account-widget" id="ua-widget">

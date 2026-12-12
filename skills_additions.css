@@ -14,7 +14,7 @@
     font-weight: bold;
     border: 1px solid rgba(192, 132, 252, 0.3);
     margin-right: 2px;
-    font-family: monospace;
+    font-family: var(--hg-font-data);
 }
 .skill-item.active .spice-cost-badge {
     background: rgba(192, 132, 252, 0.25);
@@ -37,8 +37,8 @@
     top: auto !important; bottom: 20px !important;
     left: auto !important; right: -10px !important;
     transform: none !important; width: 160px !important;
-    background-color: rgba(20, 15, 0, 0.98) !important;
-    border: 1px solid #d4a23b !important; color: #f3c44f !important;
+    background-color: var(--hg-surface-strong) !important;
+    border: 1px solid color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)) !important; color: var(--hg-accent) !important;
     font-size: 11px !important; font-weight: bold !important;
     text-align: center !important; padding: 6px !important;
     border-radius: 4px !important; visibility: hidden; opacity: 0;
@@ -50,7 +50,7 @@
     left: auto !important; right: 12px !important;
     margin: 0 !important; border-width: 6px !important;
     border-style: solid !important;
-    border-color: #d4a23b transparent transparent transparent !important;
+    border-color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)) transparent transparent transparent !important;
 }
 .milestone-badge:hover .tooltip-text.milestone-tip { visibility: visible !important; opacity: 1 !important; }
 
@@ -59,11 +59,11 @@
 #skills-toolbar .switch-btn { font-size: 11px; padding: 7px 12px; }
 
 /* === STATISTIQUE ÉPICE (violet) dans l'encart === */
-.stat-val-spice { color: #c084fc; font-weight: bold; font-family: monospace; font-size: 12px; }
+.stat-val-spice { color: #c084fc; font-weight: bold; font-family: var(--hg-font-data); font-size: 12px; }
 
 /* === ANIMATION sur chargement d'un preset === */
 @keyframes presetFlash {
-    0% { background: rgba(212, 162, 59, 0.3); }
+    0% { background: color-mix(in srgb, var(--hg-accent) 30%, transparent); }
     100% { background: transparent; }
 }
 .skill-item.active.preset-flash { animation: presetFlash 0.4s ease-out; }
@@ -82,7 +82,7 @@
 .img-thumb-wrap {
     position: relative;
     display: inline-block;
-    border: 1px solid #5c4025;
+    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     border-radius: 4px;
     overflow: visible;
     line-height: 0;
@@ -97,7 +97,7 @@
     display: block;
 }
 .img-thumb:hover { filter: brightness(1.2); border-radius: 4px; }
-.img-thumb-wrap:hover { border-color: #d4a23b; }
+.img-thumb-wrap:hover { border-color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); }
 .img-thumb-remove {
     position: absolute;
     top: -8px;
@@ -132,21 +132,21 @@
     max-height: 100px;
     object-fit: cover;
     border-radius: 4px;
-    border: 1px solid #5c4025;
+    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     cursor: pointer;
     transition: border-color 0.2s, filter 0.2s;
 }
-.req-images-row .req-image:hover { border-color: #d4a23b; filter: brightness(1.2); box-shadow: 0 0 8px rgba(212,162,59,.35); }
+.req-images-row .req-image:hover { border-color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); filter: brightness(1.2); box-shadow: 0 0 8px color-mix(in srgb, var(--hg-accent) 35%, transparent); }
 
 /* === SELECT optgroup styling === */
-#request-type optgroup { color: #a67c33; font-style: normal; font-size: 11px; }
+#request-type optgroup { color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); font-style: normal; font-size: 11px; }
 #request-type option   { color: #fff; background: #111; font-size: 13px; }
 
 /* === TEXTAREA NOTES === */
-#request-notes:focus { outline: none; border-color: #a67c33; box-shadow: 0 0 6px rgba(166,124,51,.35); }
+#request-notes:focus { outline: none; border-color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); box-shadow: 0 0 6px color-mix(in srgb, var(--hg-accent) 35%, transparent); }
 
 /* === COMPTEUR NOTES === */
-#notes-counter { transition: color 0.3s; font-family: monospace; }
+#notes-counter { transition: color 0.3s; font-family: var(--hg-font-data); }
 
 /* =========================================
    SIMULATEUR DE PROGRESSION (DELTA)
@@ -154,22 +154,22 @@
 
 #delta-panel {
     margin: 0 20px 8px 20px;
-    background: rgba(10, 6, 2, 0.75);
-    border: 1px solid #3b2a16;
+    background: color-mix(in srgb, var(--hg-bg-0) 75%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     border-radius: 6px;
     padding: 12px 16px;
     backdrop-filter: blur(4px);
 }
 
 .delta-title {
-    color: #d4a23b;
-    font-family: 'Cinzel', serif;
+    color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
+    font-family: var(--hg-font-display);
     font-size: 12px;
     font-weight: bold;
     letter-spacing: 1px;
     text-transform: uppercase;
     margin-bottom: 10px;
-    border-bottom: 1px solid #3b2a16;
+    border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     padding-bottom: 6px;
 }
 
@@ -188,21 +188,21 @@
 
 .delta-field label {
     font-size: 10px;
-    color: #888;
+    color: var(--hg-text-2);
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    font-family: 'Cinzel', serif;
+    font-family: var(--hg-font-display);
 }
 
 .delta-field select,
 .delta-field input[type="number"] {
     background: #111;
     color: #fff;
-    border: 1px solid #3b2a16;
+    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     border-radius: 4px;
     padding: 6px 10px;
     font-size: 13px;
-    font-family: monospace;
+    font-family: var(--hg-font-data);
     transition: border-color 0.2s;
 }
 .delta-field select { min-width: 160px; }
@@ -211,8 +211,8 @@
 .delta-field select:focus,
 .delta-field input[type="number"]:focus {
     outline: none;
-    border-color: #a67c33;
-    box-shadow: 0 0 5px rgba(166,124,51,.25);
+    border-color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
+    box-shadow: 0 0 5px color-mix(in srgb, var(--hg-accent) 25%, transparent);
 }
 
 /* === RÉSULTATS === */
@@ -221,7 +221,7 @@
 }
 
 .delta-warn {
-    color: #ff6b6b;
+    color: var(--hg-danger);
     font-size: 12px;
     font-style: italic;
 }
@@ -235,7 +235,7 @@
 
 .delta-stat {
     background: rgba(255,255,255,0.03);
-    border: 1px solid #2a1e0e;
+    border: 1px solid var(--hg-bg-2);
     border-radius: 6px;
     padding: 8px 16px;
     text-align: center;
@@ -246,13 +246,13 @@
 .delta-stat-val {
     font-size: 22px;
     font-weight: bold;
-    font-family: monospace;
+    font-family: var(--hg-font-data);
     line-height: 1.1;
 }
 
 .delta-stat-lbl {
     font-size: 10px;
-    color: #555;
+    color: var(--hg-text-3);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-top: 3px;
@@ -260,10 +260,10 @@
 
 .delta-detail {
     font-size: 11px;
-    color: #555;
+    color: var(--hg-text-3);
     text-align: center;
     font-style: italic;
     margin-top: 4px;
 }
 
-.delta-detail b { color: #888; }
+.delta-detail b { color: var(--hg-text-2); }

@@ -13,7 +13,7 @@ $input = json_decode($raw, true) ?? [];
 
 // --- Contrôle d'accès serveur (basé sur la session du site, plus de token en dur) ---
 $organize_actions = ['list', 'open_sorties', 'new_soiree', 'close_soiree', 'reopen_sortie', 'save_assign', 'save_analyse', 'history', 'sortie_detail', 'delete_sortie', 'save_sop_content', 'role_stats', 'save_presence', 'publish_shares'];
-$member_actions   = ['init', 'get_assign', 'my_debrief', 'save_debrief', 'public_history', 'public_sortie', 'me', 'my_activity', 'get_sop_content'];
+$member_actions   = ['init', 'get_assign', 'my_debrief', 'save_debrief', 'public_history', 'public_sortie', 'me', 'my_activity', 'get_sop_content', 'agenda'];
 $admin_only       = ['get_orga', 'set_orga', 'activity_report'];
 if      (in_array($action, $admin_only, true))       epice_require_admin();
 elseif  (in_array($action, $organize_actions, true)) epice_require_organize();
@@ -802,6 +802,61 @@ switch ($action) {
         }
         write_data($d);
         out(true, ['message' => 'Sortie supprimée']);
+
+    // Agenda pour l'encart « Prochaine sortie » de l'accueil (menu.html).
+    // TOUTES les activités planifiées par le bot (épice dans debriefs.json, le reste dans
+    // discord_sorties.json) : activité, titre (celui de l'annonce, déjà public sur Discord),
+    // horaire, NOMBRE d'inscrits et lien vers l'annonce. Jamais de nom : ni organisateur,
+    // ni inscrits — qui organise / qui participe reste réservé aux admins.
+    case 'agenda':
+        $paris = new DateTimeZone('Europe/Paris');
+        $now   = time();
+        // Libellés et icônes des activités : la table SORTIE_TYPES vit dans le bot, qu'on ne
+        // peut pas inclure (il traite une requête Discord dès son chargement). On la relit
+        // dans le source ; une activité introuvable garde un libellé générique.
+        $types = [];
+        $src = @file_get_contents(__DIR__ . '/discord_sortie.php');
+        // Seulement le bloc SORTIE_TYPES : les familles (SORTIE_CATEGORIES) réutilisent des clés.
+        if ($src !== false && ($p = strpos($src, 'const SORTIE_TYPES = [')) !== false) $src = substr($src, $p, (strpos($src, "\n];", $p) ?: strlen($src)) - $p);
+        if ($src !== false && preg_match_all("/'([a-z0-9_]+)'\s*=>\s*\[\s*'label'\s*=>\s*'((?:[^'\\\\]|\\\\.)*)'\s*,\s*'icon'\s*=>\s*'([^']*)'/u", $src, $mm, PREG_SET_ORDER)) {
+            foreach ($mm as $m) $types[$m[1]] = ['label' => stripslashes($m[2]), 'icon' => $m[3]];
+        }
+        $dureeH = function ($d) {
+            $d = trim((string)$d);
+            if ($d === '') return 4.0;                          // même défaut que la purge
+            if (ctype_digit($d)) return (float)$d;
+            if (preg_match('/^(\d+)\s*h\s*(\d+)?$/i', $d, $m)) return (float)$m[1] + (isset($m[2]) && $m[2] !== '' ? ((int)$m[2]) / 60 : 0);
+            if (preg_match('/^\d+(?:[.,]\d+)?$/', $d)) return (float)str_replace(',', '.', $d);
+            return 4.0;
+        };
+        $dfile  = __DIR__ . '/data/discord_sorties.json';
+        $dstore = file_exists($dfile) ? (json_decode(file_get_contents($dfile), true) ?: []) : [];
+        $items  = [];
+        foreach ([read_data()['sorties'] ?? [], $dstore['sorties'] ?? []] as $lot) {
+            foreach ((array)$lot as $s) {
+                if (($s['statut'] ?? 'ouverte') !== 'ouverte') continue;
+                $date = trim((string)($s['date'] ?? '')); $heure = trim((string)($s['heure'] ?? ''));
+                $dt = DateTime::createFromFormat('Y-m-d H:i', $date . ' ' . $heure, $paris);
+                if (!($dt instanceof DateTime)) continue;
+                $debut = $dt->getTimestamp();
+                $fin   = $debut + (int)round($dureeH($s['duree'] ?? '') * 3600);
+                if ($fin <= $now) continue;                       // terminée (pas encore purgée)
+                $type = (string)($s['type'] ?? 'epice');
+                $t    = $types[$type] ?? ['label' => ($type === 'epice' ? 'Épice' : 'Activité de guilde'), 'icon' => '🛡️'];
+                $inscrits = 0;
+                foreach ((array)($s['signups'] ?? []) as $su) if (($su['statut'] ?? 'present') === 'present') $inscrits++;
+                // Lien vers l'annonce : seulement si le bot a bien posté le message.
+                $dc   = (array)($s['discord'] ?? []);
+                $ids  = [(string)($dc['guild_id'] ?? ''), (string)($dc['channel_id'] ?? ''), (string)($dc['message_id'] ?? '')];
+                $lien = (count(array_filter($ids, fn($x) => ctype_digit($x))) === 3) ? 'https://discord.com/channels/' . implode('/', $ids) : '';
+                $titre = trim((string)($s['titre'] ?? ''));
+                if (preg_match('/^.{0,90}/us', $titre, $mt)) $titre = $mt[0];   // par caractères (pas de mbstring ici)
+                $items[] = ['activite' => $t['label'], 'icone' => $t['icon'], 'titre' => $titre, 'lien' => $lien, 'debut' => $debut, 'fin' => $fin,
+                            'duree' => trim((string)($s['duree'] ?? '')), 'inscrits' => $inscrits, 'en_cours' => $debut <= $now];
+            }
+        }
+        usort($items, fn($a, $b) => $a['debut'] <=> $b['debut']);
+        out(true, ['sorties' => array_slice($items, 0, 20), 'maintenant' => $now]);
 
     // Identité + droits de l'utilisateur courant (pour l'UI)
     case 'me':

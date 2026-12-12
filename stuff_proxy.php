@@ -8,6 +8,7 @@
  *   généré depuis une machine non bloquée (IP résidentielle) :
  *     • stuff_data.json     → liste compacte des items (armes/armures/augments/utilitaires)
  *     • stuff_recipes.json  → recettes (ingrédients + quantités) par id
+ *                             + « grades » : recette au grade 0..5 (objets gradés, cf. build_recipes_from_datamine.js)
  *   Régénérer après chaque patch du jeu avec tools/build_stuff_snapshot.js.
  *
  * Le proxy reste HYBRIDE : il TENTE le live (au cas où le serveur serait un jour
@@ -191,22 +192,30 @@ if (isset($_GET['id'])) {
         $root = is_array($flat) ? stuff_resolve($flat, 0) : null;
         if (is_array($root)) {
             $recipes = [];
+            $grades = null;  // recette par grade (index = grade 0..5), même format que stuff_recipes.json
             foreach (($root['recipes'] ?? []) as $rec) {
-                $first = ($rec['qualityLevels'] ?? [])[0] ?? null;
-                $ings = [];
-                foreach (($first['ingredients'] ?? []) as $ing) {
-                    $e = $ing['entity'] ?? [];
-                    $ings[] = ['id' => $e['id'] ?? '', 'name' => $e['name'] ?? '?',
-                               'icon' => $e['iconPath'] ?? '', 'qty' => $ing['quantity'] ?? 0];
+                $levels = [];
+                foreach (($rec['qualityLevels'] ?? []) as $lvl) {
+                    $ings = [];
+                    foreach (($lvl['ingredients'] ?? []) as $ing) {
+                        $e = $ing['entity'] ?? [];
+                        $ings[] = ['id' => $e['id'] ?? '', 'name' => $e['name'] ?? '?',
+                                   'icon' => $e['iconPath'] ?? '', 'qty' => $ing['quantity'] ?? 0];
+                    }
+                    $levels[] = $ings;
                 }
+                $ings = $levels[0] ?? [];
                 if ($ings) $recipes[] = ['output' => $rec['outputQuantity'] ?? 1, 'ingredients' => $ings];
+                if ($grades === null && count($levels) > 1) $grades = $levels;
             }
-            $out = json_encode([
+            $outArr = [
                 'id' => $root['id'] ?? $id, 'name' => $root['name'] ?? '',
                 'description' => $root['description'] ?? '', 'tier' => $root['tier'] ?? null,
                 'rarity' => $root['rarity'] ?? null, 'vendorPrice' => $root['baseBuyFromVendorPrice'] ?? null,
                 'stats' => stuff_compact_stats($root['stats'] ?? []), 'recipes' => $recipes,
-            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            ];
+            if ($grades !== null) $outArr['grades'] = $grades;
+            $out = json_encode($outArr, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             file_put_contents($f, $out);
             echo $out;
             exit;

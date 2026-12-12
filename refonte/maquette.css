@@ -1,0 +1,7 @@
+/* Propre aux maquettes de refonte/ : bandeau « maquette ». Ne pas inclure en production. */
+.hg-mock-note { position: fixed; right: 16px; bottom: 16px; z-index: 60; max-width: 300px; padding: 10px 14px; font-size: .72rem; line-height: 1.45;
+  color: var(--hg-text-2); background: var(--hg-surface-strong); border: 1px dashed var(--hg-line-strong); border-radius: var(--hg-r-sm); }
+.hg-mock-note b { color: var(--hg-signal); }
+.hg-mock-note button { all: unset; cursor: pointer; float: right; margin: -4px -6px 0 8px; padding: 0 6px; font-size: 1rem; color: var(--hg-text-3); }
+.hg-mock-note button:hover { color: var(--hg-text); }
+@media (max-width: 620px) { .hg-mock-note { display: none; } }

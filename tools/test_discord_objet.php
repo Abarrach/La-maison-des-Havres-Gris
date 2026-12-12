@@ -120,7 +120,7 @@ $egal('Deep Desert de la semaine : un site + renvoi vers /carte plan', true,
     count($lx) === 1 && strpos($lx[0], 'Deep Desert cette semaine') !== false && strpos($lx[0], '(+1 autre site, `/carte plan`)') !== false);
 $egal('sans relevé publié : rien sur le Deep Desert', [], do_lieux(do_par_id($items, 'bodyfluidextractor_unique_poison_06'), $data, false));
 $lx = do_lieux(do_par_id($items, 'heavypistol_unique_headshot_06'), $data, false);
-$egal('lieu nommé avec sa chance', ['📍 **Lieux nommés** : Station expérimentale (Poison) 15,1 % — *chance par coffre ultra-rare*'], $lx);
+$egal('lieu nommé avec sa chance', ['📍 **Lieux nommés** : Station expérimentale (Poison) 11,9 % — *chance par coffre ultra-rare*'], $lx);
 $mendia = null; foreach ($items as $it) if ($it['name'] === 'Bottes de Mendia') $mendia = $it;
 $lx = do_lieux($mendia, $data, false);
 $egal('coffres de schémas : types de lieux, sans chance', true, count($lx) === 1 && strpos($lx[0], 'sans chance connue') !== false && strpos($lx[0], '%') === false);
@@ -130,6 +130,27 @@ $avecLieux = array_slice(array_column(array_filter($items, function ($i) use ($d
 $f = do_fiches($avecLieux, $dataDD, 'https://exemple');
 $egal('10 fiches avec lieux : sous 6000 caractères', [10, true], [count($f), do_taille($f) <= 6000]);
 $egal('coupe en caractères', 'éé…', do_couper('ééééé', 3));
+
+// ---- Recette (stuff_recipes.json, dataminé) -----------------------------------------
+$rec = do_recettes();
+$r = do_recette('combat_heavy_unique_reinforced_top_06', $rec);
+$egal('objet gradé : recette au grade 5', [5, 'water', 3200], [$r['grade'], $r['ings'][0]['id'], $r['ings'][0]['qty']]);
+$egal('objet gradé : aucun 9999 (sentinelle « pas fabricable »)', false,
+    (bool)array_filter($r['ings'], function ($g) { return $g['qty'] === 9999; }));
+$egal('augment fabricable à un seul grade : ce grade', 1, do_recette('t6_augment_damage2', $rec)['grade']);
+$egal('objet non gradé : recette unique, quantité produite', [null, 30], (function () use ($rec) {
+    $r = do_recette('ammo', $rec); return [$r['grade'], $r['output']]; })());
+$egal('objet sans recette : rien', null, do_recette('objet_qui_n_existe_pas', $rec));
+$txt = do_recette_txt(do_recette('combat_heavy_unique_reinforced_top_06', $rec), false, true);
+$egal('texte complet', "**Recette au grade 5** — *les autres grades dans l'optimiseur*\nEau ×3 200 · Lingot de plastanium ×",
+    substr($txt, 0, strlen("**Recette au grade 5** — *les autres grades dans l'optimiseur*\nEau ×3 200 · Lingot de plastanium ×")));
+$egal('texte compact : 4 ingrédients et le reste compté', 1, preg_match('/^\*\*Recette au grade 5\*\*\n(?:[^·]+ · ){3}[^·]+ \(\+3\)$/u',
+    do_recette_txt(do_recette('combat_heavy_unique_reinforced_top_06', $rec), true, true)));
+$f = do_fiches(['combat_heavy_unique_reinforced_top_06'], $data, 'https://exemple');
+$egal('la fiche porte la recette', true, strpos($f[0]['description'], '**Recette au grade 5**') !== false);
+$egal('retirer la recette laisse le reste intact', true, (function () use ($f) {
+    $s = do_sans_recette($f[0]['description']);
+    return strpos($s, 'Recette') === false && strpos($s, '[Fiche gaming.tools]') !== false && strpos($s, "\n\n[Fiche") !== false; })());
 
 echo $ko ? implode("\n", $ko) . "\n\n" . count($ko) . " échec(s) sur {$n}\n" : "OK ({$n})\n";
 exit($ko ? 1 : 0);

@@ -1,0 +1,325 @@
+/* =====================================================================
+   HAVRES GRIS — Système de design « Sable & Givre »   (socle, lot 1)
+
+   Jetons (couleurs, typo, espaces, mouvements) + composants communs.
+   Deux thèmes, mêmes jetons, posés par hg-design.js sur <html> :
+     <html data-theme="sable">  → Arrakis, désert, or d'épice + bleu Ibad (défaut)
+     <html data-theme="givre">  → Fosse Polaire, glace + braise (la chaleur = la survie)
+   Aucun composant ne porte de couleur en dur : tout passe par var(--…).
+
+   INCLURE SANS RIEN CASSER : ce fichier ne touche à aucun élément HTML nu
+   tant que la page ne l'a pas demandé. Les styles de base (fond, police,
+   liens, box-sizing…) ne s'appliquent qu'aux pages migrées, qui portent
+   <body class="hg-page">. Les composants sont tous préfixés .hg-*.
+
+   Polices auto-hébergées dans fonts/ (chemins relatifs à CE fichier : il
+   marche donc aussi depuis epice/, bd/, jeux/ via ../hg-design.css).
+   ===================================================================== */
+
+/* ---------- 0. Polices (fonts/LICENCES.txt) ---------- */
+@font-face { font-family: 'Syncopate'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(fonts/syncopate-400-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Syncopate'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(fonts/syncopate-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500 600; font-display: swap;
+  src: url(fonts/jetbrainsmono-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(fonts/cinzel-latin.woff2) format('woff2'); }
+
+/* ---------- 1. Jetons communs ---------- */
+:root {
+  /* Typographie */
+  --hg-font-display: 'Syncopate', 'Segoe UI', sans-serif;   /* titres larges, capitales espacées */
+  --hg-font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif; /* interface et texte courant */
+  --hg-font-data: 'JetBrains Mono', 'Consolas', monospace;  /* chiffres, statistiques, minuteurs */
+  --hg-font-lore: 'Cinzel', Georgia, serif;                 /* BD et chroniques UNIQUEMENT (décision 2026-12-12) */
+
+  --hg-fs-xs: .75rem; --hg-fs-sm: .8125rem; --hg-fs-md: .9375rem; --hg-fs-lg: 1.125rem;
+  --hg-fs-xl: 1.5rem; --hg-fs-2xl: 2.25rem; --hg-fs-hero: clamp(2.4rem, 6.2vw, 5.6rem);
+  --hg-track-wide: .32em; --hg-track-mid: .16em;
+
+  /* Espaces (pas de 4 px) et rayons */
+  --hg-s1: 4px; --hg-s2: 8px; --hg-s3: 12px; --hg-s4: 16px; --hg-s5: 24px; --hg-s6: 32px; --hg-s7: 48px; --hg-s8: 72px;
+  --hg-r-sm: 6px; --hg-r-md: 10px; --hg-r-lg: 16px; --hg-r-pill: 999px;
+
+  /* Mouvement */
+  --hg-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --hg-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --hg-t-fast: 140ms; --hg-t-mid: 260ms; --hg-t-slow: 520ms;
+
+  --hg-header-h: 64px;
+}
+
+/* ---------- 2. Thème SABLE (défaut) ---------- */
+:root, [data-theme="sable"] {
+  --hg-bg-0: #070403;
+  --hg-bg-1: #110a05;
+  --hg-bg-2: #1b1008;
+  --hg-surface: rgba(30, 19, 10, .58);
+  --hg-surface-strong: rgba(22, 13, 7, .9);
+  --hg-surface-hover: rgba(48, 30, 14, .7);
+  --hg-line: rgba(240, 196, 128, .13);
+  --hg-line-strong: rgba(240, 196, 128, .32);
+  --hg-text: #f4e7cf;
+  --hg-text-2: #c4ab84;
+  --hg-text-3: #7f6a4b;
+  --hg-accent: #eba443;          /* or d'épice */
+  --hg-accent-hi: #ffd98a;
+  --hg-accent-ink: #1d1006;      /* texte posé sur l'accent */
+  --hg-accent-glow: rgba(235, 164, 67, .42);
+  --hg-signal: #4fb4ff;          /* bleu Ibad : ce qui est « vivant », sélectionné, en cours */
+  --hg-signal-glow: rgba(79, 180, 255, .35);
+  --hg-ok: #7cc982; --hg-warn: #f2b84b; --hg-danger: #ef6a4f;
+  --hg-rar-common: #b9a585; --hg-rar-unique: #c58bff; --hg-rar-memento: #5fd6b8;
+  --hg-grain: .07;               /* intensité du grain photo */
+  --hg-logo-filter: none;
+  --hg-img-tint: rgba(0,0,0,0);  /* surimpression des vignettes */
+  --hg-img-filter: saturate(1.05) contrast(1.05);
+  /* Infobulles dune-tip.js (qui garde ses couleurs actuelles en repli sur les pages non migrées) */
+  --hg-tip-bg: rgba(22, 13, 7, .94); --hg-tip-line: rgba(240, 196, 128, .32); --hg-tip-text: #f4e7cf; --hg-tip-weight: 500;
+}
+
+/* ---------- 3. Thème GIVRE ---------- */
+[data-theme="givre"] {
+  --hg-bg-0: #02060c;
+  --hg-bg-1: #06101c;
+  --hg-bg-2: #0b1a2b;
+  --hg-surface: rgba(16, 36, 58, .5);
+  --hg-surface-strong: rgba(8, 20, 34, .9);
+  --hg-surface-hover: rgba(28, 58, 88, .6);
+  --hg-line: rgba(170, 225, 255, .15);
+  --hg-line-strong: rgba(170, 225, 255, .36);
+  --hg-text: #e9f6ff;
+  --hg-text-2: #a3c2d8;
+  --hg-text-3: #5d7a92;
+  --hg-accent: #8fe1ff;          /* glace */
+  --hg-accent-hi: #e8fbff;
+  --hg-accent-ink: #041320;
+  --hg-accent-glow: rgba(143, 225, 255, .4);
+  --hg-signal: #ff8a4c;          /* braise : chaleur, en cours, sélection */
+  --hg-signal-glow: rgba(255, 138, 76, .38);
+  --hg-ok: #6fe0b0; --hg-warn: #ffc86b; --hg-danger: #ff6f7d;
+  --hg-rar-common: #9fb4c6; --hg-rar-unique: #c3a1ff; --hg-rar-memento: #6ff0d0;
+  --hg-grain: .05;
+  --hg-logo-filter: none;  /* blason givré dédié : img/logoguilde_givre_entete.webp */
+  --hg-img-tint: rgba(40, 120, 190, .38);
+  --hg-img-filter: saturate(.55) contrast(1.08) brightness(.95);
+  --hg-tip-bg: rgba(8, 20, 34, .94); --hg-tip-line: rgba(170, 225, 255, .36); --hg-tip-text: #e9f6ff;
+}
+
+/* ---------- 4. Base — UNIQUEMENT pour les pages migrées (<body class="hg-page">) ----------
+   Spécificité nulle (:where) : c'est une remise à zéro, toute règle de la page ou d'un
+   composant .hg-* passe devant (sinon « .hg-page a » battrait « .hg-btn » : texte or sur bouton or). */
+:where(.hg-page, .hg-page *), :where(.hg-page *)::before, :where(.hg-page *)::after { box-sizing: border-box; }
+:where(html:has(> body.hg-page)) { color-scheme: dark; background: var(--hg-bg-0); scroll-behavior: smooth; }
+:where(body.hg-page) {
+  margin: 0; min-height: 100vh;
+  font-family: var(--hg-font-ui); font-size: var(--hg-fs-md); line-height: 1.55;
+  color: var(--hg-text); background: var(--hg-bg-0);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--hg-t-slow) var(--hg-ease-out), color var(--hg-t-slow) var(--hg-ease-out);
+}
+:where(.hg-page) a { color: var(--hg-accent); text-decoration: none; }
+:where(.hg-page) a:hover { color: var(--hg-accent-hi); }
+:where(.hg-page) ::selection { background: var(--hg-accent); color: var(--hg-accent-ink); }
+:where(.hg-page) :focus-visible { outline: 2px solid var(--hg-signal); outline-offset: 3px; border-radius: 4px; }
+:where(.hg-page, .hg-page *) { scrollbar-width: thin; scrollbar-color: var(--hg-line-strong) transparent; }
+
+/* Fond d'ambiance fixe : dégradé + grain */
+.hg-backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(1200px 700px at 80% -10%, color-mix(in srgb, var(--hg-accent) 16%, transparent), transparent 70%),
+    radial-gradient(900px 600px at -10% 110%, color-mix(in srgb, var(--hg-signal) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--hg-bg-1), var(--hg-bg-0) 60%);
+}
+/* (Motif de courbes de niveau retiré le 2026-12-12 : jugé malheureux au défilement. Restent dégradé + grain.) */
+.hg-backdrop::after { content: ''; position: absolute; inset: 0; opacity: var(--hg-grain); mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Pages migrées qui chargent encore style.css (lot 4) : son fond photo, son voile et le
+   filigrane du blason passent derrière le fond d'ambiance. Le corps devient transparent pour
+   laisser voir .hg-backdrop (un fond de body se peint par-dessus un enfant fixe en z-index négatif). */
+html:has(> body.hg-page) { background: var(--hg-bg-0); }
+body.hg-page { background: transparent; }
+body.hg-page::before, body.hg-page::after { content: none; }
+/* Particules (sable / neige) — canvas dessiné par hg-design.js */
+#hg-particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; }
+
+/* ---------- 5. Typographie ---------- */
+.hg-display { font-family: var(--hg-font-display); font-weight: 700; text-transform: uppercase;
+  letter-spacing: var(--hg-track-wide); line-height: 1.05; }
+.hg-eyebrow { font-family: var(--hg-font-ui); font-size: var(--hg-fs-xs); font-weight: 600; text-transform: uppercase;
+  letter-spacing: var(--hg-track-mid); color: var(--hg-accent); display: inline-flex; align-items: center; gap: 10px; }
+.hg-eyebrow::before { content: ''; width: 22px; height: 1px; background: currentColor; opacity: .7; }
+.hg-h2 { font-family: var(--hg-font-display); font-size: var(--hg-fs-lg); font-weight: 700; text-transform: uppercase;
+  letter-spacing: var(--hg-track-mid); margin: 0; }
+.hg-muted { color: var(--hg-text-2); }
+.hg-faint { color: var(--hg-text-3); }
+.hg-num { font-family: var(--hg-font-data); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+/* ---------- 6. En-tête commun ---------- */
+.hg-header { position: sticky; top: 0; z-index: 50; height: var(--hg-header-h);
+  display: flex; align-items: center; gap: var(--hg-s5); padding: 0 clamp(16px, 3vw, 40px);
+  background: color-mix(in srgb, var(--hg-bg-0) 62%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--hg-line); }
+.hg-brand { display: flex; align-items: center; gap: 12px; color: var(--hg-text); }
+.hg-brand img { height: 40px; filter: var(--hg-logo-filter) drop-shadow(0 0 10px var(--hg-accent-glow)); transition: filter var(--hg-t-slow); }
+.hg-brand .logo-givre { display: none; }
+[data-theme="givre"] .hg-brand .logo-givre { display: block; }
+[data-theme="givre"] .hg-brand .logo-sable { display: none; }
+.hg-brand b { font-family: var(--hg-font-display); font-size: .78rem; letter-spacing: .34em; font-weight: 700; }
+.hg-brand b, .hg-brand small { white-space: nowrap; }
+.hg-brand small { display: block; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--hg-text-3); }
+.hg-nav { display: flex; gap: 2px; margin-left: var(--hg-s4); }
+.hg-nav a { color: var(--hg-text-2); font-size: var(--hg-fs-sm); font-weight: 500; padding: 8px 12px; border-radius: var(--hg-r-sm);
+  transition: color var(--hg-t-fast), background var(--hg-t-fast); }
+.hg-nav a:hover, .hg-nav a[aria-current] { color: var(--hg-text); background: var(--hg-surface-hover); }
+@media (max-width: 1100px) { .hg-nav { display: none; } }
+.hg-header-end { margin-left: auto; display: flex; align-items: center; gap: var(--hg-s3); }
+.hg-crumb { color: var(--hg-text-3); font-size: var(--hg-fs-sm); display: flex; gap: 8px; align-items: center; }
+.hg-crumb a { color: var(--hg-text-2); } .hg-crumb b { color: var(--hg-text); font-weight: 600; }
+
+/* En-tête commun (hg-header.js) créé sur une page qui n'en avait pas */
+.hg-header-cree { position: sticky; top: 0; z-index: 2000; height: var(--hg-header-h); }
+
+/* Recherche rapide (Ctrl+K) */
+.hg-kbd-btn { display: flex; align-items: center; gap: 10px; min-width: 210px; padding: 7px 10px 7px 12px;
+  color: var(--hg-text-3); font: inherit; font-size: var(--hg-fs-sm); cursor: pointer;
+  background: var(--hg-surface); border: 1px solid var(--hg-line); border-radius: var(--hg-r-md); transition: border-color var(--hg-t-fast); }
+.hg-kbd-btn:hover { border-color: var(--hg-line-strong); color: var(--hg-text-2); }
+.hg-kbd-btn kbd { margin-left: auto; font-family: var(--hg-font-data); font-size: .7rem; padding: 2px 6px;
+  border: 1px solid var(--hg-line-strong); border-radius: 4px; color: var(--hg-text-2); }
+
+/* Avatar */
+.hg-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+  background: linear-gradient(135deg, var(--hg-accent), color-mix(in srgb, var(--hg-accent) 30%, var(--hg-bg-2)));
+  color: var(--hg-accent-ink); box-shadow: 0 0 0 2px var(--hg-bg-0), 0 0 0 3px var(--hg-line-strong); }
+
+/* ---------- 7. Bascule de thème Sable / Givre ---------- */
+.hg-theme-switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px;
+  border-radius: var(--hg-r-pill); background: var(--hg-surface); border: 1px solid var(--hg-line); isolation: isolate; }
+.hg-theme-switch button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; justify-content: center;
+  padding: 6px 12px; font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--hg-text-3); border-radius: var(--hg-r-pill); transition: color var(--hg-t-mid); }
+.hg-theme-switch button svg { width: 15px; height: 15px; }
+.hg-theme-switch button[aria-pressed="true"] { color: var(--hg-accent-ink); }
+.hg-theme-switch::before { content: ''; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+  border-radius: var(--hg-r-pill); background: linear-gradient(135deg, var(--hg-accent-hi), var(--hg-accent));
+  box-shadow: 0 0 18px var(--hg-accent-glow); transition: transform var(--hg-t-slow) var(--hg-ease-spring); }
+[data-theme="givre"] .hg-theme-switch::before { transform: translateX(100%); }
+
+/* Transition de thème : front de tempête circulaire (View Transitions API) */
+/* La bascule pose html.hg-vt-theme le temps de l'animation : le cercle est animé en JS. */
+html.hg-vt-theme::view-transition-old(root), html.hg-vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.hg-vt-theme::view-transition-new(root) { z-index: 2; }
+
+/* Transitions ENTRE pages (lot 2) : fondu court du contenu, l'en-tête commun reste en place
+   (view-transition-name posé par hg-header.js). Navigateurs sans support : changement de page normal. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: hg-vt-out .18s var(--hg-ease-out) both; }
+  ::view-transition-new(root) { animation: hg-vt-in .32s var(--hg-ease-out) both; }
+}
+@keyframes hg-vt-out { to { opacity: 0; } }
+@keyframes hg-vt-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- 8. Boutons ---------- */
+.hg-btn { --b-bg: var(--hg-surface); --b-fg: var(--hg-text); --b-bd: var(--hg-line-strong);
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 22px; font: 600 var(--hg-fs-sm)/1 var(--hg-font-ui); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--b-fg); background: var(--b-bg); border: 1px solid var(--b-bd); border-radius: var(--hg-r-sm);
+  cursor: pointer; transition: transform var(--hg-t-fast) var(--hg-ease-out), box-shadow var(--hg-t-mid), background var(--hg-t-mid), border-color var(--hg-t-mid); }
+.hg-btn:hover { transform: translateY(-2px); border-color: var(--hg-accent); box-shadow: 0 10px 30px -10px var(--hg-accent-glow); color: var(--b-fg); }
+.hg-btn:active { transform: translateY(0) scale(.98); }
+.hg-btn--primary { --b-bg: linear-gradient(135deg, var(--hg-accent-hi), var(--hg-accent) 55%); --b-fg: var(--hg-accent-ink); --b-bd: transparent;
+  box-shadow: 0 8px 28px -8px var(--hg-accent-glow), inset 0 1px 0 rgba(255,255,255,.35); }
+/* Reflet qui balaie le bouton principal au survol */
+.hg-btn--primary::after { content: ''; position: absolute; inset: 0; transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transition: transform .7s var(--hg-ease-out); }
+.hg-btn--primary:hover::after { transform: translateX(120%) skewX(-20deg); }
+.hg-btn--ghost { --b-bg: transparent; --b-bd: transparent; color: var(--hg-text-2); }
+.hg-btn--signal { --b-bd: color-mix(in srgb, var(--hg-signal) 60%, transparent); --b-fg: var(--hg-signal); }
+.hg-btn svg { width: 16px; height: 16px; }
+.hg-btn--sm { padding: 8px 12px; font-size: .7rem; }
+
+/* ---------- 9. Panneaux « réticule » ---------- */
+/* Panneau en verre fumé, liseré fin et COINS DE RÉTICULE : la signature visuelle (holo-tables de Dune). */
+.hg-panel { position: relative; background: var(--hg-surface); border: 1px solid var(--hg-line); border-radius: var(--hg-r-md);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 20px 50px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04); }
+.hg-reticle { --c: var(--hg-accent); --l: 14px; }
+.hg-reticle::before, .hg-reticle::after { content: ''; position: absolute; width: var(--l); height: var(--l); pointer-events: none;
+  border: 1.5px solid var(--c); opacity: .75; transition: all var(--hg-t-mid) var(--hg-ease-out); }
+.hg-reticle::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: var(--hg-r-md); }
+.hg-reticle::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: var(--hg-r-md); }
+.hg-panel-head { display: flex; align-items: center; gap: var(--hg-s3); padding: var(--hg-s4) var(--hg-s5); border-bottom: 1px solid var(--hg-line); }
+.hg-panel-body { padding: var(--hg-s5); }
+
+/* ---------- 10. Puces, filtres, pastilles ---------- */
+.hg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: var(--hg-fs-sm); font-weight: 500;
+  color: var(--hg-text-2); background: transparent; border: 1px solid var(--hg-line); border-radius: var(--hg-r-pill); cursor: pointer;
+  transition: all var(--hg-t-fast); font-family: var(--hg-font-ui); }
+.hg-chip:hover { color: var(--hg-text); border-color: var(--hg-line-strong); }
+.hg-chip[aria-pressed="true"] { color: var(--hg-accent-ink); background: var(--hg-accent); border-color: var(--hg-accent); box-shadow: 0 0 16px -4px var(--hg-accent-glow); }
+.hg-chip .n { font-family: var(--hg-font-data); font-size: .7rem; opacity: .7; }
+.hg-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--hg-r-pill);
+  font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--hg-accent); background: color-mix(in srgb, var(--hg-accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--hg-accent) 35%, transparent); }
+.hg-badge--signal { color: var(--hg-signal); background: color-mix(in srgb, var(--hg-signal) 14%, transparent); border-color: color-mix(in srgb, var(--hg-signal) 40%, transparent); }
+.hg-badge--live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: hg-pulse 1.6s infinite; }
+@keyframes hg-pulse { 50% { opacity: .3; } }
+
+/* ---------- 11. Champs ---------- */
+.hg-input { width: 100%; padding: 11px 14px 11px 38px; font: inherit; font-size: var(--hg-fs-sm); color: var(--hg-text);
+  background: var(--hg-surface-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 12px 50%/16px no-repeat;
+  border: 1px solid var(--hg-line); border-radius: var(--hg-r-sm); transition: border-color var(--hg-t-fast), box-shadow var(--hg-t-fast); }
+.hg-input:focus { outline: none; border-color: var(--hg-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hg-accent) 18%, transparent); }
+.hg-input::placeholder { color: var(--hg-text-3); }
+
+/* ---------- 12. Tuiles statistiques ---------- */
+.hg-stat { padding: var(--hg-s4); border-radius: var(--hg-r-md); background: var(--hg-surface); border: 1px solid var(--hg-line); position: relative; overflow: hidden; }
+.hg-stat-label { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--hg-text-3); }
+.hg-stat-value { font-family: var(--hg-font-data); font-size: 1.6rem; font-weight: 600; color: var(--hg-text); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.hg-stat-value small { font-size: .55em; color: var(--hg-text-2); font-weight: 500; margin-left: 4px; }
+.hg-bar { height: 4px; border-radius: 2px; background: var(--hg-line); margin-top: 10px; overflow: hidden; }
+.hg-bar > i { display: block; height: 100%; width: var(--hg-v, 0%); border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hg-accent) 40%, transparent), var(--hg-accent));
+  box-shadow: 0 0 10px var(--hg-accent-glow); transition: width .9s var(--hg-ease-out); }
+
+/* ---------- 13. Infobulle ---------- */
+/* Rien ici : dune-tip.js lit --hg-tip-bg / --hg-tip-line / --hg-tip-text / --hg-font-ui (section 2-3). */
+
+/* ---------- 14. Palette de commandes ---------- */
+.hg-palette { position: fixed; inset: 0; z-index: 10050; /* au-dessus des en-têtes de page (z 2000) */ display: none; place-items: start center; padding-top: 14vh;
+  background: color-mix(in srgb, var(--hg-bg-0) 55%, transparent); backdrop-filter: blur(6px); }
+.hg-palette.open { display: grid; animation: hg-fade var(--hg-t-mid) var(--hg-ease-out); }
+.hg-palette-box { width: min(620px, 92vw); overflow: hidden; animation: hg-rise var(--hg-t-mid) var(--hg-ease-out); }
+.hg-palette-box input { all: unset; box-sizing: border-box; width: 100%; padding: 18px 20px; font-size: var(--hg-fs-lg); color: var(--hg-text); border-bottom: 1px solid var(--hg-line); }
+.hg-palette-list { max-height: 50vh; overflow: auto; padding: 8px; }
+.hg-palette-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: var(--hg-r-sm); color: var(--hg-text-2); cursor: pointer; }
+.hg-palette-item svg { width: 18px; height: 18px; fill: var(--hg-accent); flex: none; }
+.hg-palette-item b { color: var(--hg-text); font-weight: 600; display: block; font-size: var(--hg-fs-sm); }
+.hg-palette-item span { font-size: var(--hg-fs-xs); }
+.hg-palette-item.off { opacity: .45; cursor: default; }
+.hg-palette-item.sel { background: var(--hg-surface-hover); box-shadow: inset 2px 0 0 var(--hg-accent); }
+@keyframes hg-fade { from { opacity: 0; } }
+@keyframes hg-rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+/* ---------- 15. Apparition au défilement ---------- */
+.hg-reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--hg-ease-out), transform .8s var(--hg-ease-out); transition-delay: var(--hg-d, 0ms); }
+.hg-reveal.in { opacity: 1; transform: none; }
+
+
+/* ---------- 16. Accessibilité : mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :where(.hg-page) *, :where(.hg-page) *::before, :where(.hg-page) *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  #hg-particles { display: none; }
+  .hg-reveal { opacity: 1; transform: none; }
+}
+[data-motion="calme"] #hg-particles { display: none; }
+
+/* ---------- 17. Petits écrans (en dernier : doit primer sur les composants) ---------- */
+@media (max-width: 620px) { .hg-header { gap: 10px; } .hg-brand small { display: none; } .hg-brand b { font-size: .7rem; letter-spacing: .24em; } .hg-theme-switch button { font-size: 0; gap: 0; padding: 7px 10px; } }

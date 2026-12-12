@@ -98,15 +98,45 @@ function getPieceColor(piece) {
   return FACTION_COLORS[piece.faction_id] ?? 0x666666;
 }
 
-const COLOR_GROUND      = 0x0d0805;
-const COLOR_CLAIM_FLOOR = 0x1a1005;   // assombri avec l'éclairage plein soleil (lot50) : même rendu qu'avant
-const COLOR_GRID_MINOR  = 0x4b3010;
-const COLOR_GRID_MAJOR  = 0x78501a;
-const COLOR_CLAIM_BORDER = 0xcda434;
+// Couleurs de la scène : elles suivent le thème du site (Sable par défaut, Givre).
+// `let` et non `const` : appliquerThemeScene() les change à la bascule (événement hg:theme
+// émis par hg-design.js). Sur l'édition publique autonome, pas de thème → Sable.
+const SCENE_THEMES = {
+  sable: { fond: 0x050301, sol: 0x0d0805, claim: 0x1a1005, gridMin: 0x4b3010, gridMaj: 0x78501a,
+           bord: 0xcda434, ghost: 0xcda434, hover: 0xf3c44f, cielHaut: 0xfff4e0, cielBas: 0x8a6a48, soleil: 0xfff1dc },
+  givre: { fond: 0x02060c, sol: 0x06101c, claim: 0x0c1a2a, gridMin: 0x17324c, gridMaj: 0x2b5e86,
+           bord: 0x8fe1ff, ghost: 0x8fe1ff, hover: 0xe8fbff, cielHaut: 0xeaf6ff, cielBas: 0x4a6a8a, soleil: 0xf0f6ff },
+};
+let COLOR_GROUND      = 0x0d0805;
+let COLOR_CLAIM_FLOOR = 0x1a1005;   // assombri avec l'éclairage plein soleil (lot50) : même rendu qu'avant
+let COLOR_GRID_MINOR  = 0x4b3010;
+let COLOR_GRID_MAJOR  = 0x78501a;
+let COLOR_CLAIM_BORDER = 0xcda434;
 const COLOR_SELECT       = 0xffffff;
-const COLOR_GHOST_OK     = 0xcda434;  // doré : placement valide
+let COLOR_GHOST_OK     = 0xcda434;  // doré (Sable) / glace (Givre) : placement valide
 const COLOR_GHOST_BAD    = 0xa83b3b;  // rouge : placement refusé
-const COLOR_HOVER_HL     = 0xf3c44f;  // surbrillance edge/corner cible
+let COLOR_HOVER_HL     = 0xf3c44f;  // surbrillance edge/corner cible
+let groundMesh = null, hemiLight = null, sunLight = null;
+function themeScene() { return SCENE_THEMES[document.documentElement.dataset.theme] || SCENE_THEMES.sable; }
+function lireCouleursScene() {
+  const t = themeScene();
+  COLOR_GROUND = t.sol; COLOR_CLAIM_FLOOR = t.claim; COLOR_GRID_MINOR = t.gridMin; COLOR_GRID_MAJOR = t.gridMaj;
+  COLOR_CLAIM_BORDER = t.bord; COLOR_GHOST_OK = t.ghost; COLOR_HOVER_HL = t.hover;
+  return t;
+}
+lireCouleursScene();
+/** Bascule de thème : repeint fond, brouillard, sol, lumières, puis redessine fief et grille. */
+function appliquerThemeScene() {
+  if (!scene) return;
+  const t = lireCouleursScene();
+  scene.background = new THREE.Color(t.fond);
+  if (scene.fog) scene.fog.color.setHex(t.fond);
+  if (groundMesh) groundMesh.material.color.setHex(t.sol);
+  if (hemiLight) { hemiLight.color.setHex(t.cielHaut); hemiLight.groundColor.setHex(t.cielBas); }
+  if (sunLight) sunLight.color.setHex(t.soleil);
+  if (claimGroup) { rebuildClaimVisuals3D(); rebuildGrid(); }
+}
+document.addEventListener('hg:theme', appliquerThemeScene);
 
 // ============================================================
 // ÉTAT
@@ -443,8 +473,8 @@ function buildVariantIndex(pieces) {
 // ============================================================
 function setupScene() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050301);
-  scene.fog = new THREE.Fog(0x050301, 80, 200);
+  scene.background = new THREE.Color(themeScene().fond);
+  scene.fog = new THREE.Fog(themeScene().fond, 80, 200);
 }
 function setupRenderer() {
   const w = dom.container.clientWidth;
@@ -469,7 +499,7 @@ function setupLights() {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.5;
   pmrem.dispose();
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+  const sun = sunLight = new THREE.DirectionalLight(themeScene().soleil, 2.6);
   sun.position.set(15, 30, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -482,7 +512,8 @@ function setupLights() {
   sun.shadow.bias = -0.0004;          // les pièces portent ET reçoivent des ombres : sans biais,
   sun.shadow.normalBias = 0.02;       // leurs propres faces se couvrent de rayures
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 0.9));   // ciel chaud / rebond du sable
+  hemiLight = new THREE.HemisphereLight(themeScene().cielHaut, themeScene().cielBas, 0.9);   // ciel / rebond du sol (selon le thème)
+  scene.add(hemiLight);
 }
 
 // ============================================================
@@ -539,7 +570,7 @@ function setupGrid() {
   scene.add(claimGroup);
 
   const groundMat = new THREE.MeshStandardMaterial({ color: COLOR_GROUND, roughness: 1, metalness: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMat);
+  const ground = groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.01;
   ground.receiveShadow = true;
@@ -1764,7 +1795,7 @@ function updateFloorVisibility() {
         mat.opacity     = 0.65;
         mat.color.setHex(mesh.userData.baseColor);
         if (edges) {
-          edges.material.color.setHex(isSel ? COLOR_SELECT : 0xcda434);
+          edges.material.color.setHex(isSel ? COLOR_SELECT : COLOR_CLAIM_BORDER);
           edges.material.opacity = 0.90;
         }
         mat.needsUpdate = true;

@@ -4,147 +4,114 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hub Jeux — Les Havres Gris</title>
+<!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+<link rel="stylesheet" href="../hg-design.css">
+<script src="../hg-design.js"></script>
+<script src="../hg-header.js" data-page="jeux" defer></script>
 <link rel="stylesheet" href="../style.css">
 <style>
+/* Refonte Sable & Givre (lot 6) : la page suit le thème. Les vignettes des jeux (images peintes)
+   et les jeux eux-mêmes ne changent pas. */
 html { overflow: auto; }
-body {
-    display: flex; flex-direction: column; align-items: center;
-    min-height: 100vh; margin: 0; overflow-y: auto;
-    font-family: 'Segoe UI', sans-serif;
-    background-color: #0a0402;
-    background-image: url('../menu_bg.png');
-    background-size: cover; background-position: center top; background-attachment: fixed;
-}
-body::before { content:''; position:fixed; inset:0; background:rgba(8,4,2,0.65); pointer-events:none; z-index:0; }
-body::after { display: none; }
+body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 
-/* ---- En-tête (même gabarit que les autres outils du site) ----
-   NB: noms de classes préfixés "hub-" pour ne pas entrer en collision avec
-   les règles globales "header" / ".header-controls" de ../style.css
-   (sinon la bande du site, plus fine et en position absolute, gagnait). */
+/* ---- En-tête d'origine : greffé par hg-header.js (lot 2), on garde sa géométrie ----
+   NB: classes préfixées "hub-" pour ne pas entrer en collision avec les règles globales
+   "header" / ".header-controls" de ../style.css. */
 .hub-topbar {
     align-self: stretch !important;
     position: relative !important; z-index: 2001 !important;
     height: 80px !important; min-height: 80px !important;
     display: flex !important; align-items: center !important; justify-content: center !important;
-    background: rgba(0,0,0,0.85); border-bottom: 1px solid #5a4a2a;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.7); margin-bottom: 24px;
+    background: var(--hg-bg-1); border-bottom: 1px solid var(--hg-line);
 }
-.hub-topbar h1 {
-    color: #ffcc00; font-size: 1.6em; text-transform: uppercase;
-    letter-spacing: 3px; margin: 0; text-shadow: 0 0 10px rgba(205,164,52,0.3);
-}
-.hub-topbar-controls {
-    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
-    display: flex; align-items: center; gap: 12px;
-}
-.hub-btn-menu {
-    background: linear-gradient(180deg, #443311 0%, #221100 100%);
-    border: 1px solid #cda434; color: #cda434; padding: 10px 20px;
-    text-decoration: none; font-size: 0.85em; font-weight: bold; border-radius: 4px;
-    transition: all 0.3s ease; text-transform: uppercase; white-space: nowrap;
-}
-.hub-btn-menu:hover { background: #cda434; color: #000; border-color: #fff; box-shadow: 0 0 10px #fff, 0 0 30px #cda434; }
+.hub-topbar h1 { color: var(--hg-accent); font-size: 1.6em; text-transform: uppercase; letter-spacing: 3px; margin: 0; }
+.hub-topbar-controls { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
+.hub-btn-menu { border: 1px solid var(--hg-line-strong); color: var(--hg-accent); padding: 10px 20px; text-decoration: none; font-size: 0.85em; font-weight: 600; border-radius: 4px; text-transform: uppercase; white-space: nowrap; }
 
-.hub-container { position: relative; z-index: 1; width: 100%; max-width: 1100px; padding: 0 20px 60px; }
+.hub-container { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 34px 24px 70px; }
 
-.hub-sub { text-align: center; color: #a89060; font-size: 0.95em; margin: 0 0 30px; }
+/* ---- Tête de page ---- */
+.hub-head { margin: 0 0 26px; }
+.hub-h1 { font-size: clamp(1.9rem, 4.4vw, 3rem); letter-spacing: .14em; margin: 10px 0 8px; color: var(--hg-text); }
+.hub-sub { color: var(--hg-text-2); font-size: .98rem; margin: 0; max-width: 60ch; }
 
 /* ---- Grille de jeux ---- */
-.games-section {
-    background: rgba(10,5,2,0.55); border: 1px solid #3d2b16; border-radius: 6px;
-    padding: 24px 20px; margin-bottom: 30px;
-}
-.games-grid {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 22px;
-}
+.games-section { margin-bottom: 34px; }
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
 .game-card {
-    background: rgba(10,5,2,0.85); border: 1px solid #3d2b16; border-radius: 6px;
-    width: 260px; overflow: hidden; text-decoration: none;
-    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column;
+    background: var(--hg-surface); border: 1px solid var(--hg-line); border-radius: var(--hg-r-md, 10px);
+    overflow: hidden; text-decoration: none; color: inherit;
+    transition: transform .3s var(--hg-ease-out, ease), box-shadow .3s, border-color .3s;
 }
-.game-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 15px 40px rgba(205,164,52,0.2);
-    border-color: #cda434;
-}
+.game-card:hover { transform: translateY(-5px); border-color: var(--hg-accent); box-shadow: 0 18px 40px -14px var(--hg-accent-glow); color: inherit; }
 .game-thumb {
-    position: relative; width: 100%; height: 150px;
-    border-bottom: 3px solid #cda434;
-    background: linear-gradient(135deg, #2a1a0b, #1a0f05);
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: var(--hg-bg-2); border-bottom: 1px solid var(--hg-line);
     display: flex; align-items: center; justify-content: center;
-    font-size: 3.5em; overflow: hidden;
+    font-size: 3.2em; overflow: hidden;
 }
-/* Image dédiée (à ajouter dans jeux/img/) : se pose par-dessus l'emoji de
-   secours, et disparaît proprement si le fichier n'existe pas encore. */
-.game-thumb img {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-}
-.game-info { padding: 16px; text-align: center; background: linear-gradient(180deg, #1a1008, #0d0705); }
-.game-info h3 { color: #ffcc00; font-size: 1.1em; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 1px; }
-.game-info p { color: #999; font-size: 0.8em; font-style: italic; margin: 0 0 10px; line-height: 1.4; }
-.game-info .record-line { color: #cda434; font-size: 0.8em; }
+.game-card:hover .game-thumb { border-bottom-color: var(--hg-accent); }
+/* Image dédiée (jeux/img/) : se pose par-dessus l'emoji de secours, et disparaît
+   proprement si le fichier n'existe pas encore. */
+.game-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--hg-ease-out, ease); }
+.game-card:hover .game-thumb img { transform: scale(1.04); }
+.game-info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.game-info h3 { font-family: var(--hg-font-display); color: var(--hg-text); font-size: .9rem; margin: 0; text-transform: uppercase; letter-spacing: .08em; }
+.game-info p { color: var(--hg-text-2); font-size: .82rem; margin: 0; line-height: 1.45; }
+.game-info .record-line { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--hg-line); color: var(--hg-accent); font-size: .8rem; }
 
 /* ---- Classement global ---- */
 .lb-section {
-    background: rgba(10,5,2,0.85); border: 1px solid #3d2b16; border-radius: 6px;
-    padding: 20px 24px; margin-bottom: 30px;
+    background: var(--hg-surface); border: 1px solid var(--hg-line); border-radius: var(--hg-r-md, 10px);
+    padding: 22px 24px; margin-bottom: 30px;
 }
-.lb-section h2 {
-    color: #cda434; font-size: 1.1em; text-transform: uppercase; letter-spacing: 1px;
-    margin: 0 0 14px; text-align: center;
-}
-.lb-scope { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.lb-section h2 { font-family: var(--hg-font-display); color: var(--hg-text); font-size: 1rem; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 16px; text-align: center; }
+.lb-scope { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .lb-scope-btn {
-    background: rgba(0,0,0,0.4); border: 1px solid #5a4a2a; color: #a89060;
-    padding: 8px 22px; border-radius: 4px; cursor: pointer; font-size: 0.85em;
-    font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s;
+    font: inherit; background: transparent; border: 1px solid var(--hg-line-strong); color: var(--hg-text-2);
+    padding: 8px 20px; border-radius: 999px; cursor: pointer; font-size: .85rem; font-weight: 600;
+    transition: background .2s, border-color .2s, color .2s;
 }
-.lb-scope-btn:hover { border-color: #cda434; color: #f5deb3; }
-.lb-scope-btn.active { background: linear-gradient(180deg, #443311, #221100); border-color: #cda434; color: #ffcc00; box-shadow: 0 0 10px rgba(205,164,52,0.25); }
-.lb-scope-note { text-align: center; color: #7c5e2a; font-size: 0.75em; margin: 0 0 16px; font-style: italic; }
-.lb-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.lb-scope-btn:hover { border-color: var(--hg-accent); color: var(--hg-text); }
+.lb-scope-btn.active { background: color-mix(in srgb, var(--hg-accent) 18%, transparent); border-color: var(--hg-accent); color: var(--hg-text); }
+.lb-scope-note { text-align: center; color: var(--hg-text-3); font-size: .8rem; margin: 0 0 16px; }
+.lb-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .lb-tab {
-    background: transparent; border: 1px solid #3d2b16; color: #a89060;
-    padding: 5px 14px; border-radius: 3px; cursor: pointer; font-size: 0.8em;
-    transition: all 0.2s;
+    font: inherit; background: transparent; border: 1px solid var(--hg-line); color: var(--hg-text-2);
+    padding: 5px 13px; border-radius: 999px; cursor: pointer; font-size: .8rem;
+    transition: background .2s, border-color .2s, color .2s;
 }
-.lb-tab:hover { border-color: #7c5e2a; color: #f5deb3; }
-.lb-tab.active { background: rgba(205,164,52,0.15); border-color: #cda434; color: #ffcc00; }
+.lb-tab:hover { border-color: var(--hg-line-strong); color: var(--hg-text); }
+.lb-tab.active { background: color-mix(in srgb, var(--hg-accent) 14%, transparent); border-color: var(--hg-accent); color: var(--hg-text); }
 #lb-table { width: 100%; border-collapse: collapse; }
-#lb-table th {
-    color: #7c5e2a; font-size: 0.75em; text-transform: uppercase; letter-spacing: 1px;
-    padding: 6px 8px; border-bottom: 1px solid #3d2b16; text-align: left;
-}
-#lb-table td { padding: 7px 8px; border-bottom: 1px solid rgba(61,43,22,0.4); font-size: 0.85em; }
-#lb-table .rank { color: #7c5e2a; width: 30px; }
-#lb-table .name { color: #f5deb3; }
-#lb-table .game-col { color: #a89060; font-size: 0.8em; }
-#lb-table .pts { color: #ffcc00; font-weight: bold; text-align: right; }
-#lb-table tr.me td { background: rgba(205,164,52,0.06); }
-#lb-table tr.me .name { color: #cda434; }
+#lb-table th { color: var(--hg-text-3); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; padding: 7px 8px; border-bottom: 1px solid var(--hg-line-strong); text-align: left; }
+#lb-table td { padding: 8px; border-bottom: 1px solid var(--hg-line); font-size: .88rem; }
+#lb-table .rank { color: var(--hg-text-3); width: 34px; }
+#lb-table .name { color: var(--hg-text); }
+#lb-table .game-col { color: var(--hg-text-2); font-size: .8rem; }
+#lb-table .pts { color: var(--hg-accent); font-family: var(--hg-font-data); font-weight: 600; text-align: right; }
+#lb-table th.pts { color: var(--hg-text-3); font-family: inherit; }
+#lb-table tr.me td { background: color-mix(in srgb, var(--hg-accent) 8%, transparent); }
+#lb-table tr.me .name { color: var(--hg-accent); }
+#lb-table .lb-empty { color: var(--hg-text-3); text-align: center; padding: 18px 8px; }
 
-.back-btn {
-    display: inline-block; position: relative; z-index: 1;
-    background: linear-gradient(180deg, #2a1a0b, #1a0f05);
-    color: #cda434; border: 1px solid #7c5e2a;
-    padding: 12px 40px; text-transform: uppercase; font-weight: bold;
-    cursor: pointer; border-radius: 2px; text-decoration: none;
-    font-size: 0.9em; letter-spacing: 1px; transition: all 0.3s;
-}
-.back-btn:hover { background: linear-gradient(180deg, #3d2610, #2a1a0b); color: #fff; border-color: #cda434; box-shadow: 0 0 15px rgba(205,164,52,0.3); transform: translateY(-2px); }
+.hub-foot { text-align: center; }
 
 @media (max-width: 580px) {
-    .hub-container { padding: 15px 10px 40px; }
-    .game-card { width: min(260px, calc(100vw - 30px)); }
+    .hub-container { padding: 22px 14px 44px; }
+    .games-grid { grid-template-columns: minmax(0, 1fr); }
+    .lb-section { padding: 18px 12px; }
+    #lb-table .game-col { display: none; }
 }
 </style>
 </head>
-<body>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
 <script src="../auth-guard.js"></script>
 
-<header class="hub-topbar">
+<header data-hg-header class="hub-topbar">
     <h1>🎮 Hub Jeux</h1>
     <div class="hub-topbar-controls">
       <a href="../account.html" class="user-account-widget" id="ua-widget">
@@ -157,7 +124,11 @@ body::after { display: none; }
 <script>(function(){var u=localStorage.getItem("user")||"?";document.getElementById("ua-pseudo").textContent=u;var av=document.getElementById("ua-avatar");var img=localStorage.getItem("avatar");if(img){var src=/^https?:\/\//.test(img)||img.charAt(0)==='/'?img:'../'+img;av.style.background="transparent";av.innerHTML='<img src="'+src+'" style="width:42px;height:42px;margin:-1px;object-fit:cover;border-radius:50%;">';}else{av.textContent=u.charAt(0).toUpperCase();var h=0;for(var i=0;i<u.length;i++)h=((h<<5)-h)+u.charCodeAt(i);av.style.background="hsl("+(Math.abs(h)%360)+",55%,32%)";}})();</script>
 
 <div class="hub-container">
-    <p class="hub-sub">Mini-jeux de la guilde — scores, records et défis entre membres</p>
+    <div class="hub-head">
+        <span class="hg-eyebrow">Détente au sietch</span>
+        <h1 class="hg-display hub-h1">Hub jeux</h1>
+        <p class="hub-sub">Mini-jeux de la guilde — scores, records et défis entre membres</p>
+    </div>
 
     <!-- Grille de jeux -->
     <div class="games-section">
@@ -233,12 +204,12 @@ body::after { display: none; }
         <div class="lb-tabs" id="lb-tabs"></div>
         <table id="lb-table">
             <thead><tr><th class="rank">#</th><th class="name">Joueur</th><th class="game-col">Jeu</th><th class="pts">Score</th></tr></thead>
-            <tbody id="lb-body"><tr><td colspan="4" style="color:#7c5e2a;text-align:center">Chargement…</td></tr></tbody>
+            <tbody id="lb-body"><tr><td colspan="4" class="lb-empty">Chargement…</td></tr></tbody>
         </table>
     </div>
 
-    <div style="text-align:center">
-        <a href="../menu.html" class="back-btn">Retour au portail</a>
+    <div class="hub-foot">
+        <a href="../menu.html" class="hg-btn hg-btn--ghost">Retour au portail</a>
     </div>
 </div>
 
@@ -296,7 +267,7 @@ body::after { display: none; }
             const medals = ['🥇','🥈','🥉'];
             const tbody = document.getElementById('lb-body');
             if (!j.leaderboard.length) {
-                tbody.innerHTML = '<tr><td colspan="4" style="color:#7c5e2a;text-align:center">'
+                tbody.innerHTML = '<tr><td colspan="4" class="lb-empty">'
                     + (currentScope === 'weekly' ? 'Aucun score cette semaine — sois le premier !' : 'Aucun score encore !')
                     + '</td></tr>';
                 return;

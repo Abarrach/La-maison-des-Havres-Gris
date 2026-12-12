@@ -1,0 +1,1294 @@
+{
+ "_source": "Généré par tools/build_builds_types.js — ne pas modifier à la main.",
+ "maj": "2026-12-12",
+ "credits": {
+  "builds": "Galatea",
+  "tiers": "Fenros"
+ },
+ "categories": [
+  {
+   "id": "debuter",
+   "label": "Débuter"
+  },
+  {
+   "id": "pve",
+   "label": "PvE"
+  },
+  {
+   "id": "pvp",
+   "label": "PvP"
+  },
+  {
+   "id": "armes",
+   "label": "Armes PvP"
+  },
+  {
+   "id": "donjons",
+   "label": "Donjons"
+  },
+  {
+   "id": "tiers",
+   "label": "Tier lists"
+  }
+ ],
+ "presets": {
+  "perforateur": {
+   "arme": "uniquescattergun5",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_scattergun5",
+    "t6_augment_ch5_scattergun1"
+   ],
+   "optionnels": [
+    "t6_augment_scattergun4",
+    "t6_augment_rateoffire1"
+   ],
+   "note": ""
+  },
+  "regis": {
+   "arme": "longrifle_unique_largemag_06",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_spitdartrifle5",
+    "t6_augment_spitdartrifle7"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "fureur": {
+   "arme": "b1c4_unique_smugdmr1",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_spitdartrifle5",
+    "t6_augment_headshotdamage1"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "impulsion": {
+   "arme": "uniquesword_05",
+   "augments": [
+    "t6_augment_melee1",
+    "t6_augment_melee6",
+    "t6_augment_ch5_melee1"
+   ],
+   "optionnels": [
+    "t6_augment_melee9"
+   ],
+   "note": ""
+  },
+  "quietus": {
+   "arme": "b1c4_unique_sword1",
+   "augments": [
+    "t6_augment_melee1",
+    "t6_augment_melee6",
+    "t6_augment_ch5_melee1"
+   ],
+   "optionnels": [
+    "t6_augment_melee9"
+   ],
+   "note": ""
+  },
+  "crotale": {
+   "arme": "b1c4_unique_harkar2",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_br1",
+    "t6_augment_br8"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "grda": {
+   "arme": "scattergun_prototype3",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_scattergun5",
+    "t6_augment_ch5_scattergun1"
+   ],
+   "optionnels": [],
+   "note": "Augments repris du Perforateur, même famille de fusil à dispersion."
+  },
+  "longueveille": {
+   "arme": "longrifle_unique_poison_06",
+   "augments": [
+    "t6_augment_spitdartrifle8",
+    "t6_augment_spitdartrifle7",
+    "t6_augment_spitdartrifle3"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "ambition": {
+   "arme": "shotgun_unique_largemag_06",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_shotgun3",
+    "t6_augment_ch5_scattergun1"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "perfoauto": {
+   "arme": "shotgun_unique_explosive_06",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_shotgun3",
+    "t6_augment_ch5_scattergun1"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "infernal": {
+   "arme": "b1c4_unique_heavypistol2",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_heavypistol1",
+    "t6_augment_heavypistol4"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "vaporisateur": {
+   "arme": "uniqueflamethrower_02",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_flamethrower1",
+    "t6_augment_flamethrower2"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "pyroquette": {
+   "arme": "fireballer_3",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_fireballer1",
+    "t6_augment_fireballer2"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "lames": {
+   "arme": "uniquedualblades_6",
+   "augments": [
+    "t6_augment_melee1",
+    "t6_augment_melee6",
+    "t6_augment_ch5_melee1"
+   ],
+   "optionnels": [
+    "t6_augment_melee9"
+   ],
+   "note": ""
+  },
+  "croc": {
+   "arme": "b1c4_unique_kindjal2",
+   "augments": [
+    "t6_augment_melee1",
+    "t6_augment_melee6",
+    "t6_augment_ch5_melee1"
+   ],
+   "optionnels": [
+    "t6_augment_melee9"
+   ],
+   "note": ""
+  },
+  "eclateur": {
+   "arme": "uniquescattergun_fire_06",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_scattergun5",
+    "t6_augment_ch5_scattergun1"
+   ],
+   "optionnels": [],
+   "note": "Augments repris du Perforateur, même famille de fusil à dispersion."
+  },
+  "foudre": {
+   "arme": "uniquear6_electric",
+   "augments": [
+    "t6_augment_br1",
+    "t6_augment_shielddamage1",
+    "t6_augment_br8"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "foudredegats": {
+   "arme": "uniquear6_electric",
+   "augments": [
+    "t6_augment_damage1",
+    "t6_augment_br1",
+    "t6_augment_br8"
+   ],
+   "optionnels": [],
+   "note": "Version « full dégâts » du conseil PvP distance ; augments repris du Crotale (même famille Karpov)."
+  },
+  "disrupteur": {
+   "arme": "heavypistol_unique_bleed_06",
+   "augments": [
+    "t6_augment_heavypistol2",
+    "t6_augment_shielddamage1",
+    "t6_augment_heavypistol4"
+   ],
+   "optionnels": [],
+   "note": ""
+  },
+  "infernalbouclier": {
+   "arme": "b1c4_unique_heavypistol2",
+   "augments": [
+    "t6_augment_heavypistol2",
+    "t6_augment_shielddamage1",
+    "t6_augment_heavypistol4"
+   ],
+   "optionnels": [],
+   "note": "Réglage anti-bouclier du Pistolet infernal."
+  }
+ },
+ "builds": [
+  {
+   "id": "debutant-200",
+   "cat": "debuter",
+   "titre": "Premiers pas — 200 points",
+   "pvp": false,
+   "accroche": "Le socle conseillé pour un personnage autour de 200 points : une épée, un fusil à dispersion, un plastron lourd.",
+   "credit": "Galatea",
+   "date": "2026-11-28",
+   "equip": {
+    "weapon1": "impulsion",
+    "weapon2": "grda",
+    "chest": "exoskeleton_heavy06_unique_top"
+   },
+   "armorAugs": [
+    "t6_augment_armor6",
+    "t6_augment_armor12"
+   ],
+   "skills": [],
+   "variantes": [
+    {
+     "type": "arme",
+     "slot": "weapon2",
+     "label": "Arme à distance",
+     "options": [
+      "grda",
+      "perforateur",
+      "regis",
+      "fureur"
+     ]
+    },
+    {
+     "type": "piece",
+     "slot": "chest",
+     "label": "Plastron lourd",
+     "options": [
+      "exoskeleton_heavy06_unique_top",
+      "combat_heavy_unique_powerincrease_top_06"
+     ]
+    }
+   ],
+   "conseils": [
+    "Plastron lourd et le reste en léger, avec une ceinture à suspension complète.",
+    "Épée et GRDA 44 ou Perforateur pour les labos et donjons ; Fusil à répétition de Regis ou Fureur aveugle en complément.",
+    "En option : Perforeur ou Pénétrateur (Hagga et quêtes du Landsraad), fusil lance-aiguilles JABAL ou fusil cinq doigts (Hagga).",
+    "Monter les classes de base à tous les niveaux : Bene Gesserit, Mentat, Soldat, Maître d’armes, Planétologue.",
+    "Monter Atréides 5 pour accéder au Landsraad, puis Explorateur 20.",
+    "Farmer ressources et composants."
+   ]
+  },
+  {
+   "id": "pve-labos",
+   "cat": "pve",
+   "titre": "Labos & donjons",
+   "pvp": false,
+   "accroche": "Une arme de corps à corps et une arme à distance. Un équipement de niveau 3 ou 4 suffit jusqu’au labo 19.",
+   "credit": "Galatea",
+   "date": "2026-08-14",
+   "equip": {
+    "weapon1": "impulsion",
+    "weapon2": "perforateur",
+    "head": "combat_hark_medunique02_helmet",
+    "chest": "combat_heavy_unique_powerincrease_top_06",
+    "hands": "combat_heavy_unique_powerefficient_gloves_06",
+    "legs": "combat_light_unique_stamina_bottom_06",
+    "feet": "combat_hark_medunique02_boots"
+   },
+   "armorAugs": [
+    "t6_augment_armor6",
+    "t6_augment_armor12"
+   ],
+   "skills": [],
+   "variantes": [
+    {
+     "type": "arme",
+     "slot": "weapon1",
+     "label": "Corps à corps",
+     "options": [
+      "impulsion",
+      "quietus"
+     ]
+    },
+    {
+     "type": "arme",
+     "slot": "weapon2",
+     "label": "Distance",
+     "options": [
+      "perforateur",
+      "regis",
+      "fureur",
+      "crotale"
+     ]
+    },
+    {
+     "type": "piece",
+     "slot": "chest",
+     "label": "Torse",
+     "options": [
+      "combat_heavy_unique_powerincrease_top_06",
+      "exoskeleton_heavy06_unique_top",
+      "radiation_suit_t6_unique_armored"
+     ]
+    },
+    {
+     "type": "piece",
+     "slot": "hands",
+     "label": "Mains",
+     "options": [
+      "combat_heavy_unique_powerefficient_gloves_06",
+      "combat_hark_medunique02_gloves"
+     ]
+    },
+    {
+     "type": "set",
+     "label": "Labo feu",
+     "options": [
+      {
+       "label": "Tenue labo",
+       "pieces": {
+        "head": "combat_hark_medunique02_helmet",
+        "chest": "combat_heavy_unique_powerincrease_top_06",
+        "hands": "combat_heavy_unique_powerefficient_gloves_06",
+        "legs": "combat_light_unique_stamina_bottom_06",
+        "feet": "combat_hark_medunique02_boots"
+       }
+      },
+      {
+       "label": "Forge (anti-feu)",
+       "pieces": {
+        "head": "combat_hark_medunique02_helmet",
+        "chest": "combat_hark_medunique02_top",
+        "hands": "combat_hark_medunique02_gloves",
+        "legs": "combat_hark_medunique02_bottom",
+        "feet": "combat_hark_medunique02_boots"
+       }
+      }
+     ]
+    },
+    {
+     "type": "augsArmure",
+     "label": "Augments de tenue",
+     "options": [
+      {
+       "label": "Renfort + anti-aiguilles",
+       "augs": [
+        "t6_augment_armor6",
+        "t6_augment_armor12"
+       ]
+      },
+      {
+       "label": "Renfort + ignifugé",
+       "augs": [
+        "t6_augment_armor6",
+        "t6_augment_armor13"
+       ]
+      }
+     ]
+    }
+   ],
+   "conseils": [
+    "Casque et bottes de la Forge : renfort pour vêtement et/ou anti-aiguilles.",
+    "Labo feu : la Forge, pour la résistance au feu.",
+    "Combinaison antiradiations (anti-aiguilles + anti-énergie), avec un revêtement protecteur niveau 5.",
+    "Doubles dagues possibles au corps à corps, avec les mêmes augments que l’épée."
+   ]
+  },
+  {
+   "id": "pvp-cac",
+   "cat": "pvp",
+   "titre": "PvP — Corps à corps",
+   "pvp": true,
+   "accroche": "Lames au contact, Perforateur pour punir : on colle l’adversaire et on le déséquilibre.",
+   "credit": "Galatea",
+   "date": "2026-10-19",
+   "equip": {
+    "weapon1": "lames",
+    "weapon2": "perforateur",
+    "head": "combat_neut_smugglerdeserterunique06_helmet",
+    "chest": "combat_neut_smugglerdeserterunique06_top",
+    "hands": "combat_neut_smugglerdeserterunique06_gloves",
+    "legs": "combat_neut_smugglerdeserterunique06_bottom",
+    "feet": "combat_neut_smugglerdeserterunique06_boots"
+   },
+   "armorAugs": [
+    "t6_augment_armor3",
+    "t6_augment_armor14"
+   ],
+   "skills": [
+    "skills-ability-weirdingstep",
+    "skills-ability-cripplingstrike",
+    "skills-ability-cablepull",
+    "skills-perk-toughlunge",
+    "skills-perk-suspensordash",
+    "skills-perk-backstabber"
+   ],
+   "variantes": [
+    {
+     "type": "arme",
+     "slot": "weapon1",
+     "label": "Lames",
+     "options": [
+      "lames",
+      "croc"
+     ]
+    },
+    {
+     "type": "arme",
+     "slot": "weapon2",
+     "label": "Distance",
+     "options": [
+      "perforateur",
+      "eclateur"
+     ]
+    },
+    {
+     "type": "set",
+     "label": "Armure",
+     "options": [
+      {
+       "label": "Pelote d’épingles",
+       "pieces": {
+        "head": "combat_neut_smugglerdeserterunique06_helmet",
+        "chest": "combat_neut_smugglerdeserterunique06_top",
+        "hands": "combat_neut_smugglerdeserterunique06_gloves",
+        "legs": "combat_neut_smugglerdeserterunique06_bottom",
+        "feet": "combat_neut_smugglerdeserterunique06_boots"
+       }
+      },
+      {
+       "label": "Forge",
+       "pieces": {
+        "head": "combat_hark_medunique02_helmet",
+        "chest": "combat_hark_medunique02_top",
+        "hands": "combat_hark_medunique02_gloves",
+        "legs": "combat_hark_medunique02_bottom",
+        "feet": "combat_hark_medunique02_boots"
+       }
+      }
+     ]
+    },
+    {
+     "type": "piece",
+     "slot": "legs",
+     "label": "Jambes",
+     "options": [
+      "combat_neut_smugglerdeserterunique06_bottom",
+      "combat_light_unique_stamina_bottom_06"
+     ]
+    },
+    {
+     "type": "augsArmure",
+     "label": "Augments de tenue",
+     "options": [
+      {
+       "label": "Renfort tissé + lames",
+       "augs": [
+        "t6_augment_armor3",
+        "t6_augment_armor14"
+       ]
+      },
+      {
+       "label": "Anti-aiguilles + antiperforation",
+       "augs": [
+        "t6_augment_armor12",
+        "t6_augment_armor4"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "capacite",
+     "label": "3e capacité",
+     "options": [
+      "skills-ability-cablepull",
+      "skills-ability-kneecharge"
+     ]
+    },
+    {
+     "type": "capacite",
+     "label": "3e technique",
+     "options": [
+      "skills-perk-backstabber",
+      "skills-perk-sprintstamina"
+     ]
+    }
+   ],
+   "conseils": [
+    "Skin Sardaukar.",
+    "Avec la Forge, les Jambières de dépassement de soi sont en option."
+   ]
+  },
+  {
+   "id": "pvp-distance",
+   "cat": "pvp",
+   "titre": "PvP — Distance",
+   "pvp": true,
+   "accroche": "Une arme anti-bouclier et une arme au choix selon la portée, plus des lames pour le contact.",
+   "credit": "Galatea",
+   "date": "2026-10-19",
+   "equip": {
+    "weapon1": "foudre",
+    "weapon2": "ambition",
+    "head": "combat_hark_medunique02_helmet",
+    "chest": "combat_hark_medunique02_top",
+    "hands": "combat_hark_medunique02_gloves",
+    "legs": "combat_hark_medunique02_bottom",
+    "feet": "combat_hark_medunique02_boots"
+   },
+   "armorAugs": [
+    "t6_augment_armor12",
+    "t6_augment_armor4"
+   ],
+   "skills": [
+    "skills-ability-suspensormine_amplification",
+    "skills-ability-voicecompel",
+    "skills-ability-cablepull",
+    "skills-perk-toughlunge",
+    "skills-perk-bodyshots",
+    "skills-perk-suspensordash"
+   ],
+   "variantes": [
+    {
+     "type": "arme",
+     "slot": "weapon1",
+     "label": "Anti-bouclier",
+     "options": [
+      "foudre",
+      "disrupteur",
+      "infernalbouclier"
+     ]
+    },
+    {
+     "type": "arme",
+     "slot": "weapon2",
+     "label": "Au choix",
+     "options": [
+      "ambition",
+      "longueveille",
+      "fureur",
+      "infernal",
+      "foudredegats",
+      "perforateur",
+      "eclateur"
+     ]
+    },
+    {
+     "type": "capacite",
+     "label": "Gravité",
+     "options": [
+      "skills-ability-suspensormine_amplification",
+      "skills-ability-suspensorgrenade_amplification"
+     ]
+    },
+    {
+     "type": "capacite",
+     "label": "3e technique",
+     "options": [
+      "skills-perk-suspensordash",
+      "skills-perk-sprintstamina"
+     ]
+    }
+   ],
+   "conseils": [
+    "L’optimiseur compte deux armes : les Lames brûlantes ou le Croc du serpent complètent ce build au corps à corps.",
+    "Grande distance : Ambition, Longueveille ou Fureur aveugle. Moyenne : Pistolet infernal, Fusil à foudre expérimental « full dégâts ». Courte : Perforateur ou Éclateur.",
+    "Skin Sardaukar."
+   ]
+  }
+ ],
+ "armesPvp": [
+  {
+   "label": "Grande portée",
+   "presets": [
+    "longueveille",
+    "regis",
+    "fureur",
+    "ambition",
+    "perfoauto"
+   ]
+  },
+  {
+   "label": "Moyenne portée",
+   "presets": [
+    "infernal",
+    "vaporisateur",
+    "pyroquette"
+   ]
+  },
+  {
+   "label": "Courte portée",
+   "presets": [
+    "perforateur"
+   ]
+  },
+  {
+   "label": "Corps à corps",
+   "presets": [
+    "lames",
+    "croc"
+   ]
+  },
+  {
+   "label": "Anti-bouclier",
+   "presets": [
+    "foudre",
+    "disrupteur",
+    "infernalbouclier"
+   ]
+  }
+ ],
+ "orni": [
+  "Laser : gros calibre, amplificateur laser ou canon long laser, concentrateur laser.",
+  "Antan : gros calibre, canon long ou chargeur rallongé parfait, décupleur de charge explosive pour lance-missiles."
+ ],
+ "donjons": [
+  {
+   "nom": "Donjon Poison",
+   "code": "195",
+   "type": "poison",
+   "mods": "Mods JABAL",
+   "vetements": "toutes les mods"
+  },
+  {
+   "nom": "Donjon Radiation",
+   "code": "89",
+   "type": "radiation",
+   "mods": "Mods GRDA 44",
+   "cac": [
+    "t6_augment_melee1",
+    "t6_augment_melee9",
+    "t6_augment_melee6"
+   ],
+   "vetements": "toutes les mods"
+  },
+  {
+   "nom": "Donjon Électrique",
+   "code": "152",
+   "type": "energie",
+   "mods": "Mods RAFIQ",
+   "cac": [
+    "t6_augment_melee1",
+    "t6_augment_melee9",
+    "t6_augment_melee6"
+   ],
+   "vetements": [
+    "t6_augment_armor6",
+    "t6_augment_armor12",
+    "t6_augment_armor14",
+    "t6_augment_armor5",
+    "t6_augment_armor10"
+   ]
+  },
+  {
+   "nom": "Donjon Feu",
+   "code": "136",
+   "type": "feu",
+   "mods": "Mods Perforeur FK7 et Disrupteur M11",
+   "vetements": [
+    "t6_augment_armor6",
+    "t6_augment_armor12",
+    "t6_augment_armor14",
+    "t6_augment_armor13"
+   ]
+  },
+  {
+   "nom": "Donjon Ténèbres",
+   "code": "24",
+   "type": "tenebres",
+   "mods": "Mods KARPOV",
+   "vetements": [
+    "t6_augment_armor6",
+    "t6_augment_armor12",
+    "t6_augment_armor14",
+    "t6_augment_armor8"
+   ],
+   "autres": [
+    "uniquesword_05"
+   ]
+  },
+  {
+   "nom": "Donjon Ancienne Carrière",
+   "code": "",
+   "type": "carriere",
+   "mods": "Armes distance et corps à corps feu et poison",
+   "cac": [
+    "t6_augment_ch5_melee1",
+    "t6_augment_melee1"
+   ],
+   "vetements": [
+    "t6_augment_armor6",
+    "t6_augment_armor14",
+    "t6_augment_armor12"
+   ]
+  }
+ ],
+ "tiers": {
+  "credit": "Fenros",
+  "source": "Académie PvP des Havres Gris",
+  "avertissement": "Classement basé sur notre expérience PvP, sujet à évolution. Ce sont des suggestions : elles dépendent surtout de votre ressenti.",
+  "armes": {
+   "titre": "Armes à distance",
+   "note": "Évaluation basée sur la punition, les effets nocifs, la portée de tir et la destruction de bouclier.",
+   "rangs": [
+    {
+     "rang": "GOD",
+     "items": [
+      {
+       "nom": "Perforateur",
+       "id": "uniquescattergun5",
+       "note": "Punition dévastatrice · saignement · déstabilisation"
+      }
+     ]
+    },
+    {
+     "rang": "S",
+     "items": [
+      {
+       "nom": "Ambition",
+       "id": "shotgun_unique_largemag_06",
+       "note": "Portée et pression · perce les défenses"
+      },
+      {
+       "nom": "Pistolet disrupteur de Regis",
+       "id": "heavypistol_unique_bleed_06",
+       "note": "Brise-bouclier · tir chargé déstabilisant · difficile à maîtriser"
+      },
+      {
+       "nom": "Longueveille",
+       "id": "longrifle_unique_poison_06",
+       "note": "Précision et harcèlement · poison"
+      }
+     ]
+    },
+    {
+     "rang": "A",
+     "items": [
+      {
+       "nom": "Fusil à foudre expérimental",
+       "id": "uniquear6_electric",
+       "note": "Anti-bouclier, ou anti-vie en build dégâts · facile à prendre en main"
+      },
+      {
+       "nom": "Pistolet infernal",
+       "id": "b1c4_unique_heavypistol2",
+       "note": "Destructeur de bouclier · brûlure · portée"
+      },
+      {
+       "nom": "Pyroquette en plastanium",
+       "id": "fireballer_3",
+       "note": "Zone de brûlure · perce les défenses"
+      }
+     ]
+    },
+    {
+     "rang": "B",
+     "items": [
+      {
+       "nom": "Vaporisateur",
+       "id": "uniqueflamethrower_02",
+       "note": "Brûlure · perce les défenses · vulnérable à la punition"
+      },
+      {
+       "nom": "Fureur aveugle",
+       "id": "b1c4_unique_smugdmr1",
+       "note": "Punition · longue portée · situationnel"
+      }
+     ]
+    },
+    {
+     "rang": "C",
+     "items": [
+      {
+       "nom": "Disrupteur M11 de Regis",
+       "id": "atresmg6",
+       "note": "Pression anti-bouclier · courte portée"
+      },
+      {
+       "nom": "Perforeur automatique de Regis",
+       "id": "shotgun_unique_explosive_06",
+       "note": "Double balle · perce les défenses · tir chargé"
+      },
+      {
+       "nom": "Canon à plasma",
+       "id": "lmg_unique_power_06",
+       "note": "Brise-bouclier · recul · peu maniable"
+      }
+     ]
+    },
+    {
+     "rang": "F",
+     "items": [
+      {
+       "nom": "Fusil à répétition de Regis",
+       "id": "longrifle_unique_largemag_06",
+       "note": "Punition · portée nulle · situationnel · recul"
+      }
+     ]
+    }
+   ]
+  },
+  "capacites": {
+   "titre": "Compétences actives",
+   "sous": "3 équipables",
+   "rangs": [
+    {
+     "rang": "GOD",
+     "items": [
+      {
+       "nom": "Attaque handicapante",
+       "id": "skills-ability-cripplingstrike"
+      }
+     ]
+    },
+    {
+     "rang": "S",
+     "items": [
+      {
+       "nom": "Griffe à shigavrille",
+       "id": "skills-ability-cablepull"
+      },
+      {
+       "nom": "Décharge de suspenseur",
+       "id": "skills-ability-suspensorblast"
+      },
+      {
+       "nom": "Mine gravitationnelle",
+       "id": "skills-ability-suspensormine_amplification"
+      },
+      {
+       "nom": "Champ gravitationnel",
+       "id": "skills-ability-suspensorgrenade_amplification"
+      },
+      {
+       "nom": "Charge percutante",
+       "id": "skills-ability-kneecharge"
+      },
+      {
+       "nom": "Subterfuge",
+       "id": "skills-ability-weirdingstep"
+      },
+      {
+       "nom": "Sprint du bindu",
+       "id": "skills-ability-hypersprint"
+      }
+     ]
+    },
+    {
+     "rang": "A",
+     "items": [
+      {
+       "nom": "Contrainte",
+       "id": "skills-ability-voicecompel"
+      },
+      {
+       "nom": "Frappe du prana-bindu",
+       "id": "skills-ability-bindunervestrike"
+      },
+      {
+       "nom": "Champ d'attraction",
+       "id": "skills-ability-magneticattractor"
+      },
+      {
+       "nom": "Champ antigravitationnel",
+       "id": "skills-ability-suspensorgrenade_reduction"
+      }
+     ]
+    },
+    {
+     "rang": "B",
+     "items": [
+      {
+       "nom": "Riposte",
+       "id": "skills-ability-riposteinjure"
+      },
+      {
+       "nom": "Stop",
+       "id": "skills-ability-voicestop"
+      },
+      {
+       "nom": "Indifférence",
+       "id": "skills-ability-blindspot"
+      }
+     ]
+    },
+    {
+     "rang": "C",
+     "items": [
+      {
+       "nom": "Inspiration",
+       "id": "skills-ability-battlecry"
+      },
+      {
+       "nom": "Contre handicapant",
+       "id": "skills-ability-ripostebreak"
+      },
+      {
+       "nom": "Litanie contre la peur",
+       "id": "skills-ability-litanyagainstfear"
+      },
+      {
+       "nom": "Source de puissances",
+       "id": "skills-ability-portablegenerator"
+      },
+      {
+       "nom": "Mine antigravitationnelle",
+       "id": "skills-ability-suspensormine_reduction"
+      },
+      {
+       "nom": "Étourdisseur",
+       "id": "skills-ability-stundart"
+      },
+      {
+       "nom": "Leurre solido",
+       "id": "skills-ability-solidodecoy"
+      },
+      {
+       "nom": "Parade de projectiles",
+       "id": "skills-ability-deflectionslow"
+      }
+     ]
+    },
+    {
+     "rang": "D",
+     "items": [
+      {
+       "nom": "Bloc à suspenseur",
+       "id": "skills-ability-suspensorpad"
+      },
+      {
+       "nom": "Capsule de poison",
+       "id": "skills-ability-poisoncapsulelauncher"
+      },
+      {
+       "nom": "Mine à nuage de poison",
+       "id": "skills-ability-poisonmine"
+      },
+      {
+       "nom": "Sentinelle",
+       "id": "skills-ability-turretseeker"
+      },
+      {
+       "nom": "Chercheur d'assaut",
+       "id": "skills-ability-assaultseeker"
+      },
+      {
+       "nom": "Grenade explosive",
+       "id": "skills-ability-fraggrenade"
+      },
+      {
+       "nom": "Grenade d'implosion",
+       "id": "skills-ability-collapsegrenade"
+      },
+      {
+       "nom": "Chercheur-tueur",
+       "id": "skills-ability-hunterseeker"
+      },
+      {
+       "nom": "Œil de la tempête",
+       "id": "skills-ability-whirlwind"
+      },
+      {
+       "nom": "Capsule énergisante",
+       "id": "skills-ability-energycapsule"
+      }
+     ]
+    }
+   ]
+  },
+  "techniques": {
+   "titre": "Techniques équipables",
+   "sous": "3 équipables",
+   "rangs": [
+    {
+     "rang": "GOD",
+     "items": [
+      {
+       "nom": "Fente téméraire",
+       "id": "skills-perk-toughlunge"
+      }
+     ]
+    },
+    {
+     "rang": "S",
+     "items": [
+      {
+       "nom": "Goût du danger",
+       "id": "skills-perk-thriveondanger"
+      },
+      {
+       "nom": "Manipulation de l'instabilité",
+       "id": "skills-perk-backstabber"
+      },
+      {
+       "nom": "Expérience du combat",
+       "id": "skills-perk-troopercooldowns"
+      }
+     ]
+    },
+    {
+     "rang": "A",
+     "items": [
+      {
+       "nom": "Centre d'inertie",
+       "id": "skills-perk-bodyshots"
+      },
+      {
+       "nom": "Ruée en suspension",
+       "id": "skills-perk-suspensordash"
+      }
+     ]
+    },
+    {
+     "rang": "B",
+     "items": [
+      {
+       "nom": "Respiration disciplinée",
+       "id": "skills-perk-sprintstamina"
+      },
+      {
+       "nom": "Stabilité du prana-bindu",
+       "id": "skills-perk-bindustability"
+      },
+      {
+       "nom": "Récupération post-traumatique",
+       "id": "skills-perk-regencap"
+      }
+     ]
+    },
+    {
+     "rang": "C",
+     "items": [
+      {
+       "nom": "Évaluation rapide",
+       "id": "skills-perk-voiceanalysis"
+      },
+      {
+       "nom": "Volonté de fer",
+       "id": "skills-perk-ironwill"
+      },
+      {
+       "nom": "Tireur d'élite",
+       "id": "skills-perk-headshots"
+      },
+      {
+       "nom": "Maître des airs",
+       "id": null
+      },
+      {
+       "nom": "Maniement des armes lourdes",
+       "id": "skills-perk-heavyweaponnaib"
+      }
+     ]
+    },
+    {
+     "rang": "D",
+     "items": [
+      {
+       "nom": "Danse des lames",
+       "id": "skills-perk-meleechain"
+      },
+      {
+       "nom": "Conservation de l'énergie",
+       "id": "skills-perk-batteryexpert"
+      }
+     ]
+    },
+    {
+     "rang": "F",
+     "items": [
+      {
+       "nom": "Dent remplie de poison",
+       "id": "skills-perk-poisontooth"
+      },
+      {
+       "nom": "Exploitation de point faible",
+       "id": "skills-perk-exploitweakness"
+      },
+      {
+       "nom": "Métabolisation du poison",
+       "id": "skills-perk-metabolizepoison"
+      }
+     ]
+    }
+   ]
+  },
+  "passifs": {
+   "titre": "Passifs permanents",
+   "sous": "sans emplacement",
+   "rangs": [
+    {
+     "rang": "GOD",
+     "items": [
+      {
+       "nom": "Surcharge",
+       "id": "skills-science-m_powermax"
+      },
+      {
+       "nom": "Conservation d'énergie",
+       "id": "skills-attribute-scientist3"
+      },
+      {
+       "nom": "Vitalité",
+       "id": "skills-attribute-selfcontrol3"
+      },
+      {
+       "nom": "Entraînement physique",
+       "id": "skills-attribute-aggression3"
+      },
+      {
+       "nom": "Hydratation optimisée",
+       "id": "skills-attribute-aggression2"
+      }
+     ]
+    },
+    {
+     "rang": "S",
+     "items": [
+      {
+       "nom": "Dégâts (toutes les armes)",
+       "id": null
+      },
+      {
+       "nom": "Surcharge du bouclier",
+       "id": "skills-perk-shieldweakpoint"
+      },
+      {
+       "nom": "Réparation de véhicules",
+       "id": "skills-attribute-driver1"
+      },
+      {
+       "nom": "Autoguérison",
+       "id": "skills-attribute-selfcontrol4"
+      },
+      {
+       "nom": "Confiance",
+       "id": "skills-attribute-unstoppableattacks"
+      },
+      {
+       "nom": "Récupération",
+       "id": "skills-attribute-selfcontrol1"
+      }
+     ]
+    },
+    {
+     "rang": "A",
+     "items": [
+      {
+       "nom": "Entretien sur le terrain",
+       "id": "skills-attribute-weaponry4"
+      },
+      {
+       "nom": "Reprisage",
+       "id": "skills-attribute-mentalcalculus1"
+      },
+      {
+       "nom": "Armurier",
+       "id": "skills-perk-gunsmith"
+      },
+      {
+       "nom": "Confection",
+       "id": "skills-attribute-mentalcalculus3"
+      },
+      {
+       "nom": "Dégâts de tir à la tête",
+       "id": "skills-attribute-assassination1"
+      },
+      {
+       "nom": "Posture stable",
+       "id": "skills-attribute-resolve2"
+      }
+     ]
+    },
+    {
+     "rang": "B",
+     "items": [
+      {
+       "nom": "Efficacité des suspenseurs",
+       "id": "skills-attribute-suspensortech1"
+      },
+      {
+       "nom": "Tir d'assassin",
+       "id": "skills-attribute-assassination2"
+      },
+      {
+       "nom": "Hurlement",
+       "id": "skills-spice-voicesplash"
+      },
+      {
+       "nom": "Entraînement de la voix",
+       "id": "skills-attribute-manipulation1"
+      },
+      {
+       "nom": "Parade parfaite précise",
+       "id": "skills-spice-parryboost"
+      },
+      {
+       "nom": "Attaque presciente",
+       "id": "skills-spice-shadowstrike"
+      },
+      {
+       "nom": "Médecin de terrain",
+       "id": "skills-attribute-aggression1"
+      }
+     ]
+    },
+    {
+     "rang": "C",
+     "items": [
+      {
+       "nom": "Recharge réflexe",
+       "id": "skills-spice-gadgetreload"
+      },
+      {
+       "nom": "Esquive du bindu",
+       "id": "skills-spice-bindudodge"
+      },
+      {
+       "nom": "Tolérance au poison",
+       "id": "skills-attribute-selfcontrol5"
+      }
+     ]
+    },
+    {
+     "rang": "D",
+     "items": [
+      {
+       "nom": "Tolérance au saignement",
+       "id": "skills-attribute-resolve1"
+      }
+     ]
+    },
+    {
+     "rang": "F",
+     "items": [
+      {
+       "nom": "Tolérance au soleil",
+       "id": "skills-attribute-selfcontrol2"
+      },
+      {
+       "nom": "Entraînement au désert",
+       "id": "skills-attribute-aggression4"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

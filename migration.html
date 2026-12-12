@@ -4,40 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Plan de Migration — Galacia vers Icarus</title>
+  <!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+  <link rel="stylesheet" href="hg-design.css">
+  <script src="hg-design.js"></script>
+  <script src="hg-header.js" data-page="migration" defer></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
-    body { margin: 0; padding: 0; overflow: hidden; background: #0e0804; }
-    #map { width: 100vw; height: 100vh; background: #0e0804; }
+    body { margin: 0; padding: 0; overflow: hidden; background: var(--hg-bg-0); }
+    #map { width: 100vw; height: 100vh; background: var(--hg-bg-0); }
 
     .header-migration {
         position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
-        background: rgba(20, 12, 4, 0.9); border: 2px solid #cda434;
+        background: color-mix(in srgb, var(--hg-bg-0) 90%, transparent); border: 2px solid var(--hg-accent);
         padding: 10px 20px; border-radius: 8px; z-index: 1000;
         text-align: center; box-shadow: 0 0 15px rgba(0,0,0,0.8);
         max-width: 95vw;
     }
-    .header-migration h1 { margin: 0; color: #f3c44f; font-size: 18px; text-transform: uppercase; }
-    .header-migration p { margin: 5px 0 0 0; color: #ccc; font-size: 12px; }
+    .header-migration h1 { margin: 0; color: var(--hg-accent); font-size: 18px; text-transform: uppercase; }
+    .header-migration p { margin: 5px 0 0 0; color: var(--hg-text); font-size: 12px; }
 
     /* === BARRE DE FILTRE SIETCH === */
     .sietch-filter-bar {
         display: flex; flex-wrap: wrap; gap: 6px;
         justify-content: center; margin-top: 8px; padding-top: 8px;
-        border-top: 1px solid #5c4025;
+        border-top: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
     }
     .sietch-filter-btn {
         padding: 4px 10px; font-size: 11px; cursor: pointer;
-        background: rgba(50, 30, 10, 0.9); border: 1px solid #5c4025;
-        color: #d3b46f; border-radius: 12px; transition: all 0.2s;
+        background: var(--hg-surface-strong); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
+        color: var(--hg-accent-hi); border-radius: 12px; transition: all 0.2s;
         white-space: nowrap;
     }
-    .sietch-filter-btn:hover { background: rgba(90, 60, 20, 0.9); border-color: #cda434; }
-    .sietch-filter-btn.active { background: #cda434; color: #000; border-color: #ffd700; font-weight: bold; }
-    .sietch-filter-btn.all-btn { border-color: #cda434; color: #d3b46f; }
-    .sietch-filter-btn.all-btn.active { background: #cda434; color: #000; border-color: #ffd700; font-weight: bold; }
+    .sietch-filter-btn:hover { background: var(--hg-surface-hover); border-color: var(--hg-accent); }
+    .sietch-filter-btn.active { background: var(--hg-accent); color: var(--hg-accent-ink); border-color: var(--hg-accent-hi); font-weight: bold; }
+    .sietch-filter-btn.all-btn { border-color: var(--hg-accent); color: var(--hg-accent-hi); }
+    .sietch-filter-btn.all-btn.active { background: var(--hg-accent); color: var(--hg-accent-ink); border-color: var(--hg-accent-hi); font-weight: bold; }
 
     /* === BLOC D'INFORMATIONS === */
     .info-panel {
@@ -49,16 +53,16 @@
     }
 
     .map-box {
-        background: rgba(20, 12, 4, 0.95); border: 2px solid #cda434;
-        padding: 15px; border-radius: 8px; color: #ccc; font-size: 12px;
+        background: color-mix(in srgb, var(--hg-bg-0) 95%, transparent); border: 2px solid var(--hg-accent);
+        padding: 15px; border-radius: 8px; color: var(--hg-text); font-size: 12px;
         box-shadow: 0 0 15px rgba(0,0,0,0.8);
         backdrop-filter: blur(5px);
     }
-    .map-box h4 { margin: 0 0 10px 0; color: #f3c44f; text-transform: uppercase; border-bottom: 1px solid #5c4025; padding-bottom: 5px; }
+    .map-box h4 { margin: 0 0 10px 0; color: var(--hg-accent); text-transform: uppercase; border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); padding-bottom: 5px; }
 
     .map-instructions ul { margin: 0; padding-left: 20px; line-height: 1.6; }
     .map-instructions li { margin-bottom: 5px; }
-    .map-instructions li strong { color: #f5deb3; }
+    .map-instructions li strong { color: var(--hg-text); }
 
     .legend-item { margin-bottom: 6px; display: flex; align-items: center; }
     .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; border: 1px solid #fff; flex-shrink: 0; }
@@ -70,12 +74,12 @@
     #refuse-img-dropzone {
         display: flex; align-items: center; justify-content: center;
         border: 2px dashed #ff8c00; border-radius: 4px; padding: 12px 10px;
-        text-align: center; color: #888; font-size: 11px; cursor: pointer;
+        text-align: center; color: var(--hg-text-2); font-size: 11px; cursor: pointer;
         margin-top: 6px; transition: border-color 0.2s, background 0.2s; min-height: 40px;
     }
-    #refuse-img-dropzone.drag-over { border-color: #ffd700; background: rgba(255,140,0,0.07); color: #ff8c00; }
+    #refuse-img-dropzone.drag-over { border-color: var(--hg-accent); background: rgba(255,140,0,0.07); color: #ff8c00; }
     .img-preview-item { position: relative; width: 110px; height: 72px; }
-    .img-preview-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; border: 1px solid #5c4025; }
+    .img-preview-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); }
     .img-preview-remove {
         position: absolute; top: -6px; right: -6px;
         background: #a83b3b; color: #fff; border: none; border-radius: 50%;
@@ -87,17 +91,17 @@
         display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
         background: rgba(0,0,0,0.92); z-index: 20000; justify-content: center; align-items: center;
     }
-    #img-lightbox img { max-width: 90vw; max-height: 90vh; border: 2px solid #cda434; border-radius: 4px; }
+    #img-lightbox img { max-width: 90vw; max-height: 90vh; border: 2px solid var(--hg-accent); border-radius: 4px; }
     #img-lightbox-close {
-        position: absolute; top: 20px; right: 30px; font-size: 28px; color: #cda434;
+        position: absolute; top: 20px; right: 30px; font-size: 28px; color: var(--hg-accent);
         cursor: pointer; background: none; border: none;
     }
 
     .help-item {
-        padding: 6px; border-bottom: 1px solid #5c4025;
+        padding: 6px; border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
         cursor: pointer; transition: background 0.2s; border-radius: 4px;
     }
-    .help-item:hover { background: rgba(243, 196, 79, 0.2); }
+    .help-item:hover { background: color-mix(in srgb, var(--hg-accent) 20%, transparent); }
     .help-item:last-child { border-bottom: none; }
     .list-container { max-height: 110px; overflow-y: auto; padding-right: 5px; margin-bottom: 10px; }
 
@@ -107,18 +111,18 @@
         background: rgba(0, 0, 0, 0.8); z-index: 2000; justify-content: center; align-items: center;
     }
     .res-box {
-        background: #14100a; border: 2px solid #cda434; padding: 20px; border-radius: 8px; width: 350px; color: #f5deb3;
+        background: var(--hg-bg-1); border: 2px solid var(--hg-accent); padding: 20px; border-radius: 8px; width: 350px; color: var(--hg-text);
         max-height: 90vh; overflow-y: auto;
     }
-    .res-box h3 { margin-top: 0; color: #f3c44f; text-align: center; border-bottom: 1px solid #5c4025; padding-bottom: 10px;}
-    .res-box label { display: block; margin-top: 10px; font-size: 12px; color: #aaa; }
+    .res-box h3 { margin-top: 0; color: var(--hg-accent); text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); padding-bottom: 10px;}
+    .res-box label { display: block; margin-top: 10px; font-size: 12px; color: var(--hg-text-2); }
     .res-box input[type="text"], .res-box select {
-        width: 100%; padding: 8px; margin-top: 5px; background: #2b1d0e; border: 1px solid #5c4025; color: #fff; box-sizing: border-box;
+        width: 100%; padding: 8px; margin-top: 5px; background: var(--hg-bg-1); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); color: #fff; box-sizing: border-box;
     }
     .res-actions { display: flex; gap: 10px; margin-top: 20px; }
     .res-btn { flex: 1; padding: 10px; cursor: pointer; border: none; font-weight: bold; border-radius: 4px; }
-    .btn-cancel { background: #333; color: #fff; border: 1px solid #555; }
-    .btn-save { background: linear-gradient(to bottom, #d4a23b, #8b6e3b); color: #000; border: 1px solid #ffd700; }
+    .btn-cancel { background: var(--hg-surface-hover); color: var(--hg-text); border: 1px solid var(--hg-line-strong); }
+    .btn-save { background: linear-gradient(135deg, var(--hg-accent-hi), var(--hg-accent) 55%); color: var(--hg-accent-ink); border: 1px solid transparent; }
 
     .custom-svg-icon { background: transparent; border: none; }
 
@@ -129,38 +133,48 @@
         z-index: 10000; justify-content: center; align-items: center;
     }
     .generic-modal-box {
-        background: #14100a; border: 2px solid #cda434; padding: 25px;
+        background: var(--hg-bg-1); border: 2px solid var(--hg-accent); padding: 25px;
         width: 400px; max-width: 90%; text-align: center; border-radius: 6px;
-        box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px rgba(205, 164, 52, 0.2);
+        box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px color-mix(in srgb, var(--hg-accent) 20%, transparent);
     }
     .generic-modal-title {
-        color: #cda434; font-family: 'Segoe UI', serif; font-size: 1.4em;
-        margin: 0 0 15px 0; border-bottom: 1px solid #333; padding-bottom: 10px; text-transform: uppercase;
+        color: var(--hg-accent); font-family: var(--hg-font-display); font-size: 1em; letter-spacing: var(--hg-track-mid);
+        margin: 0 0 15px 0; border-bottom: 1px solid var(--hg-line); padding-bottom: 10px; text-transform: uppercase;
     }
-    .generic-modal-message { color: #ccc; margin-bottom: 20px; font-size: 14px; line-height: 1.5; }
+    .generic-modal-message { color: var(--hg-text); margin-bottom: 20px; font-size: 14px; line-height: 1.5; }
     .generic-modal-input-field {
         width: 100%; padding: 10px; margin-bottom: 20px; text-align: center;
-        background: #000; border: 1px solid #cda434; color: #fff;
-        border-radius: 4px; box-sizing: border-box; font-family: sans-serif;
+        background: var(--hg-bg-0); border: 1px solid var(--hg-accent); color: var(--hg-text);
+        border-radius: 4px; box-sizing: border-box; font-family: var(--hg-font-ui);
         display: none;
     }
-    .generic-modal-input-field:focus { outline: none; box-shadow: 0 0 10px rgba(205, 164, 52, 0.5); }
+    .generic-modal-input-field:focus { outline: none; box-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 50%, transparent); }
     .generic-modal-buttons { display: flex; gap: 10px; justify-content: center; }
 
     /* Badge sietch dans les listes */
     .sietch-badge {
-        display: inline-block; font-size: 10px; color: #a67c33;
-        background: rgba(205,164,52,0.1); border: 1px solid #5c4025;
+        display: inline-block; font-size: 10px; color: color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3));
+        background: color-mix(in srgb, var(--hg-accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
         border-radius: 3px; padding: 1px 5px; margin-left: 5px;
     }
-  </style>
+  
+    /* Refonte Sable & Givre (lot 4) : encarts en verre fumé, liseré fin, titres en capitales larges */
+    .header-migration, .map-box, .res-box, .generic-modal-box {
+        background: var(--hg-surface-strong); border: 1px solid var(--hg-line-strong); border-radius: var(--hg-r-md);
+        backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+    .header-migration { top: calc(var(--hg-header-h) + 12px); }
+    .header-migration h1 { font-family: var(--hg-font-display); font-size: 14px; letter-spacing: var(--hg-track-mid); color: var(--hg-accent); }
+    .map-box h4, .res-box h3 { font-family: var(--hg-font-display); font-size: 11px; letter-spacing: var(--hg-track-mid); color: var(--hg-accent); border-bottom-color: var(--hg-line); }
+    .res-box input[type="text"], .res-box select { color: var(--hg-text); border-color: var(--hg-line-strong); border-radius: var(--hg-r-sm); color-scheme: dark; }
+    #map { background: var(--hg-bg-0); }
+</style>
 </head>
-<body class="fade-in">
+<body class="fade-in hg-page">
 <script src="auth-guard.js"></script>
 <script src="dune-tip.js" defer></script>
 <script src="page-guard.js" data-page="migration"></script>
 
-  <header>
+  <header data-hg-header>
     <div class="title">Plan de Migration</div>
     <div class="header-controls">
       <a href="account.html" class="user-account-widget" id="ua-widget">
@@ -276,7 +290,7 @@
   <div id="refuse-modal"
        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
               background:rgba(0,0,0,0.85); z-index:2500; justify-content:center; align-items:center;">
-      <div style="background:#14100a; border:2px solid #ff8c00; padding:20px; border-radius:8px;
+      <div style="background:var(--hg-surface-strong); backdrop-filter:blur(14px); border:2px solid #ff8c00; padding:20px; border-radius:8px;
                   width:390px; max-width:92vw; color:#f5deb3; max-height:90vh; overflow-y:auto;">
           <h3 style="margin:0 0 15px 0; color:#ff8c00; text-align:center;
                      border-bottom:1px solid #5c4025; padding-bottom:10px; text-transform:uppercase;">
@@ -319,9 +333,9 @@
   <div id="player-img-modal"
        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
               background:rgba(0,0,0,0.85); z-index:2500; justify-content:center; align-items:center;">
-      <div style="background:#14100a; border:2px solid #cda434; padding:20px; border-radius:8px;
+      <div style="background:var(--hg-surface-strong); backdrop-filter:blur(14px); border:2px solid var(--hg-accent); padding:20px; border-radius:8px;
                   width:360px; max-width:92vw; color:#f5deb3; max-height:90vh; overflow-y:auto;">
-          <h3 style="margin:0 0 14px 0; color:#cda434; text-align:center;
+          <h3 style="margin:0 0 14px 0; color:var(--hg-accent); text-align:center;
                      border-bottom:1px solid #5c4025; padding-bottom:10px; text-transform:uppercase; font-size:14px;">
               📸 Ma capture d'écran
           </h3>
@@ -360,9 +374,9 @@
   <div id="discord-modal"
        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
               background:rgba(0,0,0,0.85); z-index:10000; justify-content:center; align-items:center;">
-      <div style="background:#14100a; border:2px solid #cda434; border-radius:8px; padding:24px;
+      <div style="background:var(--hg-surface-strong); backdrop-filter:blur(14px); border:2px solid var(--hg-accent); border-radius:8px; padding:24px;
                   width:440px; max-width:92vw; box-shadow:0 0 30px rgba(0,0,0,0.8);">
-          <h3 style="margin:0 0 8px 0; color:#cda434; text-align:center; text-transform:uppercase; font-size:15px;">
+          <h3 style="margin:0 0 8px 0; color:var(--hg-accent); text-align:center; text-transform:uppercase; font-size:15px;">
               📨 Message Discord prêt
           </h3>
           <p style="margin:0 0 12px 0; color:#888; font-size:11px; text-align:center;">

@@ -4,55 +4,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Havres Gris — Optimiseur de Stuff</title>
+<!-- Refonte Sable & Givre : socle + en-tête commun (lot 2) -->
+<link rel="stylesheet" href="hg-design.css">
+<script src="hg-design.js"></script>
+<script src="hg-header.js" data-page="optimiseur" data-sous-titre="Armes · Armures · Augments · Capacités &amp; Techniques — données du jeu (datamine) et gaming.tools" defer></script>
 <link rel="stylesheet" href="style.css">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --or-vif:#f3c44f; --or-base:#d4a23b; --or-sombre:#8b6e3b;
-  --brun-bordure:#3b2a16; --brun-fond:rgba(20,12,4,0.88);
-  --texte-beige:#f5deb3; --bg-page:#0a0603;
-  --vert:#1d9e75; --ambre:#ef9f27; --corail:#d85a30; --bleu:#378add; --violet:#9b6dd4;
+  /* Refonte Sable & Givre (lot 4) : les noms historiques restent (le script s'en sert),
+     leurs valeurs suivent le thème choisi. */
+  --or-vif:var(--hg-accent); --or-base:color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); --or-sombre:var(--hg-text-2);
+  --brun-bordure:color-mix(in srgb, var(--hg-line-strong) 70%, transparent); --brun-fond:var(--hg-surface);
+  --texte-beige:var(--hg-text); --bg-page:var(--hg-bg-0);
+  --vert:var(--hg-ok); --ambre:var(--hg-warn); --corail:var(--hg-danger); --bleu:var(--hg-signal); --violet:var(--hg-rar-unique);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{height:auto;overflow-y:auto;}
-body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg-page);color:var(--texte-beige);min-height:100vh;height:auto;overflow-y:auto;font-size:14px;}
+body{font-family:var(--hg-font-ui);background:var(--bg-page);color:var(--texte-beige);min-height:100vh;height:auto;overflow-y:auto;font-size:14px;}
 
-header{background:rgba(10,6,3,0.92);backdrop-filter:blur(10px);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--brun-bordure);position:sticky;top:0;z-index:100;}
+header{background:color-mix(in srgb, var(--hg-bg-0) 92%, transparent);backdrop-filter:blur(10px);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--brun-bordure);position:sticky;top:0;z-index:100;}
 .logo{display:flex;align-items:center;gap:12px;}
-.logo-title{color:var(--or-vif);font-family:'Cinzel',serif;font-size:1.25em;font-weight:700;letter-spacing:1px;}
+.logo-title{color:var(--or-vif);font-family:var(--hg-font-display);font-size:1.25em;font-weight:700;letter-spacing:1px;}
 .logo-sub{color:var(--or-sombre);font-size:.72em;letter-spacing:.5px;}
 .btn-menu{background:linear-gradient(180deg,#443311 0%,#221100 100%);border:1px solid var(--or-base);color:var(--or-vif);padding:9px 18px;text-decoration:none;font-size:.78em;font-weight:bold;border-radius:4px;transition:all .3s;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
-.btn-menu:hover{background:var(--or-base);color:#000;border-color:#fff;box-shadow:0 0 10px rgba(243,196,79,.5);}
+.btn-menu:hover{background:var(--or-base);color:#000;border-color:#fff;box-shadow:0 0 10px color-mix(in srgb, var(--hg-accent) 50%, transparent);}
 
 .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px;}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;}
 @media(max-width:840px){.layout{grid-template-columns:1fr;}}
 
-.panel{background:var(--brun-fond);border:1px solid var(--brun-bordure);border-radius:8px;padding:14px;}
-.panel-title{font-family:'Cinzel',serif;color:var(--or-vif);font-size:.95em;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.panel{background:var(--brun-fond);border:1px solid var(--brun-bordure);border-radius:var(--hg-r-md);padding:14px;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 20px 50px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);}
+.panel-title{font-family:var(--hg-font-display);color:var(--or-vif);font-size:.74em;font-weight:700;letter-spacing:var(--hg-track-mid);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
 .panel-title .ic{width:18px;height:18px;fill:var(--or-base);}
-.panel-title .add{margin-left:auto;background:none;border:1px solid var(--brun-bordure);color:var(--or-base);font-size:.8rem;padding:4px 10px;border-radius:5px;cursor:pointer;text-transform:none;letter-spacing:0;font-family:'Inter';}
-.panel-title .add:hover{border-color:var(--or-base);color:var(--or-vif);background:rgba(205,164,52,.08);}
+.panel-title .add{margin-left:auto;background:none;border:1px solid var(--brun-bordure);color:var(--or-base);font-size:.8rem;padding:4px 10px;border-radius:5px;cursor:pointer;text-transform:none;letter-spacing:0;font-family:var(--hg-font-ui);}
+.panel-title .add:hover{border-color:var(--or-base);color:var(--or-vif);background:color-mix(in srgb, var(--hg-accent) 8%, transparent);}
 
 .summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
-.metric{flex:1;min-width:120px;background:linear-gradient(180deg,#1a1008,#0d0705);border:1px solid var(--brun-bordure);border-radius:8px;padding:12px 14px;}
-.metric.hl{border-color:var(--or-base);box-shadow:inset 0 0 0 1px rgba(205,164,52,.15);}
+.metric{flex:1;min-width:120px;background:var(--hg-surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--brun-bordure);border-radius:8px;padding:12px 14px;}
+.metric.hl{border-color:var(--or-base);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hg-accent) 15%, transparent);}
 .metric .lab{font-size:.72em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.5px;}
-.metric .val{font-size:1.9em;font-weight:500;color:var(--or-vif);font-family:'Cinzel',serif;line-height:1.1;}
-.metric .val small{font-size:.45em;color:var(--vert);font-family:'Inter';}
+.metric .val{font-size:1.75em;font-weight:600;color:var(--or-vif);font-family:var(--hg-font-data);font-variant-numeric:tabular-nums;line-height:1.15;}
+.metric .val small{font-size:.45em;color:var(--vert);font-family:var(--hg-font-ui);}
 
 .slot-group-lab{font-size:.72em;color:var(--or-sombre);text-transform:uppercase;letter-spacing:.6px;margin:6px 0 6px;}
 .slot{display:flex;align-items:center;gap:10px;padding:8px 9px;border:1px solid var(--brun-bordure);border-radius:6px;margin-bottom:7px;cursor:pointer;background:rgba(0,0,0,.18);transition:border-color .15s,background .15s;}
-.slot:hover{border-color:var(--or-base);background:rgba(205,164,52,.06);}
-.slot.filled{border-color:#5a4420;}
-.slot-ic{width:34px;height:34px;border-radius:5px;background:#0d0705;border:1px solid var(--brun-bordure);object-fit:contain;flex-shrink:0;}
-.slot-ph{width:34px;height:34px;border-radius:5px;background:#0d0705;border:1px dashed #5a4420;display:flex;align-items:center;justify-content:center;color:#5a4420;flex-shrink:0;}
+.slot:hover{border-color:var(--or-base);background:color-mix(in srgb, var(--hg-accent) 6%, transparent);}
+.slot.filled{border-color:var(--hg-text-3);}
+.slot-ic{width:34px;height:34px;border-radius:5px;background:var(--hg-bg-1);border:1px solid var(--brun-bordure);object-fit:contain;flex-shrink:0;}
+.slot-ph{width:34px;height:34px;border-radius:5px;background:var(--hg-bg-1);border:1px dashed var(--hg-text-3);display:flex;align-items:center;justify-content:center;color:var(--hg-text-3);flex-shrink:0;}
 .slot-body{flex:1;min-width:0;}
 .slot-name{font-size:.85em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.slot-name.empty{color:#6b573a;font-style:italic;}
+.slot-name.empty{color:var(--hg-text-3);font-style:italic;}
 .slot-meta{font-size:.7em;color:var(--or-sombre);}
 .slot-stat{font-size:.8em;font-weight:500;color:var(--or-vif);white-space:nowrap;}
-.slot-x{color:#6b573a;font-size:1.1em;padding:0 2px;}
+.slot-x{color:var(--hg-text-3);font-size:1.1em;padding:0 2px;}
 .slot-x:hover{color:var(--corail);}
 
 .opts-groups{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
@@ -61,23 +66,23 @@ header{background:rgba(10,6,3,0.92);backdrop-filter:blur(10px);height:64px;displ
 /* Mode Simple/Expert : masque les blocs marqués expert-only (réglages fins, détails de calcul). */
 body.simple-mode .expert-only{display:none !important;}
 .mode-seg .seg-b{font-size:.85em;padding:6px 13px;}
-.info-btn{margin-left:auto;background:rgba(205,164,52,.12);border:1px solid var(--or-base);color:var(--or-vif);width:22px;height:22px;line-height:20px;border-radius:50%;cursor:help;font-size:.85em;padding:0;text-align:center;text-transform:none;letter-spacing:0;flex-shrink:0;}
-.info-btn:hover{background:rgba(205,164,52,.22);box-shadow:0 0 6px rgba(243,196,79,.4);}
+.info-btn{margin-left:auto;background:color-mix(in srgb, var(--hg-accent) 12%, transparent);border:1px solid var(--or-base);color:var(--or-vif);width:22px;height:22px;line-height:20px;border-radius:50%;cursor:help;font-size:.85em;padding:0;text-align:center;text-transform:none;letter-spacing:0;flex-shrink:0;}
+.info-btn:hover{background:color-mix(in srgb, var(--hg-accent) 22%, transparent);box-shadow:0 0 6px color-mix(in srgb, var(--hg-accent) 40%, transparent);}
 .mit-tabs{display:flex;gap:6px;margin:10px 0 8px;}
 .mit-tabs .seg-b{font-size:.82em;padding:5px 12px;}
 .seg{display:inline-flex;border:1px solid var(--brun-bordure);border-radius:5px;overflow:hidden;}
 .seg-b{background:transparent;border:none;color:var(--or-sombre);padding:5px 11px;cursor:pointer;font-family:inherit;font-size:1em;}
-.seg-b.active{background:rgba(205,164,52,.16);color:var(--or-vif);}
+.seg-b.active{background:color-mix(in srgb, var(--hg-accent) 16%, transparent);color:var(--or-vif);}
 .opt-chk{display:inline-flex;align-items:center;gap:5px;color:var(--texte-beige);cursor:pointer;}
 .opt-chk input{accent-color:var(--or-base);}
 .opt-mult{color:var(--or-sombre);display:inline-flex;align-items:center;gap:2px;}
-.opt-mult input{width:46px;background:#0a0603;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:4px;padding:3px 5px;font-family:inherit;font-size:1em;}
+.opt-mult input{width:46px;background:var(--hg-bg-0);border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:4px;padding:3px 5px;font-family:inherit;font-size:1em;}
 .opt-mult.off{opacity:.4;pointer-events:none;}
 .opt-headmult-note{color:var(--violet);font-size:.9em;white-space:nowrap;}
 .dr-line{font-size:.78em;color:var(--or-sombre);margin:-4px 0 10px;}
 .dr-line b{color:var(--vert);}
 .bar-row{display:flex;justify-content:space-between;font-size:.8em;margin-bottom:3px;}
-.bar{height:7px;background:#0d0705;border-radius:99px;overflow:hidden;margin-bottom:9px;}
+.bar{height:7px;background:var(--hg-line);border-radius:99px;overflow:hidden;margin-bottom:9px;}
 .bar > i{display:block;height:100%;border-radius:99px;}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin-top:4px;}
 /* Arbre de contributions (Phase 2.3) */
@@ -99,16 +104,16 @@ body.simple-mode .expert-only{display:none !important;}
 .wpn-dps{margin-left:auto;color:var(--or-vif);font-weight:500;white-space:nowrap;}
 .wpn-dps small{color:var(--vert);font-size:.8em;}
 .wpn-head-dps{color:var(--ambre);}
-.grade-sel{background:#0a0603;border:1px solid var(--or-sombre);color:var(--or-vif);border-radius:4px;padding:2px 4px;font-family:inherit;font-size:.92em;cursor:pointer;}
-.ttk{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:6px 9px;background:rgba(216,90,48,.08);border:1px solid rgba(216,90,48,.25);border-radius:6px;font-size:.82em;}
+.grade-sel{background:var(--hg-bg-0);border:1px solid var(--or-sombre);color:var(--or-vif);border-radius:4px;padding:2px 4px;font-family:inherit;font-size:.92em;cursor:pointer;}
+.ttk{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:6px 9px;background:color-mix(in srgb, var(--hg-danger) 8%, transparent);border:1px solid color-mix(in srgb, var(--hg-danger) 25%, transparent);border-radius:6px;font-size:.82em;}
 .ttk span{color:var(--or-sombre);} .ttk b{color:var(--corail);font-weight:500;} .ttk b small{color:var(--or-sombre);font-weight:400;}
 .ttk-note{font-size:.74em;color:var(--or-sombre);font-style:italic;margin-top:3px;}
 .opt-toggle{background:none;border:1px solid var(--brun-bordure);color:var(--or-base);font-size:.85em;padding:3px 9px;border-radius:4px;cursor:pointer;font-family:inherit;}
 .opt-toggle:hover{border-color:var(--or-base);color:var(--or-vif);}
-.opt-toggle.open{color:var(--or-vif);border-color:var(--or-base);background:rgba(205,164,52,.08);}
+.opt-toggle.open{color:var(--or-vif);border-color:var(--or-base);background:color-mix(in srgb, var(--hg-accent) 8%, transparent);}
 .target-mit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;padding:9px 10px;margin:-4px 0 12px;background:rgba(0,0,0,.15);border:1px solid var(--brun-bordure);border-top:none;border-radius:0 0 6px 6px;font-size:.8em;}
 .target-mit-grid .tm-row{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--or-sombre);}
-.target-mit-grid .tm-row input{width:48px;background:#0a0603;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:4px;padding:3px 5px;font-family:inherit;font-size:1em;text-align:right;}
+.target-mit-grid .tm-row input{width:48px;background:var(--hg-bg-0);border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:4px;padding:3px 5px;font-family:inherit;font-size:1em;text-align:right;}
 .opt-sep{color:var(--brun-bordure);}
 .opt-mult input[type=number]{width:54px;}
 /* Flèches natives du navigateur (blanches) pas cohérentes avec le thème sombre — masquées, le champ
@@ -126,7 +131,7 @@ input[type=number]{-moz-appearance:textfield;}
 .aug-el{flex:0 0 40%;color:var(--texte-beige);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .aug-roll-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:80px;}
 .aug-roll{flex:1;accent-color:var(--or-base);height:3px;cursor:pointer;min-width:40px;}
-.aug-pct{width:48px;background:rgba(0,0,0,.4);border:1px solid var(--brun-bordure);border-radius:4px;color:var(--or-vif);font-size:.82em;text-align:center;padding:2px 2px 2px 4px;font-family:'Inter';outline:none;}
+.aug-pct{width:48px;background:rgba(0,0,0,.4);border:1px solid var(--brun-bordure);border-radius:4px;color:var(--or-vif);font-size:.82em;text-align:center;padding:2px 2px 2px 4px;font-family:var(--hg-font-ui);outline:none;}
 .aug-pct:focus{border-color:var(--or-base);}
 .aug-pct-lbl{color:var(--or-sombre);font-size:.82em;}
 .aug-fixed{flex:1;font-size:.85em;color:var(--or-sombre);font-style:italic;text-align:center;}
@@ -143,7 +148,7 @@ input[type=number]{-moz-appearance:textfield;}
 .aug-mini{display:flex;align-items:center;gap:8px;padding:6px 7px;border:1px solid var(--brun-bordure);border-radius:5px;margin-bottom:6px;background:rgba(0,0,0,.18);}
 .aug-mini.empty{cursor:pointer;color:var(--or-sombre);font-size:.82em;font-style:italic;justify-content:center;border-style:dashed;}
 .aug-mini.empty:hover{border-color:var(--or-base);color:var(--or-base);}
-.aug-mini-ic{width:24px;height:24px;border-radius:4px;background:#0d0705;border:1px solid var(--brun-bordure);object-fit:contain;flex-shrink:0;}
+.aug-mini-ic{width:24px;height:24px;border-radius:4px;background:var(--hg-bg-1);border:1px solid var(--brun-bordure);object-fit:contain;flex-shrink:0;}
 .aug-mini-name{flex:1;font-size:.85em;color:var(--texte-beige);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .aug-mini-body{flex:1;min-width:0;}
 .aug-mini-body .aug-detail,.aug-mini-body .aug-simple{margin:4px 0 0;border:none;padding:0;background:transparent;}
@@ -176,75 +181,75 @@ input[type=number]{-moz-appearance:textfield;}
 .sk-col-title .add.disabled{opacity:.35;cursor:not-allowed;border-color:var(--brun-bordure);color:var(--or-sombre);}
 .sk-col-title .add.disabled:hover{border-color:var(--brun-bordure);color:var(--or-sombre);background:none;}
 .chip{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid var(--brun-bordure);border-radius:6px;margin-bottom:7px;background:rgba(0,0,0,.18);}
-.chip img{width:28px;height:28px;object-fit:contain;background:#0d0705;border:1px solid var(--brun-bordure);border-radius:5px;flex-shrink:0;}
+.chip img{width:28px;height:28px;object-fit:contain;background:var(--hg-bg-1);border:1px solid var(--brun-bordure);border-radius:5px;flex-shrink:0;}
 .chip .cb{flex:1;min-width:0;}
 .chip .cn{font-size:.83em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chip .cm{font-size:.7em;color:var(--or-sombre);}
 .chip .lvl{display:flex;align-items:center;gap:4px;}
-.chip .lvl button{width:20px;height:20px;border:1px solid var(--brun-bordure);background:#0d0705;color:var(--or-base);border-radius:4px;cursor:pointer;font-size:.9em;line-height:1;}
+.chip .lvl button{width:20px;height:20px;border:1px solid var(--brun-bordure);background:var(--hg-bg-1);color:var(--or-base);border-radius:4px;cursor:pointer;font-size:.9em;line-height:1;}
 .chip .lvl button:hover{border-color:var(--or-base);color:var(--or-vif);}
 .chip .lvl span{font-size:.78em;min-width:30px;text-align:center;color:var(--texte-beige);}
-.chip .cx{color:#6b573a;cursor:pointer;font-size:1.05em;padding:0 2px;}
+.chip .cx{color:var(--hg-text-3);cursor:pointer;font-size:1.05em;padding:0 2px;}
 .chip .cx:hover{color:var(--corail);}
 .chip .cbon{font-size:.78em;font-weight:500;color:var(--vert);white-space:nowrap;}
 .sk-empty{font-size:.78em;color:var(--or-sombre);font-style:italic;padding:8px 4px;}
-.dmg-summary{margin-top:12px;padding:10px;background:rgba(29,158,117,.07);border:1px solid rgba(29,158,117,.25);border-radius:6px;font-size:.82em;}
+.dmg-summary{margin-top:12px;padding:10px;background:color-mix(in srgb, var(--hg-ok) 7%, transparent);border:1px solid color-mix(in srgb, var(--hg-ok) 25%, transparent);border-radius:6px;font-size:.82em;}
 .dmg-summary b{color:var(--vert);}
 .dmg-cond{margin-top:6px;font-size:.92em;color:var(--or-sombre);}
 .dmg-cond span{color:var(--ambre);}
 
 /* Picker overlay */
-.overlay{position:fixed;inset:0;background:rgba(5,3,1,.72);backdrop-filter:blur(3px);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;}
+.overlay{position:fixed;inset:0;background:color-mix(in srgb, var(--hg-bg-0) 72%, transparent);backdrop-filter:blur(3px);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;}
 .overlay.open{display:flex;}
-.picker{width:100%;max-width:680px;background:#120a04;border:1px solid var(--or-sombre);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:hidden;}
+.picker{width:100%;max-width:680px;background:var(--hg-surface-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--hg-line-strong);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:hidden;}
 .picker-head{padding:14px 16px;border-bottom:1px solid var(--brun-bordure);display:flex;align-items:center;gap:12px;}
-.picker-head h3{font-family:'Cinzel',serif;color:var(--or-vif);font-size:1.05em;letter-spacing:.5px;}
+.picker-head h3{font-family:var(--hg-font-display);color:var(--or-vif);font-size:.82em;letter-spacing:var(--hg-track-mid);text-transform:uppercase;}
 .picker-head .close{margin-left:auto;background:none;border:1px solid var(--brun-bordure);color:var(--or-base);width:30px;height:30px;border-radius:5px;cursor:pointer;font-size:1.1em;}
 .picker-head .close:hover{border-color:var(--corail);color:var(--corail);}
 .picker-tools{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--brun-bordure);flex-wrap:wrap;}
-.picker-tools input,.picker-tools select{background:#0a0603;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:5px;padding:7px 10px;font-size:.85em;font-family:inherit;}
+.picker-tools input,.picker-tools select{background:var(--hg-bg-0);border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:5px;padding:7px 10px;font-size:.85em;font-family:inherit;}
 .picker-tools input{flex:1;min-width:140px;}
 .picker-list{max-height:54vh;overflow-y:auto;padding:8px;}
 .pick-item{display:flex;align-items:center;gap:11px;padding:8px;border-radius:6px;cursor:pointer;border:1px solid transparent;}
-.pick-item:hover{background:rgba(205,164,52,.08);border-color:var(--brun-bordure);}
-.pick-item.pk-vise{background:rgba(205,164,52,.14);border-color:rgba(205,164,52,.7);}
-.pick-item img{width:38px;height:38px;object-fit:contain;background:#0d0705;border:1px solid var(--brun-bordure);border-radius:5px;flex-shrink:0;}
+.pick-item:hover{background:color-mix(in srgb, var(--hg-accent) 8%, transparent);border-color:var(--brun-bordure);}
+.pick-item.pk-vise{background:color-mix(in srgb, var(--hg-accent) 14%, transparent);border-color:color-mix(in srgb, var(--hg-accent) 70%, transparent);}
+.pick-item img{width:38px;height:38px;object-fit:contain;background:var(--hg-bg-1);border:1px solid var(--brun-bordure);border-radius:5px;flex-shrink:0;}
 .pick-item .pi-body{flex:1;min-width:0;}
 .pick-item .pi-name{font-size:.9em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .pick-item .pi-meta{font-size:.72em;color:var(--or-sombre);}
 .pick-item .pi-stat{font-size:.85em;font-weight:500;color:var(--or-vif);text-align:right;white-space:nowrap;}
 .rar{display:inline-block;padding:1px 6px;border-radius:3px;font-size:.92em;}
-.rar-Common{color:#cfc4ad;} .rar-Unique{color:#f3c44f;} .rar-Rare{color:#69a7e0;} .rar-Legendary{color:#d07cff;} .rar-Uncommon{color:#7ec97e;} .rar-Memento{color:#d07cff;}
+.rar-Common{color:#cfc4ad;} .rar-Unique{color:#f3c44f;} /* couleurs de rareté du jeu : identiques dans les deux thèmes */ .rar-Rare{color:#69a7e0;} .rar-Legendary{color:#d07cff;} .rar-Uncommon{color:#7ec97e;} .rar-Memento{color:#d07cff;}
 /* Comparateur instantané (Phase 1.1) — Δ vs objet équipé */
 .pick-item .pi-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;min-width:56px;}
-.pick-item.is-equipped{border-color:var(--or-sombre);background:rgba(205,164,52,.05);}
+.pick-item.is-equipped{border-color:var(--or-sombre);background:color-mix(in srgb, var(--hg-accent) 5%, transparent);}
 .pi-stat small{color:var(--or-sombre);font-size:.78em;font-weight:400;}
 .pi-delta{font-size:.74em;font-weight:600;padding:1px 6px;border-radius:4px;line-height:1.4;white-space:nowrap;}
-.pi-delta.pos{color:var(--vert);background:rgba(29,158,117,.14);}
-.pi-delta.neg{color:var(--corail);background:rgba(216,90,48,.14);}
-.pi-delta.eq{color:var(--or-sombre);background:rgba(205,164,52,.08);}
+.pi-delta.pos{color:var(--vert);background:color-mix(in srgb, var(--hg-ok) 14%, transparent);}
+.pi-delta.neg{color:var(--corail);background:color-mix(in srgb, var(--hg-danger) 14%, transparent);}
+.pi-delta.eq{color:var(--or-sombre);background:color-mix(in srgb, var(--hg-accent) 8%, transparent);}
 .pk-cmp{padding:7px 16px;border-bottom:1px solid var(--brun-bordure);font-size:.76em;color:var(--or-sombre);background:rgba(0,0,0,.15);}
 .pk-cmp b{color:var(--or-base);}
 .pk-cmp:empty{display:none;}
 /* Couleurs sémantiques calibrées (Phase 1 ②) — paliers val/meilleur */
-.mt-best{color:var(--vert);} .mt-hi{color:var(--or-vif);} .mt-mid{color:var(--or-base);} .mt-lo{color:var(--or-sombre);} .mt-min{color:#7a6745;}
-.pi-meter{height:3px;background:#0d0705;border-radius:99px;overflow:hidden;margin-top:5px;}
+.mt-best{color:var(--vert);} .mt-hi{color:var(--or-vif);} .mt-mid{color:var(--or-base);} .mt-lo{color:var(--or-sombre);} .mt-min{color:var(--hg-text-3);}
+.pi-meter{height:3px;background:var(--hg-line);border-radius:99px;overflow:hidden;margin-top:5px;}
 .pi-meter > i{display:block;height:100%;border-radius:99px;}
-.pi-best-tag{font-size:.64em;font-weight:700;color:#0a0603;background:var(--or-vif);border-radius:3px;padding:1px 5px;letter-spacing:.3px;white-space:nowrap;}
-.pick-item.is-best{border-color:var(--or-base);background:rgba(243,196,79,.06);}
+.pi-best-tag{font-size:.64em;font-weight:700;color:var(--hg-accent-ink);background:var(--or-vif);border-radius:3px;padding:1px 5px;letter-spacing:.3px;white-space:nowrap;}
+.pick-item.is-best{border-color:var(--or-base);background:color-mix(in srgb, var(--hg-accent) 6%, transparent);}
 .slot-badge{font-size:.7em;font-weight:600;flex-shrink:0;white-space:nowrap;}
 .slot-badge.opt{color:var(--or-vif);}
 .slot-badge.up{color:var(--ambre);}
-.pk-group-head{display:flex;align-items:center;gap:8px;font-family:'Cinzel',serif;font-size:.72em;letter-spacing:.6px;text-transform:uppercase;color:var(--or-base);padding:9px 8px 5px;border-bottom:1px solid var(--brun-bordure);margin:2px 0 4px;position:sticky;top:0;background:#120a04;z-index:2;}
-.pk-group-head span{color:var(--or-sombre);font-family:'Inter',sans-serif;font-weight:400;text-transform:none;letter-spacing:0;font-size:1em;}
+.pk-group-head{display:flex;align-items:center;gap:8px;font-family:var(--hg-font-display);font-size:.62em;font-weight:700;letter-spacing:var(--hg-track-mid);text-transform:uppercase;color:var(--or-base);padding:9px 8px 5px;border-bottom:1px solid var(--brun-bordure);margin:2px 0 4px;position:sticky;top:0;background:var(--hg-bg-1);z-index:2;}
+.pk-group-head span{color:var(--or-sombre);font-family:var(--hg-font-ui);font-weight:400;text-transform:none;letter-spacing:0;font-size:1em;}
 .empty-state{color:var(--or-sombre);text-align:center;padding:30px;font-style:italic;}
-.loading{text-align:center;color:var(--or-sombre);padding:50px;font-family:'Cinzel',serif;letter-spacing:1px;}
+.loading{text-align:center;color:var(--or-sombre);padding:50px;font-family:var(--hg-font-display);letter-spacing:1px;}
 .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
 .btn-reset{background:none;border:1px solid var(--brun-bordure);color:var(--or-sombre);padding:7px 14px;border-radius:5px;cursor:pointer;font-size:.78em;text-transform:uppercase;letter-spacing:.5px;}
 .btn-reset:hover{border-color:var(--corail);color:var(--corail);}
 
 /* Tooltip stats au survol */
-#tip{position:fixed;z-index:500;max-width:320px;background:#0c0703;border:1px solid var(--or-sombre);border-radius:7px;padding:9px 11px;box-shadow:0 10px 30px rgba(0,0,0,.7);pointer-events:none;display:none;}
+#tip{position:fixed;z-index:500;max-width:320px;background:var(--hg-tip-bg);border:1px solid var(--hg-tip-line);backdrop-filter:blur(10px);border-radius:7px;padding:9px 11px;box-shadow:0 10px 30px rgba(0,0,0,.7);pointer-events:none;display:none;}
 #tip .tt-name{font-size:.85em;font-weight:500;color:var(--or-vif);margin-bottom:5px;}
 #tip .tt-desc{font-size:.76em;color:var(--texte-beige);font-style:italic;line-height:1.4;margin-bottom:5px;}
 #tip .tt-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:.78em;padding:1px 0;}
@@ -254,16 +259,236 @@ input[type=number]{-moz-appearance:textfield;}
 #tip .tt-note-line{font-size:.78em;color:var(--texte-beige);line-height:1.5;margin-bottom:7px;}
 #tip .tt-note-line:last-child{margin-bottom:0;}
 #tip.tip-wide{max-width:420px;}
+/* Image de l'objet ou de la capacité en tête d'infobulle (armes : vignette large, le reste : carré) */
+#tip .tt-img{display:block;width:100%;height:84px;object-fit:contain;margin:-2px 0 7px;border-radius:5px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--hg-accent) 14%,transparent),transparent 70%);}
+#tip .tt-head{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+#tip .tt-head img{width:44px;height:44px;object-fit:contain;flex-shrink:0;border-radius:5px;background:var(--hg-bg-1);border:1px solid var(--hg-line);}
+#tip .tt-head .tt-name{margin-bottom:0;}
+#tip .tt-sub{font-size:.72em;color:var(--hg-text-3);margin-top:2px;}
+#tip .tt-tier{display:flex;align-items:center;gap:7px;font-size:.74em;color:var(--hg-text-2);margin:-1px 0 6px;}
+/* Refonte Sable & Givre (lot 4) : champs et listes déroulantes au thème */
+select,input[type=number],input[type=text],input[type=search]{color-scheme:dark;}
+select option{background:var(--hg-bg-1);color:var(--hg-text);}
+.seg-b.active{box-shadow:inset 0 -2px 0 var(--hg-accent);}
+.metric.hl{border-color:color-mix(in srgb, var(--hg-accent) 60%, transparent);box-shadow:0 0 0 1px color-mix(in srgb, var(--hg-accent) 15%, transparent),0 10px 30px -14px var(--hg-accent-glow);}
+.wrap{position:relative;}
+
+/* ── Refonte « façon maquette » (2026-12-12) : arsenal / fiche d'arme / tenue / bilan ── */
+.wrap.opt-wrap{max-width:1480px;padding:26px clamp(14px,3vw,36px) 70px;}
+.opt-head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px;}
+.opt-h1{font-size:clamp(1.5rem,2.6vw,2.2rem);margin:8px 0 6px;}
+.opt-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--hg-fs-sm);color:var(--hg-text-3);}
+.opt-meta b{color:var(--hg-text-2);font-weight:600;}
+.opt-actions{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.opt-bar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:16px;padding:6px 10px;border:1px solid var(--hg-line);border-radius:var(--hg-r-md);background:var(--hg-surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.opt-bar .opt-group{background:transparent;border:0;padding:4px 6px;}
+.opt-bar-lab{font-size:.62rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--hg-text-3);padding-left:4px;}
+.opt-bar + .target-mit-grid{margin:-10px 0 16px;border-top:1px solid var(--brun-bordure);border-radius:0 0 6px 6px;}
+.opt-layout{display:grid;grid-template-columns:340px minmax(0,1fr) 340px;gap:18px;align-items:start;}
+.opt-layout > *{min-width:0;}
+.opt-col-sticky{position:sticky;top:calc(var(--hg-header-h) + 16px);}
+.opt-layout .hg-h2{font-size:.85rem;margin:0;}
+/* Arsenal = le sélecteur, ancré */
+.arsenal{display:flex;flex-direction:column;max-height:calc(100vh - var(--hg-header-h) - 32px);overflow:hidden;}
+.ars-head{padding:14px 14px 10px;border-bottom:1px solid var(--hg-line);display:flex;flex-direction:column;gap:10px;}
+.ars-title{display:flex;align-items:baseline;gap:10px;}
+.ars-target{font-family:var(--hg-font-display);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hg-text);}
+.ars-targets{display:flex;flex-direction:column;gap:6px;}
+.ars-grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+.ars-grp > span{font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hg-text-3);width:46px;}
+.ars-grp .hg-chip,.pk-chips .hg-chip{padding:4px 10px;font-size:.72rem;}
+#arsenal-dock{flex:1;min-height:0;display:flex;}
+#arsenal-dock .picker{display:flex;flex-direction:column;flex:1;min-height:0;max-width:none;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+#arsenal-dock .picker-head{display:none;}
+#arsenal-dock .picker-tools{padding:10px 12px;gap:6px;}
+#arsenal-dock .picker-tools input{min-width:100%;}
+#arsenal-dock .picker-tools select{flex:1;min-width:0;font-size:.74em;padding:6px;}
+#arsenal-dock .pk-cmp{padding:6px 12px;font-size:.66em;line-height:1.45;}
+#arsenal-dock .picker-list{flex:1;max-height:none;overflow:auto;}
+#arsenal-dock .pick-item{transition:background .15s,border-color .15s,transform .15s;}
+#arsenal-dock .pick-item:hover{transform:translateX(3px);}
+#pk-fsub{display:none;}
+.pk-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 10px;}
+.pk-chips:empty,#overlay .pk-chips{display:none;}
+.overlay-host{width:100%;max-width:680px;}
+/* Fiche d'arme */
+.weapon{overflow:hidden;position:relative;}
+.hero-tabs{display:flex;gap:4px;padding:10px 12px 0;position:relative;z-index:1;}
+.hero-tabs button{all:unset;cursor:pointer;padding:6px 12px;font-size:.66rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--hg-text-3);border-radius:4px;transition:color .15s,background .15s;}
+.hero-tabs button small{font-weight:400;letter-spacing:0;text-transform:none;opacity:.7;}
+.hero-tabs button:hover{color:var(--hg-text);}
+.hero-tabs button[aria-pressed="true"]{color:var(--hg-text);background:var(--hg-surface-hover);box-shadow:inset 0 -2px 0 var(--hg-accent);}
+.weapon-top{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;padding:14px 24px 22px;align-items:center;position:relative;}
+.weapon-top::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(500px 220px at 18% 50%, color-mix(in srgb, var(--rc, var(--hg-accent)) 22%, transparent), transparent 70%);}
+.weapon-art{width:180px;height:140px;display:grid;place-items:center;position:relative;}
+.weapon-art img{max-width:100%;max-height:100%;filter:drop-shadow(0 10px 20px rgba(0,0,0,.7)) drop-shadow(0 0 22px var(--hg-accent-glow));animation:opt-float 6s ease-in-out infinite;}
+@keyframes opt-float{50%{transform:translateY(-6px) rotate(-1deg);}}
+@media (prefers-reduced-motion: reduce){.weapon-art img{animation:none;}}
+.weapon-id{position:relative;min-width:0;}
+.weapon-id h2{margin:6px 40px 8px 0;font-family:var(--hg-font-display);font-size:1.25rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hg-text);}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.rar-badge{color:var(--rc);border-color:color-mix(in srgb, var(--rc) 45%, transparent);background:color-mix(in srgb, var(--rc) 12%, transparent);}
+.hero-kpi{display:flex;gap:10px 24px;flex-wrap:wrap;margin-top:14px;}
+.hero-kpi > div{display:flex;flex-direction:column;gap:2px;}
+.hero-kpi .hg-num{font-family:var(--hg-font-data);font-size:1.7rem;font-weight:600;color:var(--hg-text);line-height:1.1;text-shadow:0 0 24px var(--hg-accent-glow);}
+.hero-kpi small{font-size:.7rem;color:var(--hg-text-3);}
+.hero-kpi small.up{color:var(--hg-ok);} .hero-kpi small.aug{color:var(--violet);} .hero-kpi small.pvp{color:var(--hg-warn);}
+.hero-x{position:absolute;top:-34px;right:14px;background:none;border:1px solid var(--hg-line);color:var(--hg-text-3);width:28px;height:28px;border-radius:6px;cursor:pointer;}
+.hero-x:hover{color:var(--hg-danger);border-color:var(--hg-danger);}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hg-line);border-top:1px solid var(--hg-line);}
+.stats .hg-stat{border:0;border-radius:0;background:var(--hg-surface-strong);padding:14px 16px;}
+.stats .hg-stat-value{font-size:1.3rem;}
+.basis{display:flex;align-items:center;gap:8px;padding:10px 24px;font-size:.72rem;color:var(--hg-text-3);border-top:1px solid var(--hg-line);}
+.basis svg{width:14px;height:14px;flex:none;stroke:var(--hg-signal);}
+.hero-augs{padding:12px 16px 4px;border-top:1px solid var(--hg-line);}
+.hero-augs .aug-slots-box,.piece-augs .aug-slots-box{margin:0 0 8px;border:0;border-radius:0;padding:0;background:transparent;}
+.hero-empty{min-height:230px;display:flex;flex-direction:column;}
+.hero-empty-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:30px;text-align:center;color:var(--hg-text-2);}
+.hero-empty-body .hg-faint{font-size:.8rem;}
+.hero-ph{width:60px;height:60px;border-radius:12px;border:1px dashed var(--hg-line-strong);display:grid;place-items:center;color:var(--hg-text-3);margin-bottom:8px;}
+/* Tenue */
+.tn-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px;flex-wrap:wrap;}
+.tn-title .hg-faint{font-size:.75rem;}
+.tn-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
+.tn-card{padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;position:relative;overflow:visible;transition:transform .25s var(--hg-ease-out),border-color .25s;}
+.tn-card:hover{transform:translateY(-4px);border-color:var(--hg-line-strong);}
+.tn-card.sel{border-color:var(--hg-signal);box-shadow:0 0 0 1px var(--hg-signal),0 0 30px -8px var(--hg-signal-glow);}
+.tn-card .lab{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hg-text-3);display:flex;justify-content:space-between;align-items:center;}
+.tn-card .dot{width:8px;height:8px;border-radius:50%;background:var(--rc);box-shadow:0 0 8px var(--rc);}
+.tn-ic{width:100%;height:78px;border-radius:8px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc, var(--hg-line-strong)) 30%, transparent), transparent 70%),var(--hg-bg-2);border:1px solid color-mix(in srgb, var(--rc, var(--hg-line-strong)) 45%, transparent);}
+.tn-ic img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));}
+.tn-ic .tier{position:absolute;bottom:-5px;right:-5px;font-family:var(--hg-font-data);font-size:.62rem;font-weight:600;padding:0 4px;border-radius:3px;color:var(--hg-accent-ink);background:var(--hg-accent);}
+.tn-card.empty .tn-ic{border-style:dashed;color:var(--hg-text-3);}
+.tn-card .nm{font-size:.76rem;font-weight:600;line-height:1.25;min-height:2.5em;color:var(--hg-text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.tn-card .av{font-family:var(--hg-font-data);font-size:1rem;color:var(--hg-text);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.tn-card .av small{font-size:.62rem;color:var(--hg-text-3);font-family:var(--hg-font-ui);}
+.tn-card .av .slot-badge{font-family:var(--hg-font-ui);font-size:.66rem;}
+.tn-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;}
+.tn-aug{font-size:.66rem;color:var(--hg-text-3);white-space:nowrap;}
+.tn-x{position:absolute;top:-8px;right:-8px;opacity:0;background:var(--hg-surface-strong);border:1px solid var(--hg-line-strong);color:var(--hg-text-2);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:.7rem;line-height:1;transition:opacity .15s;}
+.tn-card:hover .tn-x,.tn-x:focus-visible{opacity:1;}
+.tn-x:hover{color:var(--hg-danger);border-color:var(--hg-danger);}
+@media (hover:none){.tn-x{opacity:1;}}
+.piece-augs{margin-top:14px;padding:14px 16px 6px;}
+.pa-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
+.pa-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto;}
+.pa-tabs .hg-chip{padding:3px 9px;font-size:.7rem;}
+.pa-name{font-size:.8rem;color:var(--hg-text-2);margin-bottom:8px;}
+/* Bilan défensif */
+.bilan .hg-panel-body{display:flex;flex-direction:column;gap:16px;}
+.big{display:flex;align-items:baseline;gap:10px;}
+.big .hg-num{font-family:var(--hg-font-data);font-size:2.5rem;font-weight:600;color:var(--hg-text);text-shadow:0 0 30px var(--hg-accent-glow);line-height:1.1;}
+.big .hg-num small{font-size:.36em;color:var(--hg-text-2);margin-left:6px;}
+.b-dr{font-size:.72rem;color:var(--hg-text-3);margin-top:2px;}
+.prot{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.prot .hg-stat{padding:11px 12px;}
+.prot .hg-stat-value{font-size:1.2rem;}
+.prot .hg-stat-value small{font-size:.55em;}
+[data-theme="givre"] .prot .cold{border-color:color-mix(in srgb, var(--hg-signal) 55%, transparent);box-shadow:0 0 24px -10px var(--hg-signal-glow);}
+[data-theme="givre"] .prot .cold .hg-stat-label{color:var(--hg-signal);}
+.b-mit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.b-mit-head .mit-tabs{margin:0;}
+.mit-row{display:grid;grid-template-columns:108px 1fr 58px;gap:10px;align-items:center;font-size:.76rem;color:var(--hg-text-2);margin-bottom:8px;}
+.mit-row.zero{opacity:.45;}
+.mit-row .v{font-family:var(--hg-font-data);text-align:right;color:var(--hg-text);}
+.mit-row .v.neg{color:var(--hg-danger);}
+.stack{height:8px;border-radius:4px;background:var(--hg-line);display:flex;overflow:hidden;}
+.stack i{height:100%;transition:width .8s var(--hg-ease-out);}
+.stack i:nth-child(odd){background:var(--hg-accent);} .stack i:nth-child(even){background:color-mix(in srgb, var(--hg-accent) 60%, var(--hg-bg-2));}
+.stack i.aug{background:repeating-linear-gradient(135deg,var(--violet) 0 4px,color-mix(in srgb, var(--violet) 55%, var(--hg-bg-2)) 4px 8px);}
+.stack i.neg,.stack.neg i{background:var(--hg-danger);opacity:.8;}
+.b-note{font-size:.7rem;color:var(--hg-text-3);line-height:1.5;padding:9px 11px;border-left:2px solid var(--hg-signal);background:color-mix(in srgb, var(--hg-signal) 6%, transparent);border-radius:0 6px 6px 0;margin-top:10px;}
+/* Bas de page */
+.opt-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;align-items:start;}
+.panel-title select{font-family:var(--hg-font-ui);text-transform:none;letter-spacing:0;font-weight:400;}
+.opt-flash{animation:opt-flash .6s var(--hg-ease-out);}
+@keyframes opt-flash{from{box-shadow:0 0 0 2px var(--hg-signal),0 0 40px var(--hg-signal-glow);}}
+/* ── Builds de la guilde (builds types, armes PvP, donjons, tier lists) ── */
+.bt{margin:0 0 16px;border:1px solid var(--hg-line);border-radius:var(--hg-r-lg,10px);background:var(--hg-surface);}
+.bt-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap;}
+.bt-lab{font-family:var(--hg-font-display);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hg-accent);white-space:nowrap;}
+.bt-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;}
+.bt-tabs::-webkit-scrollbar{display:none;}
+.bt-tab{font:inherit;font-size:.85rem;padding:5px 12px;border-radius:999px;border:1px solid var(--hg-line);background:transparent;color:var(--hg-text-2);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}
+.bt-tab:hover{color:var(--hg-text);border-color:var(--hg-line-strong);}
+.bt-tab[aria-selected="true"]{background:color-mix(in srgb,var(--hg-accent) 16%,transparent);border-color:var(--hg-accent);color:var(--hg-text);}
+.bt-credit{font-size:.75rem;color:var(--hg-text-3);white-space:nowrap;}
+.bt-drawer{border-top:1px solid var(--hg-line);padding:14px 12px;}
+.bt-intro{font-size:.82rem;color:var(--hg-text-3);margin:0 0 12px;}
+.bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+.bt-card{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--hg-line);border-radius:8px;background:var(--hg-bg-1);}
+.bt-card h3{margin:0;font-family:var(--hg-font-display);font-size:.95rem;letter-spacing:.04em;color:var(--hg-text);}
+.bt-card.is-active{border-color:var(--hg-accent);box-shadow:0 0 0 1px var(--hg-accent) inset;}
+.bt-acc{margin:0;font-size:.82rem;color:var(--hg-text-2);line-height:1.45;}
+.bt-mini{list-style:none;margin:0;padding:0;font-size:.8rem;color:var(--hg-text-2);display:grid;gap:3px;}
+.bt-mini b{color:var(--hg-text-3);font-weight:500;margin-right:4px;}
+.bt-card-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px;}
+.bt-by{font-size:.74rem;color:var(--hg-text-3);}
+.bt-chip{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;padding:3px 9px;border-radius:999px;border:1px solid var(--hg-line);background:var(--hg-bg-2);color:var(--hg-text-2);line-height:1.3;}
+.bt-chip.opt{opacity:.6;border-style:dashed;}
+button.bt-chip{font:inherit;font-size:.8rem;cursor:pointer;transition:border-color .15s,color .15s,background .15s;}
+button.bt-chip:hover{border-color:var(--hg-line-strong);color:var(--hg-text);}
+button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:color-mix(in srgb,var(--hg-accent) 16%,transparent);}
+.bt-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.tier-b{display:inline-grid;place-items:center;min-width:1.7em;height:1.45em;padding:0 4px;border-radius:4px;font-family:var(--hg-font-display);font-size:.64rem;letter-spacing:.04em;font-weight:700;color:var(--hg-bg-0);background:var(--hg-text-3);flex-shrink:0;}
+.tier-GOD{background:var(--hg-accent-hi);}
+.tier-S{background:var(--hg-accent);}
+.tier-A{background:var(--hg-ok);}
+.tier-B{background:var(--hg-signal);}
+.tier-C{background:var(--hg-text-2);}
+.tier-D{background:var(--hg-text-3);}
+.tier-F{background:var(--hg-danger);}
+.pi-name .tier-b{margin-left:6px;vertical-align:1px;}
+/* armes PvP */
+.bt-sec{margin:0 0 14px;}
+.bt-sec h4{margin:0 0 8px;font-family:var(--hg-font-display);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hg-text-3);}
+.bt-wrow{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 9px;border:1px solid var(--hg-line);border-radius:7px;background:var(--hg-bg-1);margin-bottom:6px;}
+.bt-wname{display:flex;align-items:center;gap:7px;font-size:.88rem;color:var(--hg-text);}
+.bt-wact{display:flex;gap:5px;}
+/* donjons */
+.bt-dj{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid var(--hg-line);border-left:3px solid var(--dj,var(--hg-accent));border-radius:8px;background:var(--hg-bg-1);}
+.bt-dj h3{margin:0;font-family:var(--hg-font-display);font-size:.9rem;letter-spacing:.04em;color:var(--hg-text);}
+.bt-dj h3 small{font-family:var(--hg-font-ui);color:var(--hg-text-3);font-size:.75rem;letter-spacing:0;margin-left:6px;}
+.bt-dj .bt-l{font-size:.74rem;color:var(--hg-text-3);text-transform:uppercase;letter-spacing:.08em;}
+/* tier lists */
+.bt-tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.bt-tcol h4{margin:0 0 2px;font-family:var(--hg-font-display);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--hg-text);}
+.bt-tcol .bt-by{display:block;margin-bottom:8px;}
+.bt-trow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid var(--hg-line);}
+.bt-trow .bt-chips{gap:4px;}
+.bt-trow .bt-chip{font-size:.75rem;padding:2px 8px;}
+.bt-foot{margin:12px 0 0;font-size:.76rem;color:var(--hg-text-3);}
+/* bandeau de comparaison */
+.bt-cmp{border-top:1px solid var(--hg-line);padding:12px;display:grid;gap:10px;background:color-mix(in srgb,var(--hg-accent) 5%,transparent);}
+.bt-cmp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.bt-cmp-h b{font-family:var(--hg-font-display);letter-spacing:.04em;}
+.bt-chg{font-size:.78rem;padding:2px 9px;border-radius:999px;background:var(--hg-bg-2);color:var(--hg-text-2);border:1px solid var(--hg-line);}
+.bt-chg.mod{color:var(--hg-text);border-color:var(--hg-signal);}
+.bt-cmp-act{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;}
+.bt-vars{display:grid;gap:6px;}
+.bt-var{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;}
+.bt-var-l{font-size:.78rem;color:var(--hg-text-3);}
+.bt-deltas{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:var(--hg-text-2);}
+.bt-deltas span b{color:var(--hg-text);font-weight:600;}
+.bt-up{color:var(--hg-ok);}
+.bt-down{color:var(--hg-danger);}
+.bt-tips summary{cursor:pointer;font-size:.8rem;color:var(--hg-text-3);}
+.bt-tips ul{margin:6px 0 0;padding-left:18px;font-size:.82rem;color:var(--hg-text-2);display:grid;gap:3px;}
+@media (max-width:1100px){.bt-tiers{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:640px){.bt-tabs{flex-basis:100%;order:3;}.bt-tiers{grid-template-columns:minmax(0,1fr);}.bt-wrow{grid-template-columns:minmax(0,1fr);}.bt-var{grid-template-columns:minmax(0,1fr);gap:4px;}.bt-cmp-act{margin-left:0;}}
+@media (max-width:1280px){.opt-layout{grid-template-columns:300px minmax(0,1fr);}.bilan-col{grid-column:1 / -1;position:static;}.tn-row{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));}}
+@media (max-width:860px){.opt-layout{grid-template-columns:minmax(0,1fr);}.opt-col-sticky{position:static;}.arsenal{max-height:72vh;}.weapon-top{grid-template-columns:1fr;justify-items:center;text-align:center;}.weapon-id h2{margin-right:0;}.weapon-top .tags,.hero-kpi{justify-content:center;}.stats{grid-template-columns:repeat(2,1fr);}.opt-grid2{grid-template-columns:1fr;}.tn-row{grid-template-columns:repeat(2,minmax(0,1fr));}.opt-actions{margin-left:0;}.hero-x{top:-34px;}}
 </style>
 </head>
-<body>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
 <script src="auth-guard.js"></script>
 <script src="dune-tip.js" defer></script>
 <script src="page-guard.js" data-page="optimiseur"></script>
 
-<header>
+<header data-hg-header>
   <div class="logo">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#f3c44f"><path d="M6.92 5c.96 0 1.63.74 2.18 1.66l-2.4 2.4L4.85 7.21C5.23 5.92 6.09 5 6.92 5zM4.17 11.23l1.87-1.87 5.16 5.16L19.1 6.62c.4-.41.41-1.07 0-1.48l-1.3-1.31c-.41-.42-1.07-.42-1.48 0L9.43 10.72 7.11 8.4c.48-1.55 1.57-2.99 3.19-3.79 1.48-.73 3.69-.64 5.37 1.05l1.31 1.31c1.68 1.68 1.76 3.88 1.04 5.36-.81 1.64-2.26 2.74-3.82 3.22l-2.31-2.31-6.72 6.72c-.39.39-1.02.39-1.41 0l-2.83-2.83c-.39-.39-.39-1.02 0-1.41l3.24-4.49z"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6.92 5c.96 0 1.63.74 2.18 1.66l-2.4 2.4L4.85 7.21C5.23 5.92 6.09 5 6.92 5zM4.17 11.23l1.87-1.87 5.16 5.16L19.1 6.62c.4-.41.41-1.07 0-1.48l-1.3-1.31c-.41-.42-1.07-.42-1.48 0L9.43 10.72 7.11 8.4c.48-1.55 1.57-2.99 3.19-3.79 1.48-.73 3.69-.64 5.37 1.05l1.31 1.31c1.68 1.68 1.76 3.88 1.04 5.36-.81 1.64-2.26 2.74-3.82 3.22l-2.31-2.31-6.72 6.72c-.39.39-1.02.39-1.41 0l-2.83-2.83c-.39-.39-.39-1.02 0-1.41l3.24-4.49z"/></svg>
     <div>
       <div class="logo-title">Optimiseur de Stuff</div>
       <div class="logo-sub">Armes · Armures · Augments · Capacités & Techniques — données FR datamine (capacités : jeu) + gaming.tools (armes)</div>
@@ -272,80 +497,134 @@ input[type=number]{-moz-appearance:textfield;}
   <a href="menu.html" class="btn-menu">Retour Menu</a>
 </header>
 
-<div class="wrap">
-  <div class="toolbar">
-    <div class="seg mode-seg" data-tip="Simple = l'essentiel (équiper, DPS, armure, PV). Expert = tous les réglages fins et détails de calcul.">
-      <button class="seg-b" id="seg-mode-simple" onclick="setUiMode('simple')">Mode Simple</button>
-      <button class="seg-b" id="seg-mode-expert" onclick="setUiMode('expert')">Mode Expert</button>
-    </div>
+<div class="wrap opt-wrap">
+  <div class="opt-head">
     <div>
-      <button class="btn-reset" id="btn-share" onclick="shareBuild()" style="margin-right:8px;border-color:var(--or-base);color:var(--or-base)">Partager le build</button>
-      <button class="btn-reset" onclick="resetBuild()">Réinitialiser le build</button>
+      <span class="hg-eyebrow">Bâtir &amp; s'équiper</span>
+      <h1 class="hg-display opt-h1">Optimiseur de stuff</h1>
+      <div class="opt-meta"><span><b id="m-count">—</b> objets</span><span>armes : <b>gaming.tools</b></span><span>capacités, augments, recettes : <b>données du jeu</b></span></div>
     </div>
-  </div>
-
-  <div class="summary">
-    <div class="metric hl"><div class="lab">DPS optimisé</div><div class="val" id="m-dpsopt">—</div></div>
-    <div class="metric"><div class="lab">DPS arme (effectif)</div><div class="val" id="m-dps">—</div></div>
-    <div class="metric"><div class="lab">Armure totale</div><div class="val" id="m-armor">—</div></div>
-    <div class="metric"><div class="lab">PV max</div><div class="val" id="m-hp">—</div></div>
-    <div class="metric"><div class="lab">Durabilité</div><div class="val" id="m-dur">—</div></div>
+    <div class="opt-actions">
+      <div class="seg mode-seg" data-tip="Simple = l'essentiel (équiper, DPS, armure, PV). Expert = tous les réglages fins et détails de calcul.">
+        <button class="seg-b" id="seg-mode-simple" onclick="setUiMode('simple')">Mode Simple</button>
+        <button class="seg-b" id="seg-mode-expert" onclick="setUiMode('expert')">Mode Expert</button>
+      </div>
+      <button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="resetBuild()">Réinitialiser</button>
+      <button class="hg-btn hg-btn--sm hg-btn--signal" id="btn-share" onclick="shareBuild()">Partager le build</button>
+    </div>
   </div>
 
   <div id="boot" class="loading">Chargement de la base d'items…</div>
 
   <div id="app" style="display:none">
-    <div class="panel" id="profile-panel" style="margin-bottom:18px">
-      <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V9h3v12H5zm5.5 0V3h3v18h-3zM16 21v-8h3v8h-3z"/></svg>Profil du build<button class="info-btn" data-note="profile">ⓘ</button></div>
-      <div id="profile-bars"></div>
-    </div>
-    <div class="panel" id="suggestions-panel" style="margin-bottom:18px;display:none">
-      <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Suggestions</div>
-      <div id="suggestions"></div>
-    </div>
-    <div class="layout">
-      <div class="panel">
-        <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 4.4-3.4 8.3-8 9-4.6-.7-8-4.6-8-9V7l8-4z"/></svg>Loadout</div>
-        <div id="slots"></div>
+    <!-- Builds de la guilde : builds types à charger puis comparer (optimiseur_builds.json) -->
+    <section class="bt" id="bt" hidden>
+      <div class="bt-bar">
+        <span class="bt-lab">Builds de la guilde</span>
+        <div class="bt-tabs" id="bt-tabs" role="tablist" aria-label="Builds de la guilde"></div>
+        <span class="bt-credit" id="bt-credit"></span>
       </div>
-      <div>
-        <div class="panel" style="margin-bottom:14px">
-          <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 18.5l6-6 4 4L22 7l-1.4-1.4-7.1 7.9-4-4L2 17z"/></svg>Stats cumulées<button class="info-btn" data-note="stats">ⓘ</button></div>
-          <div class="opts-groups">
-            <div class="opt-group">
-              <span class="opt-lab">Mode</span>
-              <div class="seg"><button class="seg-b" id="seg-pve" onclick="setOpt('pvp',false)">PvE</button><button class="seg-b" id="seg-pvp" onclick="setOpt('pvp',true)">PvP ×0,4</button></div>
-              <label class="opt-chk"><input type="checkbox" id="opt-head" onchange="setOpt('head',this.checked)"> Tirs à la tête</label>
-              <span class="opt-mult" id="opt-mult-wrap">×<input type="number" id="opt-headmult" value="1.5" min="1" step="0.1" data-tip="Multiplicateur DE BASE de l'arme (pas dataminé par gaming.tools — 1,5 par défaut, valeur communautaire la plus répandue, à ajuster selon l'arme équipée) — le bonus « Dégâts critiques » d'un augment équipé sur l'arme s'ajoute automatiquement, ne le compte pas ici" onchange="setOpt('headMult',parseFloat(this.value)||1)"><span id="opt-headmult-note" class="opt-headmult-note"></span></span>
-            </div>
-            <div class="opt-group expert-only">
-              <span class="opt-lab">Perso</span>
-              <span class="opt-mult" data-tip="PV de base avant vitalité — valeur communautaire, pas dataminée">PV base <input type="number" id="opt-basehp" min="1" value="150" onchange="setOpt('baseHp',parseInt(this.value,10)||150)"></span>
-            </div>
-            <div class="opt-group expert-only">
-              <span class="opt-lab">Cible</span>
-              <span class="opt-mult">PV <input type="number" id="opt-thp" min="1" value="150" onchange="setOpt('targetHp',parseInt(this.value,10)||150)"></span>
-              <span class="opt-mult">Armure <input type="number" id="opt-tarm" min="0" value="0" onchange="setOpt('targetArmor',parseInt(this.value,10)||0)"></span>
-              <button type="button" class="opt-toggle" id="btn-tmit" onclick="toggleTargetMit()">Résistances ▾</button>
+      <div class="bt-drawer" id="bt-drawer" hidden></div>
+      <div class="bt-cmp" id="bt-cmp" hidden></div>
+    </section>
+    <!-- Réglages de calcul : agissent sur la fiche d'arme, le bilan et le détail des dégâts -->
+    <div class="opt-bar">
+      <span class="opt-bar-lab">Calcul</span>
+      <div class="opt-group">
+        <span class="opt-lab">Mode</span>
+        <div class="seg"><button class="seg-b" id="seg-pve" onclick="setOpt('pvp',false)">PvE</button><button class="seg-b" id="seg-pvp" onclick="setOpt('pvp',true)">PvP ×0,4</button></div>
+        <label class="opt-chk"><input type="checkbox" id="opt-head" onchange="setOpt('head',this.checked)"> Tirs à la tête</label>
+        <span class="opt-mult" id="opt-mult-wrap">×<input type="number" id="opt-headmult" value="1.5" min="1" step="0.1" data-tip="Multiplicateur DE BASE de l'arme (pas dataminé par gaming.tools — 1,5 par défaut, valeur communautaire la plus répandue, à ajuster selon l'arme équipée) — le bonus « Dégâts critiques » d'un augment équipé sur l'arme s'ajoute automatiquement, ne le compte pas ici" onchange="setOpt('headMult',parseFloat(this.value)||1)"><span id="opt-headmult-note" class="opt-headmult-note"></span></span>
+      </div>
+      <div class="opt-group expert-only">
+        <span class="opt-lab">Perso</span>
+        <span class="opt-mult" data-tip="PV de base avant vitalité — valeur communautaire, pas dataminée">PV base <input type="number" id="opt-basehp" min="1" value="150" onchange="setOpt('baseHp',parseInt(this.value,10)||150)"></span>
+      </div>
+      <div class="opt-group expert-only">
+        <span class="opt-lab">Cible</span>
+        <span class="opt-mult">PV <input type="number" id="opt-thp" min="1" value="150" onchange="setOpt('targetHp',parseInt(this.value,10)||150)"></span>
+        <span class="opt-mult">Armure <input type="number" id="opt-tarm" min="0" value="0" onchange="setOpt('targetArmor',parseInt(this.value,10)||0)"></span>
+        <button type="button" class="opt-toggle" id="btn-tmit" onclick="toggleTargetMit()">Résistances ▾</button>
+      </div>
+    </div>
+    <div id="target-mit" class="target-mit-grid expert-only" style="display:none"></div>
+
+    <div class="opt-layout">
+      <!-- ARSENAL : le sélecteur d'objets, ancré en permanence (comparateur, ★, filtres) -->
+      <aside class="opt-col-sticky" id="arsenal">
+        <div class="hg-panel arsenal">
+          <div class="ars-head">
+            <div class="ars-title"><span class="hg-eyebrow">Arsenal</span><span class="ars-target" id="ars-target"></span></div>
+            <div class="ars-targets" id="dock-targets"></div>
+          </div>
+          <div id="arsenal-dock">
+            <div class="picker" id="picker">
+              <div class="picker-head">
+                <h3 id="pk-title">Choisir</h3>
+                <button class="close" onclick="closePicker()" aria-label="Fermer">✕</button>
+              </div>
+              <div class="picker-tools">
+                <input id="pk-search" type="text" placeholder="Rechercher…" oninput="renderPicker()">
+                <select id="pk-sort" onchange="renderPicker()">
+                  <option value="stat">Tri : meilleure stat</option>
+                  <option value="tier">Tri : tier ↓</option>
+                  <option value="name">Tri : nom A→Z</option>
+                </select>
+                <select id="pk-ftier" onchange="renderPicker()"><option value="">Tier : tous</option></select>
+                <select id="pk-frar" onchange="renderPicker()"><option value="">Rareté : toutes</option></select>
+                <select id="pk-fsub" onchange="renderPicker()"><option value="">Type : tous</option></select>
+              </div>
+              <div class="pk-chips" id="pk-chips"></div>
+              <div class="pk-cmp" id="pk-cmp"></div>
+              <div class="picker-list" id="pk-list"></div>
             </div>
           </div>
-          <div id="target-mit" class="target-mit-grid expert-only" style="display:none"></div>
-          <div id="defense-dr" class="expert-only"></div>
-          <div class="mit-tabs expert-only">
-            <button class="seg-b" id="mv-pct" onclick="setMitView('pct')">% Mitigation</button>
-            <button class="seg-b" id="mv-ehp" onclick="setMitView('ehp')">PV effectifs</button>
-          </div>
-          <div id="defense" class="expert-only"></div>
-          <div id="offense"></div>
         </div>
-        <div class="panel">
-          <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M22 9L12 2 2 9l10 7 10-7zM12 4.4l6.9 4.6L12 13.6 5.1 9 12 4.4z"/></svg>Recette &amp; composants
-            <select id="recipe-select" style="margin-left:auto;background:#0a0603;border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:5px;padding:6px 10px;font-size:.78em;font-family:inherit;cursor:pointer" onchange="onRecipeSelect(this.value)">
-              <option value="all">Tout le build</option>
-            </select>
+      </aside>
+
+      <!-- BUILD : fiche d'arme + tenue -->
+      <section class="opt-center">
+        <div class="hg-panel hg-reticle weapon" id="weapon-hero"></div>
+        <div class="tn-title"><h2 class="hg-h2">Tenue</h2><span class="hg-faint">Cliquez une pièce : l'arsenal propose ses remplaçants</span></div>
+        <div class="tn-row" id="tenue"></div>
+        <div class="hg-panel piece-augs" id="piece-augs"></div>
+      </section>
+
+      <!-- BILAN DÉFENSIF -->
+      <aside class="opt-col-sticky bilan-col">
+        <div class="hg-panel hg-reticle bilan">
+          <div class="hg-panel-head"><h2 class="hg-h2">Bilan défensif</h2><span class="hg-badge" id="b-count" style="margin-left:auto">0/5 pièces</span></div>
+          <div class="hg-panel-body">
+            <div><div class="hg-stat-label">Valeur d'armure</div><div class="big"><span class="hg-num" id="m-armor">—</span></div><div class="b-dr" id="b-dr"></div></div>
+            <div class="prot">
+              <div class="hg-stat cold"><div class="hg-stat-label">Protection froid</div><div class="hg-stat-value" id="b-cold">0</div></div>
+              <div class="hg-stat"><div class="hg-stat-label">Protection chaleur</div><div class="hg-stat-value" id="b-heat">0</div></div>
+              <div class="hg-stat"><div class="hg-stat-label">PV max</div><div class="hg-stat-value" id="m-hp">—</div></div>
+              <div class="hg-stat"><div class="hg-stat-label">Durabilité</div><div class="hg-stat-value" id="m-dur">—</div></div>
+            </div>
+            <div>
+              <div class="b-mit-head"><span class="hg-stat-label">Réductions de dégâts</span>
+                <div class="mit-tabs expert-only"><button class="seg-b" id="mv-pct" onclick="setMitView('pct')">%</button><button class="seg-b" id="mv-ehp" onclick="setMitView('ehp')">PV effectifs</button></div>
+              </div>
+              <div id="defense"></div>
+            </div>
           </div>
-          <div id="recipe"><div class="empty-state">Sélectionne une arme ou une pièce pour voir sa recette.</div></div>
         </div>
+      </aside>
+    </div>
+
+    <div class="opt-grid2">
+      <div class="panel">
+        <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 18.5l6-6 4 4L22 7l-1.4-1.4-7.1 7.9-4-4L2 17z"/></svg>Dégâts — détail par arme<button class="info-btn" data-note="stats">ⓘ</button></div>
+        <div id="offense"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M22 9L12 2 2 9l10 7 10-7zM12 4.4l6.9 4.6L12 13.6 5.1 9 12 4.4z"/></svg>Recette &amp; composants
+          <select id="recipe-select" style="margin-left:auto;background:var(--hg-bg-0);border:1px solid var(--brun-bordure);color:var(--texte-beige);border-radius:5px;padding:6px 10px;font-size:.78em;font-family:inherit;cursor:pointer" onchange="onRecipeSelect(this.value)">
+            <option value="all">Tout le build</option>
+          </select>
+        </div>
+        <div id="recipe"><div class="empty-state">Sélectionne une arme ou une pièce pour voir sa recette.</div></div>
       </div>
     </div>
 
@@ -364,34 +643,29 @@ input[type=number]{-moz-appearance:textfield;}
       <div class="dmg-summary" id="dmg-summary"></div>
     </div>
 
+    <div class="opt-grid2">
+      <div class="panel" id="profile-panel">
+        <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V9h3v12H5zm5.5 0V3h3v18h-3zM16 21v-8h3v8h-3z"/></svg>Profil du build<button class="info-btn" data-note="profile">ⓘ</button></div>
+        <div id="profile-bars"></div>
+      </div>
+      <div class="panel" id="suggestions-panel" style="display:none">
+        <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Suggestions</div>
+        <div id="suggestions"></div>
+      </div>
+    </div>
+
     <div class="panel expert-only" style="margin-top:18px">
       <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v2H4V4zm2 4h12v2H6V8zm2 4h8v2H8v-2zm2 4h4v2h-4v-2z"/></svg>Arbre de contributions<button class="info-btn" data-note="contrib">ⓘ</button></div>
       <div id="contrib-tree"></div>
     </div>
+
+    <!-- Anciens repères encore remplis par le script : gardés hors de la vue (le bilan et la fiche d'arme les remplacent) -->
+    <div hidden aria-hidden="true"><div id="defense-dr"></div><span id="m-dpsopt"></span><span id="m-dps"></span></div>
   </div>
 </div>
 
-<div class="overlay" id="overlay">
-  <div class="picker">
-    <div class="picker-head">
-      <h3 id="pk-title">Choisir</h3>
-      <button class="close" onclick="closePicker()" aria-label="Fermer">✕</button>
-    </div>
-    <div class="picker-tools">
-      <input id="pk-search" type="text" placeholder="Rechercher…" oninput="renderPicker()">
-      <select id="pk-sort" onchange="renderPicker()">
-        <option value="stat">Tri : meilleure stat</option>
-        <option value="tier">Tri : tier ↓</option>
-        <option value="name">Tri : nom A→Z</option>
-      </select>
-      <select id="pk-ftier" onchange="renderPicker()"><option value="">Tier : tous</option></select>
-      <select id="pk-frar" onchange="renderPicker()"><option value="">Rareté : toutes</option></select>
-      <select id="pk-fsub" onchange="renderPicker()"><option value="">Type : tous</option></select>
-    </div>
-    <div class="pk-cmp" id="pk-cmp"></div>
-    <div class="picker-list" id="pk-list"></div>
-  </div>
-</div>
+<!-- Fenêtre des capacités et des augments : le sélecteur y est déplacé le temps du choix -->
+<div class="overlay" id="overlay"><div class="overlay-host" id="overlay-host"></div></div>
 
 <div id="tip"></div>
 
@@ -468,7 +742,7 @@ function setAugCapacity(itemSlotKey,delta){
 }
 function augEntry(itemSlotKey,idx){return ((BUILD.augments||{})[itemSlotKey]||[])[idx]||null;}
 function augQuality(itemSlotKey,idx){const e=augEntry(itemSlotKey,idx);if(!e)return 0;const a=augData(e.id);if(!a)return 0;const mn=a.minQuality||0;return e.q==null?5:Math.max(mn,Math.min(5,e.q));}
-function setAugQuality(itemSlotKey,idx,q){const e=augEntry(itemSlotKey,idx);if(!e)return;e.q=q;saveBuild();renderAll();}
+function setAugQuality(itemSlotKey,idx,q){const e=augEntry(itemSlotKey,idx);if(!e)return;e.q=q;saveBuild();renderAll();if(RECIPE_VIEW==='all')refreshRecipe();}
 // Depuis la 1.5.3.0 (17/09/2026), les jets d'augments suivent une courbe en cloche : les
 // valeurs du milieu sortent le plus souvent, la valeur maximale reste aussi rare qu'avant
 // (note de patch). Le curseur part du MAXIMUM (potentiel), le cas devenu le plus rare :
@@ -594,50 +868,122 @@ function shareBuild(){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(()=>prompt('Copie ce lien :',url));
   else prompt('Copie ce lien :',url);
 }
-function resetBuild(){BUILD={skills:[]};saveBuild();renderAll();document.getElementById('recipe').innerHTML='<div class="empty-state">Sélectionne une arme ou une pièce pour voir sa recette.</div>';}
+function resetBuild(){BUILD={skills:[]};RECIPE_VIEW=null;saveBuild();renderAll();document.getElementById('recipe').innerHTML='<div class="empty-state">Sélectionne une arme ou une pièce pour voir sa recette.</div>';}
 
 const PH_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>';
+// ── Refonte « façon maquette » (2026-12-12) : arsenal ancré à gauche, fiche d'arme, tenue en
+// vignettes, bilan défensif. Le calcul ne change pas : ces rendus réutilisent les mêmes fonctions
+// (wStat, weaponDpsView, weaponKill, computeDefenseTotals, renderItemAugments, renderPicker…).
+const RAR_COL={Common:'#cfc4ad',Uncommon:'#7ec97e',Rare:'#69a7e0',Unique:'#f3c44f',Legendary:'#d07cff',Memento:'#d07cff'}; // couleurs de rareté du jeu : fixes, comme .rar-*
+const RAR_FR={Common:'Commun',Uncommon:'Peu commun',Rare:'Rare',Unique:'Unique',Legendary:'Légendaire',Memento:'Memento'};
+function rarCol(it){return RAR_COL[it&&it.rarity]||RAR_COL.Common;}
+// dockSlot = emplacement que vise l'arsenal ; heroKey = arme affichée ; pieceKey = pièce dont on voit les augments.
+let dockSlot='weapon1', heroKey='weapon1', pieceKey=null, dockReady=false, pkClass='';
+function isWeaponSlot(k){return k==='weapon1'||k==='weapon2';}
+// Repère ★ / ▲ : l'objet est-il le meilleur de SA catégorie pour cet emplacement (potentiel max) ?
+function slotBadge(sl,it){
+  const m2=metricAtMax(sl.key,it); if(!m2)return '';
+  const cls=compClass(sl.key,it); let best=0;
+  for(const c of DB){if(c.group!==it.group||!sl.accept(c)||compClass(sl.key,c)!==cls||!isViableCandidate(c))continue;const cm=metricAtMax(sl.key,c);if(cm&&cm.val>best)best=cm.val;}
+  if(!(best>0))return '';
+  const clab=classLabel(cls);
+  if(m2.val>=best*0.999)return `<span class="slot-badge opt" data-tip="Meilleur de sa catégorie (${esc(clab)}) pour cet emplacement, à potentiel max">★</span>`;
+  const d=Math.round(best-m2.val);
+  return `<span class="slot-badge up" data-tip="Un meilleur existe dans sa catégorie (${esc(clab)}) : +${d.toLocaleString('fr-FR')} ${m2.unit} au potentiel max">▲&nbsp;+${d.toLocaleString('fr-FR')}</span>`;
+}
+function gradeSelect(key,it,cls,long){
+  const mg=maxGrade(it); if(!mg)return '';
+  const grade=getGrade(key,it); let o='';
+  for(let g=0;g<=mg;g++)o+=`<option value="${g}"${g===grade?' selected':''}>${g===0?'Base':(long?'Grade ':'G')+g}</option>`;
+  return `<select class="grade-sel ${cls||''}" data-tip="Qualité" onclick="event.stopPropagation()" onchange="setGrade('${key}',parseInt(this.value,10))">${o}</select>`;
+}
+// Tuiles de la fiche d'arme : [clé, plus petit = meilleur]
+const HERO_STATS_RANGED=[['effectiveDps'],['damagePerShot'],['rateOfFire'],['clipSize'],['effectiveRange'],['reloadSpeed',true]];
+const HERO_STATS_MELEE=[['damagePerHit'],['heavyAttackDamage'],['attackSpeed'],['shieldDamagePerHit'],['attackStaminaCost',true],['blockStaminaCost',true]];
+function renderHero(){
+  const el=document.getElementById('weapon-hero'); if(!el)return;
+  const tabs=`<div class="hero-tabs" role="group" aria-label="Arme affichée">${[['weapon1','Principale'],['weapon2','Secondaire']].map(([k,l])=>`<button type="button" aria-pressed="${k===heroKey}" onclick="openPicker('${k}')">${l}${BUILD[k]?'':' <small>vide</small>'}</button>`).join('')}</div>`;
+  const key=heroKey, it=BUILD[key]?itemById(BUILD[key]):null;
+  if(!it){el.style.removeProperty('--rc');el.innerHTML=`<div class="hero-empty">${tabs}<div class="hero-empty-body"><div class="hero-ph">${PH_SVG}</div><p>Aucune arme ${key==='weapon1'?'principale':'secondaire'}.</p><p class="hg-faint">Choisissez-la dans l'arsenal.</p></div></div>`;return;}
+  el.style.setProperty('--rc',rarCol(it));
+  const grade=getGrade(key,it), melee=isMelee(it), cls=compClass(key,it);
+  // Barres : position parmi les armes de la MÊME catégorie, au même grade (comparer le comparable).
+  const peers=DB.filter(c=>isWeapon(c)&&compClass(key,c)===cls&&isViableCandidate(c));
+  const tiles=(melee?HERO_STATS_MELEE:HERO_STATS_RANGED).map(([k,low])=>{
+    const st=(it.stats||[]).find(x=>x.k===k); if(!st)return '';
+    const v=wStat(it,grade,k);
+    const vals=peers.map(p=>wStat(p,Math.min(grade,maxGrade(p)),k)).filter(x=>typeof x==='number');
+    const mn=Math.min(...vals), mx=Math.max(...vals);
+    let pc=(typeof v!=='number'||!vals.length||mx===mn)?100:(v-mn)/(mx-mn)*100; if(low)pc=100-pc;
+    return `<div class="hg-stat"><div class="hg-stat-label">${esc(statLabel(st))}</div><div class="hg-stat-value">${fmt(v,st.f)}</div><div class="hg-bar"><i style="--hg-v:${Math.max(4,pc).toFixed(0)}%"></i></div></div>`;
+  }).join('');
+  const v=weaponDpsView(it,grade,key), kill=weaponKill(it,grade,key), o=opts();
+  const dtype=statVal(it,'damageType'), fmode=statVal(it,'fireMode');
+  const kpi=v?`<div class="hero-kpi">
+      <div><span class="hg-stat-label">${melee?'Dégâts par coup':'DPS optimisé'} ${slotBadge(SLOTS.find(s=>s.key===key),it)}</span><b class="hg-num">${v.body.toLocaleString('fr-FR')}</b>${v.uncond>0?`<small class="up">+${Math.round(v.uncond*100)} % capacités</small>`:''}${v.augM>1?`<small class="aug">+${Math.round((v.augM-1)*100)} % augments</small>`:''}${o.pvp?'<small class="pvp">PvP ×0,4</small>':''}</div>
+      ${v.head!=null?`<div><span class="hg-stat-label">À la tête</span><b class="hg-num">${v.head.toLocaleString('fr-FR')}</b></div>`:''}
+      ${kill?`<div><span class="hg-stat-label">${kill.melee?'Coups':'Tirs'} pour tuer</span><b class="hg-num">${kill.shots}</b>${kill.secs!=null?`<small>≈ ${kill.secs.toFixed(1)} s</small>`:''}</div>`:''}
+    </div>`:'';
+  el.innerHTML=`${tabs}
+    <div class="weapon-top">
+      <div class="weapon-art" data-item="${esc(it.id)}"><img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'"></div>
+      <div class="weapon-id">
+        <span class="hg-eyebrow">${key==='weapon1'?'Arme principale':'Arme secondaire'} · ${esc(classLabel(cls))}</span>
+        <h2>${esc(it.name)}</h2>
+        <div class="tags"><span class="hg-badge rar-badge">${esc(RAR_FR[it.rarity]||it.rarity||'')}</span>${it.tier?`<span class="hg-badge">Tier ${it.tier}</span>`:''}${dtype?`<span class="hg-badge hg-badge--signal">${esc(dtype)}</span>`:''}${fmode?`<span class="hg-badge">${esc(fmode)}</span>`:''}${gradeSelect(key,it,'hero-grade',true)}</div>
+        ${kpi}
+        <button type="button" class="hero-x" onclick="unequip('${key}')" data-tip="Retirer l'arme">✕</button>
+      </div>
+    </div>
+    <div class="stats">${tiles}</div>
+    <div class="basis"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>Barres : place de l'arme parmi les ${peers.length} « ${esc(classLabel(cls))} », au même grade (min → max de la catégorie). On ne compare pas un fusil à un pistolet.</div>
+    <div class="hero-augs">${renderItemAugments(key,it)}</div>`;
+}
+function renderTenue(){
+  const el=document.getElementById('tenue'); if(!el)return;
+  el.innerHTML=ARMOR_SLOTS.map(sk=>{
+    const sl=SLOTS.find(x=>x.key===sk), it=BUILD[sk]?itemById(BUILD[sk]):null, sel=dockSlot===sk?' sel':'';
+    if(!it)return `<div class="hg-panel tn-card empty${sel}" data-slot="${sk}" onclick="openPicker('${sk}')"><div class="lab"><span>${sl.label}</span></div><div class="tn-ic">${PH_SVG}</div><div class="nm hg-faint">Emplacement vide</div></div>`;
+    const av=wStat(it,getGrade(sk,it),'armorValue');
+    const nAug=((BUILD.augments||{})[sk]||[]).filter(Boolean).length;
+    return `<div class="hg-panel tn-card${sel}" data-slot="${sk}" onclick="openPicker('${sk}')">
+      <div class="lab"><span>${sl.label}</span><i class="dot" style="--rc:${rarCol(it)}" data-tip="${esc(RAR_FR[it.rarity]||it.rarity||'')}"></i></div>
+      <div class="tn-ic" style="--rc:${rarCol(it)}" data-item="${esc(it.id)}"><img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'">${it.tier?`<span class="tier">T${it.tier}</span>`:''}</div>
+      <div class="nm">${esc(it.name)}</div>
+      <div class="av">${av!=null?Math.round(av).toLocaleString('fr-FR'):'—'}<small>armure</small>${slotBadge(sl,it)}</div>
+      <div class="tn-foot">${gradeSelect(sk,it,'slot-grade')}<span class="tn-aug" data-tip="Augments sertis / emplacements">◆ ${nAug}/${augCapacity(sk)}</span></div>
+      <button type="button" class="tn-x" onclick="event.stopPropagation();unequip('${sk}')" data-tip="Retirer" aria-label="Retirer">✕</button>
+    </div>`;
+  }).join('');
+}
+function renderPieceAugs(){
+  const el=document.getElementById('piece-augs'); if(!el)return;
+  // La pièce visée (même vide) commande le panneau : ne jamais montrer à sa place les augments d'une
+  // autre pièce, on croirait qu'ils s'appliquent à la sélection.
+  const sk=(pieceKey&&ARMOR_SLOTS.includes(pieceKey))?pieceKey:ARMOR_SLOTS.find(k=>BUILD[k]);
+  if(!sk||(!BUILD[sk]&&!ARMOR_SLOTS.some(k=>BUILD[k]))){el.style.display='none';return;}
+  el.style.display='';
+  const it=BUILD[sk]?itemById(BUILD[sk]):null;
+  const tabs=ARMOR_SLOTS.filter(k=>BUILD[k]||k===sk).map(k=>`<button type="button" class="hg-chip" aria-pressed="${k===sk}" onclick="pieceKey='${k}';renderPieceAugs()">${SLOTS.find(x=>x.key===k).label}</button>`).join('');
+  el.innerHTML=`<div class="pa-head"><h3 class="hg-h2">Augments de la tenue</h3><div class="pa-tabs">${tabs}</div></div>${it?`<div class="pa-name">${esc(it.name)}</div>${renderItemAugments(sk,it)}`:`<div class="pa-name">${esc(SLOTS.find(x=>x.key===sk).label)} : emplacement vide</div><div class="empty-state">Choisis une pièce dans l’arsenal : elle arrive sans augment, à toi d’en ajouter.</div>`}`;
+}
+function renderDockTargets(){
+  const el=document.getElementById('dock-targets'); if(!el)return;
+  const btn=k=>{const sl=SLOTS.find(x=>x.key===k);return `<button type="button" class="hg-chip" aria-pressed="${k===dockSlot}" onclick="openPicker('${k}')">${k==='weapon1'?'Principale':k==='weapon2'?'Secondaire':sl.label}${BUILD[k]?'':' <span class="n">vide</span>'}</button>`;};
+  el.innerHTML=`<div class="ars-grp"><span>Armes</span>${['weapon1','weapon2'].map(btn).join('')}</div><div class="ars-grp"><span>Tenue</span>${ARMOR_SLOTS.map(btn).join('')}</div>`;
+  const t=document.getElementById('ars-target'); if(t){const sl=SLOTS.find(x=>x.key===dockSlot);t.textContent=sl?sl.label:'';}
+}
+function flashSlot(k){const t=isWeaponSlot(k)?document.getElementById('weapon-hero'):document.querySelector('.tn-card[data-slot="'+k+'"]');if(t){t.classList.remove('opt-flash');void t.offsetWidth;t.classList.add('opt-flash');}}
+// Bilan défensif (colonne de droite) — mêmes totaux que le reste de la page (computeDefenseTotals).
+function renderBilan({totalArmor,dr,prot,augArmorBonus,pieces}){
+  const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h;};
+  const f1=x=>(Math.round(x*10)/10).toLocaleString('fr-FR');
+  set('b-count',`${pieces.length}/5 pièces`);
+  set('b-dr',totalArmor?`Réduction des dégâts physiques à rendements décroissants (plafond 95 %)${augArmorBonus?` · dont ${augArmorBonus>0?'+':''}${Math.round(augArmorBonus)} d'augments`:''}`:'Aucune pièce d\'armure équipée.');
+  set('b-cold',f1(prot.cold)); set('b-heat',f1(prot.heat));
+}
 function renderSlots(){
-  let html='', curGroup='';
-  for(const sl of SLOTS){
-    if(sl.group!==curGroup){curGroup=sl.group;html+=`<div class="slot-group-lab">${sl.group}</div>`;}
-    const id=BUILD[sl.key], it=id?itemById(id):null;
-    if(it){
-      const grade=getGrade(sl.key,it);
-      const st=firstStat(it,sl.stat);
-      const stv=(st&&st.k!=='tier')?wStat(it,grade,st.k):(st?st.v:null);
-      const sv=st? (st.k==='tier'?('T'+st.v):fmt(stv,(it.stats.find(s=>s.k===st.k)||{}).f)) : '';
-      let gsel='';
-      if(it.group==='garment' && maxGrade(it)>0){
-        let o='';for(let g=0;g<=maxGrade(it);g++)o+=`<option value="${g}"${g===grade?' selected':''}>${g===0?'Base':'G'+g}</option>`;
-        gsel=`<select class="grade-sel slot-grade" data-tip="Qualité" onclick="event.stopPropagation()" onchange="setGrade('${sl.key}',parseInt(this.value,10))">${o}</select>`;
-      }
-      // Repère qualité : cet objet est-il le meilleur de SA CATÉGORIE pour ce slot ? (potentiel max)
-      let badge=''; const m2=metricAtMax(sl.key,it);
-      if(m2){
-        const cls=compClass(sl.key,it); let best=0;
-        for(const c of DB){if(c.group!==it.group||!sl.accept(c)||compClass(sl.key,c)!==cls||!isViableCandidate(c))continue;const cm=metricAtMax(sl.key,c);if(cm&&cm.val>best)best=cm.val;}
-        if(best>0){const clab=classLabel(cls);
-          if(m2.val>=best*0.999)badge=`<span class="slot-badge opt" data-tip="Meilleur de sa catégorie (${esc(clab)}) pour cet emplacement, à potentiel max">★</span>`;
-          else{const d=Math.round(best-m2.val);badge=`<span class="slot-badge up" data-tip="Un meilleur existe dans sa catégorie (${esc(clab)}) : +${d.toLocaleString('fr-FR')} ${m2.unit} au potentiel max">▲&nbsp;+${d.toLocaleString('fr-FR')}</span>`;}
-        }
-      }
-      html+=`<div class="slot filled" data-item="${esc(it.id)}" onclick="openPicker('${sl.key}')">
-        <img class="slot-ic" src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="slot-body"><div class="slot-name">${esc(it.name)}</div>
-          <div class="slot-meta">${esc(sl.label)} · <span class="rar rar-${esc(it.rarity||'')}">${esc(it.rarity||'')}</span> ${it.tier?('· T'+it.tier):''}</div></div>
-        ${gsel}${badge}<span class="slot-stat">${sv}</span>
-        <span class="slot-x" onclick="event.stopPropagation();unequip('${sl.key}')" data-tip="Retirer">✕</span>
-      </div>`;
-      html+=renderItemAugments(sl.key,it);
-    }else{
-      html+=`<div class="slot" onclick="openPicker('${sl.key}')">
-        <div class="slot-ph">${PH_SVG}</div>
-        <div class="slot-body"><div class="slot-name empty">${esc(sl.label)}</div><div class="slot-meta">vide — cliquer pour équiper</div></div>
-      </div>`;
-    }
-  }
-  document.getElementById('slots').innerHTML=html;
+  renderHero(); renderTenue(); renderPieceAugs(); renderDockTargets();
   populateRecipeSelect();
 }
 
@@ -658,7 +1004,7 @@ function populateRecipeSelect(){
 }
 function onRecipeSelect(v){
   if(v==='all')showBuildCost();
-  else{const id=BUILD[v]; if(id)showRecipe(id);}
+  else{const id=BUILD[v]; if(id)showRecipe(id,v);}
 }
 
 // ── Augments numériques (Phase 0) — effets dataminés + rolls réglables ─────────
@@ -702,11 +1048,17 @@ function augValFmt(eff,ev){
   return String(ev.val);
 }
 // Aperçu non-équipé (picker) : potentiel max (Q5, roll 100%) — cohérent avec les autres comparaisons du picker.
+// Résumé d'une ligne : le BÉNÉFICE de l'augment d'abord. Le premier effet listé est souvent une pénalité
+// (volume ×1,5, petite réduction perdue) : on ne la montre que si l'augment n'a rien d'autre.
 function augPickerSummary(a){
+  const cands=[];
   for(const eff of a.effects){
     if(!effStats(eff).length)continue;
     const ev=augEffectAt(eff,5,1); if(!ev)continue;
-    const neg=augEffIsNeg(eff,ev);
+    cands.push({eff,ev,neg:augEffIsNeg(eff,ev),vol:effStats(eff).every(x=>x==='Volume')});
+  }
+  const pick=cands.find(c=>!c.neg&&!c.vol)||cands.find(c=>!c.vol)||cands[0];
+  for(const {eff,ev,neg} of pick?[pick]:[]){
     return `<span class="${neg?'neg':'pos'}">${augValFmt(eff,ev)}</span> <small>${esc(effLabel(eff))}</small>`;
   }
   return '';
@@ -898,7 +1250,7 @@ const SHD_STATS=new Set(['shieldDamagePerShot','shieldDamagePerHit']);
 function gradable(it){return !!it && (isWeapon(it) || (it.group==='garment' && statVal(it,'armorValue')!=null));}
 function maxGrade(it){if(gradable(it))return 5;return (it&&it.scaled)?Math.max(0,...Object.keys(it.scaled).map(Number)):0;}
 function getGrade(slotKey,it){const m=maxGrade(it);if(!m)return 0;const g=(BUILD.grades||{})[slotKey];return (g==null)?m:Math.max(0,Math.min(m,g));}
-function setGrade(slotKey,g){if(!BUILD.grades)BUILD.grades={};BUILD.grades[slotKey]=g;saveBuild();renderAll();}
+function setGrade(slotKey,g){if(!BUILD.grades)BUILD.grades={};BUILD.grades[slotKey]=g;saveBuild();renderAll();refreshRecipe();}
 // Valeur d'une stat au grade choisi : override datamine si présent, sinon base × courbe de qualité.
 // (Armes : dégâts/bouclier scalent. Armure : SEULE armorValue scale ; les mitigations restent fixes.)
 function wStat(it,grade,key){
@@ -1152,12 +1504,18 @@ function renderStats(){
   document.getElementById('defense-dr').innerHTML=totalArmor? `<div class="dr-line">Armure ${totalArmor.toLocaleString('fr-FR')}${augNote} → <b>${Math.round(dr*100)}% de réduction</b> des dégâts physiques (rendements décroissants, plafond 95 %).</div>${protLine}`:protLine;
   // Deux vues au choix (onglets) : % de mitigation par type, OU PV effectifs (EHP, Phase 2.1) — jamais
   // empilées, pour éviter les 16 barres à la suite (cf. décluttering 2026-07-03).
+  // Vue % : chaque barre empile la part de chaque pièce (tête → pieds), puis celle des augments (hachurés).
   let mitHtml='';
   for(const m of MITIG){
-    const v=Math.round((mitSum[m.k]||0)*10)/10; const neg=v<0;
-    mitHtml+=`<div class="bar-row"><span>${m.label}</span><span class="v" style="color:${neg?'var(--corail)':'var(--or-base)'}">${v>0?'+':''}${v}%</span></div>
-      <div class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${neg?'var(--corail)':m.color}"></i></div>`;
+    const v=Math.round((mitSum[m.k]||0)*10)/10, neg=v<0, seg=[];
+    for(const p of pieces){
+      const pv=p.mit[m.k]||0; if(pv)seg.push({v:pv,t:p.label+' — '+p.name});
+      for(const a of p.augRows){const av=a.mit[m.k]||0;if(av)seg.push({v:av,t:'Augment '+a.name+' ('+p.label+')',aug:true});}
+    }
+    const segs=seg.map(x=>`<i class="${x.aug?'aug':''}${x.v<0?' neg':''}" style="width:${Math.min(100,Math.abs(x.v))}%" data-tip="${esc(x.t)} : ${x.v>0?'+':''}${fmtP(x.v)} %"></i>`).join('');
+    mitHtml+=`<div class="mit-row${v?'':' zero'}"><span>${m.label}</span><div class="stack${neg?' neg':''}">${segs}</div><span class="v${neg?' neg':''}">${v>0?'+':''}${fmtP(v)} %</span></div>`;
   }
+  mitHtml+='<div class="b-note">Chaque barre empile la part de chaque pièce (tête → pieds), puis celle des augments (hachurés). Survolez un segment pour le détail.</div>';
   // EHP / Survie (Phase 2.1) : PV effectifs par type de dégâts = PV max / ((1−réduc. armure)×(1−mitigation du type)).
   const mh=maxHp(), vitB=maxHealthBonus();
   const ehpList=MITIG.map(m=>({...m,ehp:Math.round(ehpVsType(mh,dr,mitSum[m.k]||0))}));
@@ -1167,7 +1525,7 @@ function renderStats(){
     ehpHtml+=`<div class="bar-row"><span>${e.label}</span><span class="v" style="color:var(--or-vif)">${e.ehp.toLocaleString('fr-FR')} PV</span></div>
       <div class="bar"><i style="width:${Math.max(0,Math.min(100,e.ehp/maxEhp*100))}%;background:${e.color}"></i></div>`;
   });
-  document.getElementById('defense').innerHTML=mitView==='ehp'?ehpHtml:mitHtml;
+  document.getElementById('defense').innerHTML=(isExpert()&&mitView==='ehp')?ehpHtml:mitHtml;
   document.getElementById('mv-pct').classList.toggle('active',mitView!=='ehp');
   document.getElementById('mv-ehp').classList.toggle('active',mitView==='ehp');
 
@@ -1195,6 +1553,7 @@ function renderStats(){
   document.getElementById('m-armor').innerHTML=totalArmor?(totalArmor.toLocaleString('fr-FR')+` <small>${Math.round(dr*100)}% réduc.</small>`):'—';
   document.getElementById('m-hp').innerHTML=mh.toLocaleString('fr-FR')+(vitB?` <small>+${vitB} vit.</small>`:'');
   document.getElementById('m-dur').innerHTML=totalDur?totalDur.toLocaleString('fr-FR'):'—';
+  renderBilan({totalArmor,dr,prot,augArmorBonus,pieces});
   renderProfile({pk,w,v,dr,mh,mitSum});
   renderContribTree({pieces,mitSum,totalArmor,augArmorBonus,dr});
   renderSuggestions({totalArmor,dr});
@@ -1421,15 +1780,38 @@ function renderSkills(){
 function skillLvl(id,d){const s=(BUILD.skills||[]).find(x=>x.id===id);if(!s)return;const sk=skillById(id);s.lvl=Math.max(1,Math.min(sk.maxLevel,s.lvl+d));saveBuild();renderAll();}
 function removeSkill(id){BUILD.skills=(BUILD.skills||[]).filter(x=>x.id!==id);saveBuild();renderAll();}
 
-function renderAll(){renderSlots();renderStats();renderSkills();}
+function renderAll(){renderSlots();renderStats();renderSkills();renderBtCmp();if(dockReady&&pkSlot&&!document.getElementById('overlay').classList.contains('open'))renderPicker();}
 
 // ── Recette ───────────────────────────────────────────────────────────────────
-async function showRecipe(id){
-  const box=document.getElementById('recipe');
-  box.innerHTML='<div class="empty-state">Chargement de la recette…</div>';
+// Recette au grade g. Objets gradés (uniques T6, augments) : grades[g] DATAMINÉ, la recette change
+// avec le grade — quantités ET nature des ingrédients (cf. tools/build_recipes_from_datamine.js) ;
+// null = pas fabricable à ce grade. Autres objets : une seule recette dans le jeu, la même à tout grade.
+function recipeAt(d,g){
+  if(d&&Array.isArray(d.grades))return {ings:d.grades[g]||null,graded:true,minGrade:d.minGrade||0};
+  const base=d&&d.recipes&&d.recipes[0];
+  return {ings:base?base.ingredients:null,graded:false,minGrade:0};
+}
+async function fetchDetail(id){
   let d=detailCache[id];
-  if(!d){try{const r=await fetch(PROXY+'?id='+encodeURIComponent(id));d=await r.json();detailCache[id]=d;}catch(e){box.innerHTML='<div class="empty-state">Recette indisponible.</div>';return;}}
+  if(!d){const r=await fetch(PROXY+'?id='+encodeURIComponent(id));d=await r.json();detailCache[id]=d;}
+  return d;
+}
+// Ce que montre le panneau Recette ('all', une clé d'emplacement, ou null) : il suit les changements
+// de grade (la recette en dépend), sans qu'il faille re-sélectionner la pièce.
+let RECIPE_VIEW=null;
+function refreshRecipe(){
+  if(RECIPE_VIEW==='all')showBuildCost();
+  else if(RECIPE_VIEW&&BUILD[RECIPE_VIEW])showRecipe(BUILD[RECIPE_VIEW],RECIPE_VIEW);
+}
+async function showRecipe(id,slotKey){
+  const box=document.getElementById('recipe');
+  RECIPE_VIEW=slotKey||null;
+  box.innerHTML='<div class="empty-state">Chargement de la recette…</div>';
+  let d;
+  try{d=await fetchDetail(id);}catch(e){box.innerHTML='<div class="empty-state">Recette indisponible.</div>';return;}
   const it=itemById(id);
+  const g=(slotKey&&it)?getGrade(slotKey,it):0;
+  const R=recipeAt(d,g);
   const spots=LOOT[(id||'').toLowerCase()];
   const lootHtml=spots?`<div class="loot-spots"><div class="loot-spots-title">Se trouve aussi (lieu nommé)</div>${spots.map(s=>
     `<div class="loot-row"><span>${esc(s.location)} <small>(conteneur ${esc(s.tier)})</small></span><span class="v">~${s.chance}%</span></div>`).join('')}
@@ -1439,30 +1821,53 @@ async function showRecipe(id){
       <div class="empty-state">Pas de recette de craft connue (objet loot/vendeur).${d.vendorPrice?(' Prix vendeur : '+d.vendorPrice.toLocaleString('fr-FR')+' Solaris.'):''}</div>${lootHtml}`;
     return;
   }
-  const ings=d.recipes[0].ingredients.map(ing=>`
+  const gradeTag=R.graded?` · grade ${g}`:'';
+  const head=`<div class="recipe-head"><strong>${esc(d.name||'')}</strong>
+      <span style="color:var(--or-sombre);font-size:.85em">${d.tier?('T'+d.tier):''} ${d.rarity?('· '+d.rarity):''}${gradeTag}</span></div>`;
+  if(!R.ings){
+    box.innerHTML=`${head}<div class="empty-state">Pas fabricable au grade ${g} : le jeu ne le propose qu'à partir du grade ${R.minGrade}.</div>${lootHtml}`;
+    return;
+  }
+  const ings=R.ings.map(ing=>`
     <div class="ing" data-tip="${esc(ing.name)} ×${ing.qty}">${ing.icon?`<img src="${esc(iconUrl(ing.icon))}" alt="" onerror="this.style.display='none'">`:''}
       <span class="nm">${esc(ing.name)}</span><span class="qt">×${ing.qty}</span></div>`).join('');
-  box.innerHTML=`<div class="recipe-head"><strong>${esc(d.name||'')}</strong>
-      <span style="color:var(--or-sombre);font-size:.85em">${d.tier?('T'+d.tier):''} ${d.rarity?('· '+d.rarity):''}</span></div>
-    <div class="ing-grid">${ings}</div>
+  const gradeNote=R.graded
+    ? `<div class="muted-note">Recette du grade ${g}, tirée des fichiers du jeu : elle change avec le grade (quantités et ingrédients). Change le grade de la pièce pour voir les autres.</div>`
+    : ((it&&maxGrade(it)>0)?'<div class="muted-note">Une seule recette dans les fichiers du jeu : elle ne change pas avec le grade.</div>':'');
+  box.innerHTML=`${head}
+    <div class="ing-grid">${ings}</div>${gradeNote}
     ${d.vendorPrice?`<div class="muted-note">Prix vendeur : ${d.vendorPrice.toLocaleString('fr-FR')} Solaris.</div>`:''}${lootHtml}`;
 }
 
 // ── Coût total du build (Phase 3, bonus) — additionne les recettes de toutes les pièces
 // équipées (armes + armure) en une seule liste de matériaux. Regroupe par NOM de matériau,
-// comme la synthèse du Constructeur de Base. Les augments n'ont pas de recette de craft séparée.
+// comme la synthèse du Constructeur de Base. Chaque pièce compte AU GRADE CHOISI (recette par grade
+// dataminée), et les augments sertis comptent aussi, à leur qualité : ils ont leur propre recette.
 async function showBuildCost(){
   const box=document.getElementById('recipe');
+  RECIPE_VIEW='all';
   box.innerHTML='<div class="empty-state">Calcul du coût total…</div>';
   const equipped=['weapon1','weapon2','head','chest','hands','legs','feet'].map(k=>({k,id:BUILD[k]})).filter(x=>x.id);
   if(!equipped.length){box.innerHTML='<div class="empty-state">Aucune pièce équipée.</div>';return;}
 
-  const totals={}, noRecipe=[];
-  for(const {id} of equipped){
-    let d=detailCache[id];
-    if(!d){try{const r=await fetch(PROXY+'?id='+encodeURIComponent(id));d=await r.json();detailCache[id]=d;}catch(e){d=null;}}
-    if(!d||!d.recipes||!d.recipes.length){const it=itemById(id); noRecipe.push(it?it.name:id); continue;}
-    for(const ing of d.recipes[0].ingredients){
+  // Lignes à chiffrer : chaque pièce à son grade, puis chaque augment serti à sa qualité.
+  const lines=[];
+  for(const {k,id} of equipped){
+    const it=itemById(id);
+    lines.push({id,g:it?getGrade(k,it):0,name:it?it.name:id,aug:false});
+    ((BUILD.augments||{})[k]||[]).forEach((e,idx)=>{
+      if(!e||!e.id)return; const ai=itemById(e.id);
+      lines.push({id:e.id,g:augQuality(k,idx),name:ai?ai.name:e.id,aug:true});
+    });
+  }
+  const totals={}, noRecipe=[], notAtGrade=[]; let nPieces=0, nAugs=0;
+  for(const L of lines){
+    let d=null; try{d=await fetchDetail(L.id);}catch(e){}
+    if(!d||!d.recipes||!d.recipes.length){noRecipe.push(L.name);continue;}
+    const R=recipeAt(d,L.g);
+    if(!R.ings){notAtGrade.push(`${L.name} (grade ${L.g}, fabricable à partir du ${R.minGrade})`);continue;}
+    if(L.aug)nAugs++; else nPieces++;
+    for(const ing of R.ings){
       if(!totals[ing.name])totals[ing.name]={qty:0,icon:ing.icon};
       totals[ing.name].qty+=ing.qty;
     }
@@ -1470,12 +1875,14 @@ async function showBuildCost(){
   const names=Object.keys(totals).sort((a,b)=>totals[b].qty-totals[a].qty);
   const rows=names.map(n=>`<div class="ing" data-tip="${esc(n)} ×${totals[n].qty}">${totals[n].icon?`<img src="${esc(iconUrl(totals[n].icon))}" alt="" onerror="this.style.display='none'">`:''}
     <span class="nm">${esc(n)}</span><span class="qt">×${totals[n].qty}</span></div>`).join('');
-  const nCraftable=equipped.length-noRecipe.length;
   const noteMissing=noRecipe.length?`<div class="muted-note">Sans recette de craft connue (loot/vendeur) : ${noRecipe.map(esc).join(', ')}.</div>`:'';
+  const noteGrade=notAtGrade.length?`<div class="muted-note">Pas fabricable au grade choisi : ${notAtGrade.map(esc).join(', ')}.</div>`:'';
+  const counted=`${nPieces} pièce${nPieces>1?'s':''} sur ${equipped.length}${nAugs?` + ${nAugs} augment${nAugs>1?'s':''}`:''}`;
   box.innerHTML=`<div class="recipe-head"><strong>Coût total du build</strong>
-      <span style="color:var(--or-sombre);font-size:.85em">${nCraftable} pièce${nCraftable>1?'s':''} craftable${nCraftable>1?'s':''} sur ${equipped.length}</span></div>
+      <span style="color:var(--or-sombre);font-size:.85em">${counted}</span></div>
     <div class="ing-grid">${rows||'<div class="empty-state">Aucun composant (pièces équipées loot/vendeur uniquement).</div>'}</div>
-    ${noteMissing}`;
+    <div class="muted-note">Chaque pièce au grade choisi et chaque augment à sa qualité : la recette change avec le grade.</div>
+    ${noteGrade}${noteMissing}`;
 }
 
 // ── Picker (items + skills) ───────────────────────────────────────────────────
@@ -1520,13 +1927,26 @@ function scrollToEquippedGroup(){
   const grp=cls?box.querySelector('.pk-group[data-class="'+cls+'"]'):null;
   box.scrollTop = grp ? box.scrollTop + grp.getBoundingClientRect().top - box.getBoundingClientRect().top : 0;
 }
-function openPicker(slotKey){
+// mode : 'close' = retour au dock après un choix (pas de rendu ni de défilement) ;
+// 'show' = amener l'arsenal à l'écran ; sinon on n'y défile que sur mobile et pour un emplacement vide.
+function openPicker(slotKey,mode){
+  const changed=!dockReady||slotKey!==dockSlot; dockReady=true;
+  dockSlot=slotKey; if(isWeaponSlot(slotKey))heroKey=slotKey; else pieceKey=slotKey;
   pkSkillType=null; pkAugTarget=null; pkSlot=SLOTS.find(s=>s.key===slotKey);
+  document.getElementById('overlay').classList.remove('open');
+  const p=document.getElementById('picker'), d=document.getElementById('arsenal-dock'); if(p.parentNode!==d)d.appendChild(p);
   document.getElementById('pk-title').textContent='Choisir — '+pkSlot.label;
-  document.getElementById('pk-search').value='';
-  setFiltersDisplay(true); populateFilters();
-  document.getElementById('overlay').classList.add('open'); renderPicker();
-  scrollToEquippedGroup();
+  if(changed){document.getElementById('pk-search').value='';populateFilters();pkClass='';}
+  setFiltersDisplay(true);
+  renderPicker(); if(changed)scrollToEquippedGroup();
+  if(mode==='close')return;
+  renderSlots();
+  if(mode==='show'||(!BUILD[slotKey]&&window.matchMedia('(max-width:860px)').matches))
+    document.getElementById('arsenal').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function pickerToOverlay(){
+  const p=document.getElementById('picker'), h=document.getElementById('overlay-host'); if(p.parentNode!==h)h.appendChild(p);
+  document.getElementById('overlay').classList.add('open');
 }
 function openSkillPicker(type){
   if(type==='Ability' && countType('Ability')>=SKILL_CAP.Ability)return; // « + » capacités désactivé quand plein
@@ -1534,7 +1954,7 @@ function openSkillPicker(type){
   document.getElementById('pk-title').textContent='Ajouter — '+(type==='Ability'?'Capacité':'Technique / Attribut');
   document.getElementById('pk-search').value='';
   setFiltersDisplay(false);
-  document.getElementById('overlay').classList.add('open'); renderPicker();
+  pickerToOverlay(); renderPicker();
 }
 // Choisir un augment pour un emplacement précis d'un objet équipé (itemSlotKey,idx) — filtré à la
 // compatibilité de CET objet (arme ou pièce d'armure), pas de comparateur chiffré (cf. Phase 0).
@@ -1544,9 +1964,9 @@ function openAugPicker(itemSlotKey,idx){
   document.getElementById('pk-title').textContent='Choisir un augment — '+it.name;
   document.getElementById('pk-search').value='';
   setFiltersDisplay(false);
-  document.getElementById('overlay').classList.add('open'); renderPicker();
+  pickerToOverlay(); renderPicker();
 }
-function closePicker(){document.getElementById('overlay').classList.remove('open');pkSlot=null;pkSkillType=null;pkAugTarget=null;hideTip();}
+function closePicker(){document.getElementById('overlay').classList.remove('open');pkSlot=null;pkSkillType=null;pkAugTarget=null;hideTip();if(dockReady&&DB)openPicker(dockSlot,'close');}
 document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closePicker();});
 
 // ── Comparateur instantané (Phase 1.1) ─────────────────────────────────────────
@@ -1566,7 +1986,7 @@ function metricTier(ratio){
   if(ratio>=0.30)return 'mt-lo';
   return 'mt-min';
 }
-const TIER_COLOR={'mt-best':'var(--vert)','mt-hi':'var(--or-vif)','mt-mid':'var(--or-base)','mt-lo':'var(--or-sombre)','mt-min':'#7a6745'};
+const TIER_COLOR={'mt-best':'var(--vert)','mt-hi':'var(--or-vif)','mt-mid':'var(--or-base)','mt-lo':'var(--or-sombre)','mt-min':'var(--hg-text-3)'};
 // Bandeau d'aide : explique la métrique comparée et l'objet de référence.
 function cmpNote(slot,eqIt){
   let base='';
@@ -1592,7 +2012,7 @@ function renderPicker(){
       const already=(BUILD.skills||[]).some(x=>x.id===s.id);
       return `<div class="pick-item" data-skill="${esc(s.id)}" data-lvl="${s.maxLevel}" onclick="addSkill('${esc(s.id)}')" style="${already?'opacity:.45':''}">
         <img src="${esc(iconUrl(s.icon))}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="pi-body"><div class="pi-name">${esc(s.name)}</div>
+        <div class="pi-body"><div class="pi-name">${esc(s.name)}${tierBadge(s.id)}</div>
           <div class="pi-meta">${esc(s.tree||'')} · ${s.type==='Ability'?'Capacité':s.type} · max ${s.maxLevel}</div></div>
         <div class="pi-stat">${already?'✓':''}</div></div>`;
     }).join('');
@@ -1633,7 +2053,7 @@ function renderPicker(){
   const eqId=BUILD[pkSlot.key], eqIt=eqId?itemById(eqId):null, eqM=eqIt?metricAtMax(pkSlot.key,eqIt):null;
   const keyStat=it=>{const m=metricAtMax(pkSlot.key,it);if(m)return m.val;const s=firstStat(it,pkSlot.stat);return s?Number(s.v)||0:0;};
   if(cmpEl)cmpEl.innerHTML=cmpNote(pkSlot,eqIt);
-  if(!list.length){box.innerHTML='<div class="empty-state">Aucun objet.</div>';return;}
+  if(!list.length){box.innerHTML='<div class="empty-state">Aucun objet.</div>';document.getElementById('pk-chips').innerHTML='';return;}
 
   // Tri intra-catégorie selon le sélecteur
   const cmp = sort==='name' ? (a,b)=>a.name.localeCompare(b.name)
@@ -1662,13 +2082,17 @@ function renderPicker(){
     else if(eqM&&m){const d=Math.round(m.val-eqM.val);const cls=d>0?'pos':(d<0?'neg':'eq');delta=`<div class="pi-delta ${cls}">${d>0?'+':''}${d.toLocaleString('fr-FR')}</div>`;}
     return `<div class="pick-item${it.id===eqId?' is-equipped':''}${isBest?' is-best':''}" data-item="${esc(it.id)}" onclick="equip('${esc(it.id)}')">
       <img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'">
-      <div class="pi-body"><div class="pi-name">${esc(it.name)}</div>
+      <div class="pi-body"><div class="pi-name">${esc(it.name)}${tierBadge(it.id)}</div>
         <div class="pi-meta"><span class="rar rar-${esc(it.rarity||'')}">${esc(it.rarity||'—')}</span> · ${it.tier?('T'+it.tier+' · '):''}${esc(it.cat.split('/').slice(1).join(' / '))}</div>${meter}</div>
       <div class="pi-right">${bestTag}<div class="pi-stat">${mainVal}</div>${delta}</div></div>`;
   };
 
+  const chips=document.getElementById('pk-chips');
+  if(pkClass&&!groups.has(pkClass))pkClass='';
+  chips.innerHTML=order.length>1?`<button type="button" class="hg-chip" aria-pressed="${!pkClass}" onclick="pkClass='';renderPicker()">Toutes <span class="n">${list.length}</span></button>`
+    +order.filter(c=>c!=='_').map(c=>`<button type="button" class="hg-chip" aria-pressed="${pkClass===c}" onclick="pkClass='${c}';renderPicker()">${esc(classLabel(c))} <span class="n">${groups.get(c).length}</span></button>`).join(''):'';
   let html='', shown=0;
-  for(const c of order){
+  for(const c of (pkClass?[pkClass]:order)){
     if(shown>=300)break;
     const items=groups.get(c).slice().sort(cmp);
     const gbest=items.reduce((mx,it)=>{if(!isViableCandidate(it))return mx;const m=metricAtMax(pkSlot.key,it);return (m&&m.val>mx)?m.val:mx;},0);
@@ -1688,8 +2112,11 @@ function equip(id){
     saveBuild();closePicker();renderAll();
     return;
   }
-  if(!pkSlot)return;const slotKey=pkSlot.key;BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];saveBuild();const it=itemById(id);closePicker();renderAll();
-  if(it&&(it.group==='weapons'||it.group==='garment')){const sel=document.getElementById('recipe-select');if(sel)sel.value=slotKey;showRecipe(id);}}
+  if(!pkSlot)return;const slotKey=pkSlot.key;
+  // Une AUTRE pièce arrive sans augment : ceux de l'emplacement appartenaient à l'objet remplacé (ils ne suivent pas).
+  if(BUILD[slotKey]!==id&&BUILD.augments)delete BUILD.augments[slotKey];
+  BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];saveBuild();const it=itemById(id);closePicker();renderAll();flashSlot(slotKey);
+  if(it&&(it.group==='weapons'||it.group==='garment')){const sel=document.getElementById('recipe-select');if(sel)sel.value=slotKey;showRecipe(id,slotKey);}}
 function unequip(slotKey){delete BUILD[slotKey];if(BUILD.augments)delete BUILD.augments[slotKey];saveBuild();renderAll();}
 // Limite du jeu : 3 capacités + 3 techniques équipées (les attributs passifs ne sont pas limités).
 const SKILL_CAP={Ability:3,Technique:3};
@@ -1701,6 +2128,212 @@ function addSkill(id){
   const cap=SKILL_CAP[sk.type];
   if(cap && countType(sk.type)>=cap){flashCap(sk.type);return;}   // bloque le 4e
   BUILD.skills.push({id,lvl:sk.maxLevel||1});saveBuild();closePicker();renderAll();
+}
+
+// ── Builds de la guilde (2026-12-12) ───────────────────────────────────────────
+// optimiseur_builds.json est GÉNÉRÉ par tools/build_builds_types.js depuis les conseils du Discord
+// (Galatea) et les tier lists PvP de l'Académie (Fenros) : chaque nom y est relié à un identifiant
+// de la base, rien n'est deviné. Charger un build type pose une RÉFÉRENCE (BUILD.ref) : le bandeau
+// compare ensuite le build en cours à cette référence (armure, DPS, résistances) et propose les
+// variantes du conseil en un clic. Le build personnel est mis de côté avant (stuffBuildPerso).
+let BT=null, btTab=null; const BT_TIER={};
+const BT_DJ_COL={poison:'#7ec97e',radiation:'#d8c24a',energie:'#69a7e0',feu:'#e0703a',tenebres:'#9a8cc0',carriere:'#b08a5a'}; // repères de type de donjon : fixes
+async function loadBuildsTypes(){
+  try{const r=await fetch('optimiseur_builds.json');if(!r.ok)return;BT=await r.json();}catch(e){return;}
+  const t=BT.tiers||{};
+  for(const k of ['armes','capacites','techniques','passifs'])for(const g of ((t[k]||{}).rangs||[]))for(const x of g.items)if(x.id&&!BT_TIER[x.id])BT_TIER[x.id]={rang:g.rang,liste:t[k].titre};
+  document.getElementById('bt').hidden=false;
+  document.getElementById('bt-credit').textContent='Conseils : '+BT.credits.builds+' · Tier lists : '+BT.credits.tiers;
+  renderBtTabs();renderBtCmp();
+  if(pkSlot&&dockReady)renderPicker();
+}
+function tierBadge(id){const t=BT_TIER[id];if(!t)return '';return `<span class="tier-b tier-${t.rang}" data-tip="Tier list PvP de l'Académie (Fenros) — ${esc(t.liste)} : rang ${t.rang}">${t.rang}</span>`;}
+function renderBtTabs(){
+  const box=document.getElementById('bt-tabs');if(!box||!BT)return;
+  box.innerHTML=BT.categories.map(c=>`<button class="bt-tab" role="tab" aria-selected="${btTab===c.id}" onclick="toggleBtTab('${c.id}')">${esc(c.label)}</button>`).join('');
+  const d=document.getElementById('bt-drawer');
+  if(!btTab){d.hidden=true;d.innerHTML='';return;}
+  d.hidden=false;d.innerHTML=renderBtDrawer(btTab);
+}
+function toggleBtTab(id){btTab=(btTab===id)?null:id;renderBtTabs();}
+const BT_INTRO={
+  debuter:'Un point de départ : clique « Charger », puis change une arme ou une pièce pour voir ce que ça change.',
+  pve:'Pour les labos et les donjons. Charge le build, puis compare les variantes dans le bandeau qui apparaît.',
+  pvp:'Les builds PvP de la guilde. Le calcul passe en mode PvP (×0,4) au chargement.',
+  armes:'Les armes conseillées en PvP avec leurs augments. « Arme 1 » ou « Arme 2 » remplace seulement cette arme, le reste de ton build ne bouge pas.',
+  donjons:'Ce qu’on récupère dans chaque donjon pour s’équiper. Rang 5 à partir du niveau 27.',
+  tiers:'',
+};
+function btItemName(id){const it=itemById(id);return it?it.name:id;}
+function btChipItem(id,opt){return `<span class="bt-chip${opt?' opt':''}" data-item="${esc(id)}">${esc(btItemName(id))}</span>`;}
+function btTenueLabel(b){
+  const v=(b.variantes||[]).find(v=>v.type==='set');
+  if(v){const o=v.options.find(o=>ARMOR_SLOTS.every(sk=>o.pieces[sk]===b.equip[sk]));if(o)return o.label;}
+  const ids=ARMOR_SLOTS.map(sk=>b.equip[sk]).filter(Boolean);
+  // Tenue complète d'un même ensemble (« Casque de la Forge », « Bottes de la Forge »…) : on nomme l'ensemble.
+  if(ids.length===ARMOR_SLOTS.length){const w=ids.map(id=>btItemName(id).split(' '));let k=0;while(k<w[0].length&&w.every(x=>x[x.length-1-k]===w[0][w[0].length-1-k]))k++;
+    if(k){const suf=w[0].slice(w[0].length-k).join(' ').replace(/^(de la|de|du|d')\s*/i,'').replace(/^d'/i,'');if(suf)return suf.charAt(0).toUpperCase()+suf.slice(1)+' (tenue complète)';}}
+  return ids.length?ids.map(btItemName).join(' · '):'à compléter';
+}
+function renderBtDrawer(tab){
+  const intro=BT_INTRO[tab]?`<p class="bt-intro">${BT_INTRO[tab]}</p>`:'';
+  if(tab==='armes')return intro+renderBtArmes();
+  if(tab==='donjons')return intro+renderBtDonjons();
+  if(tab==='tiers')return renderBtTiers();
+  const list=BT.builds.filter(b=>b.cat===tab);
+  const active=(BUILD.ref||{}).id;
+  return intro+'<div class="bt-grid">'+list.map(b=>{
+    const w=['weapon1','weapon2'].map(k=>b.equip[k]&&BT.presets[b.equip[k]]).filter(Boolean).map(p=>esc(btItemName(p.arme))).join(' · ');
+    const nAb=b.skills.filter(id=>{const s=skillById(id);return s&&s.type==='Ability';}).length, nTe=b.skills.length-nAb;
+    return `<article class="bt-card${active===b.id?' is-active':''}">
+      <h3>${esc(b.titre)}</h3>
+      <p class="bt-acc">${esc(b.accroche)}</p>
+      <ul class="bt-mini"><li><b>Armes</b>${w||'—'}</li><li><b>Tenue</b>${esc(btTenueLabel(b))}</li>${b.skills.length?`<li><b>Capacités</b>${nAb} capacités · ${nTe} techniques</li>`:''}<li><b>Variantes</b>${b.variantes.length} à comparer</li></ul>
+      <div class="bt-card-f"><span class="bt-by">Conseils de ${esc(b.credit)} · ${new Date(b.date).toLocaleDateString('fr-FR')}</span><button class="hg-btn hg-btn--sm hg-btn--primary" onclick="loadBT('${esc(b.id)}')">${active===b.id?'Recharger':'Charger'}</button></div>
+    </article>`;}).join('')+'</div>';
+}
+function renderBtArmes(){
+  let h='';
+  for(const g of BT.armesPvp){
+    h+=`<div class="bt-sec"><h4>${esc(g.label)}</h4>`;
+    for(const k of g.presets){const p=BT.presets[k];if(!p)continue;
+      h+=`<div class="bt-wrow"><div class="bt-wname" data-item="${esc(p.arme)}">${tierBadge(p.arme)}${esc(btItemName(p.arme))}</div>
+        <div class="bt-chips">${p.augments.map(id=>btChipItem(id)).join('')}${p.optionnels.map(id=>btChipItem(id,true)).join('')}${p.note?`<span class="bt-chip opt" data-tip="${esc(p.note)}">note</span>`:''}</div>
+        <div class="bt-wact"><button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="equipPreset('${k}','weapon1')">Arme 1</button><button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="equipPreset('${k}','weapon2')">Arme 2</button></div></div>`;}
+    h+='</div>';
+  }
+  h+=`<div class="bt-sec"><h4>Ornithoptère</h4><ul class="bt-tips" style="margin:0;padding-left:18px;font-size:.82rem;color:var(--hg-text-2)">${BT.orni.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="bt-foot">Les armes d’orni ne sont pas dans l’optimiseur.</p></div>`;
+  h+=`<p class="bt-foot">Augments en pointillés : optionnels, si l’arme a un emplacement de plus. Conseils de ${esc(BT.credits.builds)}.</p>`;
+  return h;
+}
+function renderBtDonjons(){
+  return '<div class="bt-grid">'+BT.donjons.map(d=>`<div class="bt-dj" style="--dj:${BT_DJ_COL[d.type]||'var(--hg-accent)'}">
+    <h3>${esc(d.nom)}${d.code?`<small>(${esc(d.code)})</small>`:''}</h3>
+    <div><span class="bt-l">Armes</span><div style="font-size:.84rem;color:var(--hg-text-2)">${esc(d.mods)}</div></div>
+    ${d.cac?`<div><span class="bt-l">Corps à corps</span><div class="bt-chips">${d.cac.map(id=>btChipItem(id)).join('')}</div></div>`:''}
+    <div><span class="bt-l">Vêtements</span>${Array.isArray(d.vetements)?`<div class="bt-chips">${d.vetements.map(id=>btChipItem(id)).join('')}</div>`:`<div style="font-size:.84rem;color:var(--hg-text-2)">${esc(d.vetements)}</div>`}</div>
+    ${d.autres?`<div><span class="bt-l">Aussi</span><div class="bt-chips">${d.autres.map(id=>btChipItem(id)).join('')}</div></div>`:''}
+  </div>`).join('')+`</div><p class="bt-foot">Conseils de ${esc(BT.credits.builds)}.</p>`;
+}
+function renderBtTiers(){
+  const t=BT.tiers;
+  const col=(k,isSkill)=>{const c=t[k];return `<div class="bt-tcol"><h4>${esc(c.titre)}</h4><span class="bt-by">${esc(c.sous||c.note||'')}</span>${c.rangs.map(g=>`<div class="bt-trow"><span class="tier-b tier-${g.rang}">${g.rang}</span><div class="bt-chips">${g.items.map(x=>{
+      const tip=x.note?` data-tip="${esc(x.note)}"`:'';
+      if(!x.id)return `<span class="bt-chip"${tip}>${esc(x.nom)}</span>`;
+      return isSkill?`<span class="bt-chip" data-skill="${esc(x.id)}">${esc(x.nom)}</span>`:`<span class="bt-chip" data-item="${esc(x.id)}"${tip}>${esc(x.nom)}</span>`;}).join('')}</div></div>`).join('')}</div>`;};
+  return `<div class="bt-tiers">${col('armes',false)}${col('capacites',true)}${col('techniques',true)}${col('passifs',true)}</div>
+    <p class="bt-foot">Tier lists PvP de l’${esc(t.source)}, par ${esc(t.credit)}. ${esc(t.avertissement)} Les rangs apparaissent aussi dans le sélecteur, à côté des noms.</p>`;
+}
+// ── Application d'un build type / d'une variante ──
+function btClone(o){return JSON.parse(JSON.stringify(o));}
+function btSetWeapon(b,slot,key){
+  const p=BT.presets[key];if(!p)return;
+  b[slot]=p.arme; if(b.grades)delete b.grades[slot];
+  if(!b.augments)b.augments={};
+  b.augments[slot]=p.augments.map(id=>({id,q:5,r:{}}));
+  if(!b.augCap)b.augCap={};
+  b.augCap[slot]=Math.max(AUG_CAPACITY_DEFAULT[slot]||3,p.augments.length);
+}
+// Augments de tenue : seulement ceux qui vont sur ce type de pièce (léger/lourd…).
+function btArmorAugs(b,sk,augs){
+  const it=itemById(b[sk]);if(!it)return;
+  if(!b.augments)b.augments={};
+  b.augments[sk]=augs.filter(id=>{const a=augData(id);return !a||augAppliesToArmorSub(a,subOf(it));}).map(id=>({id,q:5,r:{}}));
+}
+function btSetPiece(b,sk,id){
+  const prev=((b.augments||{})[sk]||[]).filter(Boolean).map(e=>e.id);
+  b[sk]=id; if(b.grades)delete b.grades[sk];
+  btArmorAugs(b,sk,prev);
+}
+function btHasContent(b){return !!(SLOTS.some(s=>b[s.key])||(b.skills||[]).length);}
+function loadBT(id){
+  const bt=BT.builds.find(x=>x.id===id);if(!bt)return;
+  if(!BUILD.ref&&btHasContent(BUILD)){try{localStorage.setItem('stuffBuildPerso',JSON.stringify(BUILD));}catch(e){}}
+  const nb={skills:[],augments:{},augCap:{},opts:Object.assign({},opts(),{pvp:!!bt.pvp})};
+  for(const [sk,v] of Object.entries(bt.equip)){if(isWeaponSlot(sk))btSetWeapon(nb,sk,v);else nb[sk]=v;}
+  for(const sk of ARMOR_SLOTS)if(nb[sk])btArmorAugs(nb,sk,bt.armorAugs||[]);
+  nb.skills=bt.skills.map(sid=>{const s=skillById(sid);return s?{id:sid,lvl:s.maxLevel||1}:null;}).filter(Boolean);
+  const snap=btClone(nb);delete snap.opts;
+  nb.ref={id:bt.id,snap};
+  BUILD=nb;dockSlot=heroKey=nb.weapon1?'weapon1':'weapon2';
+  btTab=null;saveBuild();renderAll();openPicker(dockSlot,'close');renderBtTabs();
+  const wk=nb.weapon1?'weapon1':(nb.weapon2?'weapon2':null);if(wk){const sel=document.getElementById('recipe-select');if(sel)sel.value=wk;showRecipe(nb[wk],wk);}
+  document.getElementById('bt').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function equipPreset(key,slot){btSetWeapon(BUILD,slot,key);heroKey=slot;saveBuild();renderAll();renderBtTabs();flashSlot(slot);}
+function btBackToRef(){if(!BUILD.ref)return;const ref=BUILD.ref,o=BUILD.opts;BUILD=Object.assign(btClone(ref.snap),{ref,opts:o});saveBuild();renderAll();renderBtTabs();refreshRecipe();}
+function btRestorePerso(){
+  let p=null;try{p=JSON.parse(localStorage.getItem('stuffBuildPerso')||'null');}catch(e){}
+  if(!p)return;BUILD=p;if(!BUILD.skills)BUILD.skills=[];localStorage.removeItem('stuffBuildPerso');
+  saveBuild();renderAll();renderBtTabs();refreshRecipe();
+}
+function btDetach(){delete BUILD.ref;saveBuild();renderAll();renderBtTabs();}
+function btVarActive(v,o){
+  if(v.type==='arme'){const p=BT.presets[o];return !!p&&BUILD[v.slot]===p.arme&&((BUILD.augments||{})[v.slot]||[]).filter(Boolean).map(e=>e.id).join()===p.augments.join();}
+  if(v.type==='piece')return BUILD[v.slot]===o;
+  if(v.type==='set')return ARMOR_SLOTS.every(sk=>BUILD[sk]===o.pieces[sk]);
+  if(v.type==='augsArmure')return ARMOR_SLOTS.filter(sk=>BUILD[sk]).every(sk=>{const it=itemById(BUILD[sk]);const want=o.augs.filter(id=>{const a=augData(id);return !a||!it||augAppliesToArmorSub(a,subOf(it));});return ((BUILD.augments||{})[sk]||[]).filter(Boolean).map(e=>e.id).join()===want.join();});
+  if(v.type==='capacite')return (BUILD.skills||[]).some(x=>x.id===o);
+  return false;
+}
+function btApplyVar(bi,vi,oi){
+  const bt=BT.builds.find(x=>x.id===(BUILD.ref||{}).id);if(!bt)return;
+  const v=bt.variantes[vi],o=v.options[oi];
+  if(v.type==='arme'){btSetWeapon(BUILD,v.slot,o);heroKey=v.slot;}
+  else if(v.type==='piece')btSetPiece(BUILD,v.slot,o);
+  else if(v.type==='set')for(const sk of ARMOR_SLOTS)btSetPiece(BUILD,sk,o.pieces[sk]);
+  else if(v.type==='augsArmure'){for(const sk of ARMOR_SLOTS)if(BUILD[sk])btArmorAugs(BUILD,sk,o.augs);}
+  else if(v.type==='capacite'){
+    const i=BUILD.skills.findIndex(x=>v.options.includes(x.id));const s=skillById(o);
+    const e={id:o,lvl:(s&&s.maxLevel)||1};
+    if(i>=0)BUILD.skills[i]=e;else BUILD.skills.push(e);
+  }
+  saveBuild();renderAll();
+  if(v.slot&&!isWeaponSlot(v.slot))flashSlot(v.slot);
+}
+function btVarLabel(v,o){
+  if(v.type==='arme'){const p=BT.presets[o];return tierBadge(p.arme)+esc(btItemName(p.arme))+(p.note?` <small style="opacity:.6">*</small>`:'');}
+  if(v.type==='piece')return esc(btItemName(o));
+  if(v.type==='capacite'){const s=skillById(o);return tierBadge(o)+esc(s?s.name:o);}
+  return esc(o.label);
+}
+// Mesures d'un build : on prête temporairement le build au moteur de calcul (mêmes fonctions que
+// l'affichage), avec les réglages de calcul EN COURS pour comparer à armes égales.
+function btMetrics(b){
+  const save=BUILD;BUILD=Object.assign(btClone(b),{opts:save.opts});
+  try{
+    const d=computeDefenseTotals(),w={};
+    for(const k of ['weapon1','weapon2']){const it=BUILD[k]&&itemById(BUILD[k]);if(it){const v=weaponDpsView(it,getGrade(k,it),k);if(v)w[k]={val:v.body,unit:v.unit};}}
+    return {armor:d.totalArmor,dr:d.dr,mit:d.mitSum,w};
+  }finally{BUILD=save;}
+}
+function btDiffCount(a,b){
+  let n=0;
+  for(const s of SLOTS){if((a[s.key]||'')!==(b[s.key]||''))n++;else if(((a.augments||{})[s.key]||[]).filter(Boolean).map(e=>e.id).join()!==((b.augments||{})[s.key]||[]).filter(Boolean).map(e=>e.id).join())n++;}
+  const sa=new Set((a.skills||[]).map(x=>x.id)),sb=new Set((b.skills||[]).map(x=>x.id));
+  // une capacité remplacée par une autre = 1 changement, pas 2
+  let add=0,rem=0;for(const x of sa)if(!sb.has(x))add++;for(const x of sb)if(!sa.has(x))rem++;
+  return n+Math.max(add,rem);
+}
+function renderBtCmp(){
+  const box=document.getElementById('bt-cmp');if(!box)return;
+  const bt=BT&&BUILD.ref&&BT.builds.find(x=>x.id===BUILD.ref.id);
+  if(!bt){box.hidden=true;box.innerHTML='';return;}
+  const ref=BUILD.ref.snap, cur=btMetrics(BUILD), base=btMetrics(ref), n=btDiffCount(BUILD,ref);
+  const nf=v=>Math.round(v).toLocaleString('fr-FR');
+  const d=(a,b,suf='',dec=0)=>{const x=Math.round((a-b)*Math.pow(10,dec))/Math.pow(10,dec);if(!x)return '';return ` <span class="${x>0?'bt-up':'bt-down'}">(${x>0?'+':''}${x.toLocaleString('fr-FR')}${suf})</span>`;};
+  const parts=[`<span>Armure <b>${nf(cur.armor)}</b>${d(cur.armor,base.armor)}</span>`,`<span>Réduction <b>${Math.round(cur.dr*100)} %</b>${d(cur.dr*100,base.dr*100,' pt')}</span>`];
+  for(const k of ['weapon1','weapon2']){const c=cur.w[k],r=base.w[k];if(c)parts.push(`<span>${k==='weapon1'?'Arme 1':'Arme 2'} <b>${nf(c.val)}</b> ${c.unit==='DPS'?'DPS':'par coup'}${r&&r.unit===c.unit?d(c.val,r.val):''}</span>`);}
+  for(const m of MITIG){const a=cur.mit[m.k]||0,b=base.mit[m.k]||0;if(Math.abs(a-b)>=0.05)parts.push(`<span>${esc(m.label)} <b>${(Math.round(a*10)/10).toLocaleString('fr-FR')} %</b>${d(a,b,' pt',1)}</span>`);}
+  let perso=false;try{perso=!!localStorage.getItem('stuffBuildPerso');}catch(e){}
+  const vars=bt.variantes.map((v,vi)=>`<div class="bt-var"><span class="bt-var-l">${esc(v.label)}</span><div class="bt-chips">${v.options.map((o,oi)=>`<button class="bt-chip${btVarActive(v,o)?' on':''}" onclick="btApplyVar(0,${vi},${oi})"${v.type==='arme'&&BT.presets[o].note?` data-tip="${esc(BT.presets[o].note)}"`:''}>${btVarLabel(v,o)}</button>`).join('')}</div></div>`).join('');
+  box.hidden=false;
+  box.innerHTML=`<div class="bt-cmp-h"><span class="hg-eyebrow">Build type</span><b>${esc(bt.titre)}</b><span class="bt-by">conseils de ${esc(bt.credit)}</span>
+      <span class="bt-chg${n?' mod':''}" data-tip="Écart avec le build type tel qu'il a été chargé : emplacements, augments et capacités.">${n?n+(n>1?' changements':' changement'):'tel que conseillé'}</span>
+      <div class="bt-cmp-act">${n?'<button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="btBackToRef()">Revenir au build type</button>':''}${perso?'<button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="btRestorePerso()" data-tip="Ton build d’avant le chargement, mis de côté automatiquement.">Reprendre mon build</button>':''}<button class="hg-btn hg-btn--sm hg-btn--ghost" onclick="btDetach()" data-tip="Garder ce build comme le tien, sans comparaison.">Fermer</button></div></div>
+    <div class="bt-deltas" data-tip="Entre parenthèses : l'écart avec le build type tel que conseillé, mêmes réglages de calcul.">${parts.join('')}</div>
+    ${vars?`<div class="bt-vars">${vars}</div>`:''}
+    ${bt.conseils&&bt.conseils.length?`<details class="bt-tips"><summary>Conseils de ${esc(bt.credit)} (${bt.conseils.length})</summary><ul>${bt.conseils.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></details>`:''}`;
 }
 
 // ── Tooltip stats ─────────────────────────────────────────────────────────────
@@ -1724,6 +2357,15 @@ function statRows(stats,levelFilter){
     return `<div class="tt-row"><span class="k">${esc(s.n||s.k)}</span><span class="v ${cls}">${val}</span></div>`;
   }).join('');
 }
+// En-tête d'infobulle : l'image de l'objet ou de la capacité, puis son rang dans la tier list PvP.
+function tipImg(src){return src?`<img src="${esc(src)}" alt="" onerror="this.remove()">`:'';}
+function tipTier(id){const t=BT_TIER[id];return t?`<div class="tt-tier">${tierBadge(id)}<span>Tier list PvP (Fenros) — ${esc(t.liste)}</span></div>`:'';}
+function tipHeadItem(it){
+  const sub=[it.rarity?(RAR_FR[it.rarity]||it.rarity):'',it.tier?'Tier '+it.tier:''].filter(Boolean).join(' · ');
+  const name=`<div class="tt-name">${esc(it.name)}</div>`;
+  if(it.group==='weapons'&&it.icon)return `<img class="tt-img" src="${esc(iconUrl(it.icon))}" alt="" onerror="this.remove()">${name}${sub?`<div class="tt-sub" style="margin:-3px 0 6px">${esc(sub)}</div>`:''}${tipTier(it.id)}`;
+  return `<div class="tt-head">${tipImg(iconUrl(it.icon))}<div>${name}${sub?`<div class="tt-sub">${esc(sub)}</div>`:''}</div></div>${tipTier(it.id)}`;
+}
 function showTipFor(el,x,y){
   let html='';
   if(el.dataset.item){const it=itemById(el.dataset.item);if(!it)return;
@@ -1734,14 +2376,14 @@ function showTipFor(el,x,y){
       `<div class="tt-row"><span class="k">${esc(s.location)} <small>(${esc(s.tier)})</small></span><span class="v">~${s.chance}%</span></div>`).join('')}`:'';
     // Armes/armures : que les stats (description retirée pour la lisibilité). Augments : description
     // gardée (les effets seuls, co-listés sur plusieurs stats, sont moins clairs sans le contexte narratif).
-    html=`<div class="tt-name">${esc(it.name)}</div>`
+    html=tipHeadItem(it)
       +(augA&&it.desc?`<div class="tt-desc">${esc(it.desc)}</div>`:'')
       +(rows||'<div class="tt-row"><span class="k">Aucune stat chiffrée</span></div>')
       +(augA?'<div class="tt-row"><span class="k" style="opacity:.65;font-style:italic">Potentiel max — Q5, roll 100%</span></div>':'')
       +lootHtml;}
   else if(el.dataset.skill){const sk=skillById(el.dataset.skill);if(!sk)return;
     const lvl=parseInt(el.dataset.lvl||sk.maxLevel,10);
-    html=`<div class="tt-name">${esc(sk.name)} · niv ${lvl}</div>${statRows(sk.stats,lvl)||'<div class="tt-row"><span class="k">Effet non chiffré</span></div>'}`+(sk.stats_src?`<div class="tt-row"><span class="k">Chiffres : ${esc(sk.stats_src)} — effet codé, illisible dans les fichiers du jeu</span></div>`:'');}
+    html=`<div class="tt-head">${tipImg(iconUrl(sk.icon))}<div><div class="tt-name">${esc(sk.name)} · niv ${lvl}</div><div class="tt-sub">${sk.type==='Ability'?'Capacité':sk.type==='Technique'?'Technique':'Attribut'}${sk.tree?' · '+esc(sk.tree):''}</div></div></div>${tipTier(sk.id)}${statRows(sk.stats,lvl)||'<div class="tt-row"><span class="k">Effet non chiffré</span></div>'}`+(sk.stats_src?`<div class="tt-row"><span class="k">Chiffres : ${esc(sk.stats_src)} — effet codé, illisible dans les fichiers du jeu</span></div>`:'');}
   else if(el.dataset.note==='stats'){
     html=`<div class="tt-name">Comment sont calculés ces chiffres ?</div>${STAT_NOTE_TOPICS.map(t=>`<div class="tt-note-line">${t}</div>`).join('')}`;}
   else if(el.dataset.note==='profile'){
@@ -1767,6 +2409,7 @@ document.addEventListener('mousemove',e=>{
     const [rl,rs,ra,rlo]=await Promise.all([fetch(PROXY),fetch(PROXY+'?skills=1'),fetch('stuff_augments.json').catch(()=>null),fetch('stuff_loot.json').catch(()=>null)]);
     const data=await rl.json(); if(!data.items)throw new Error('no items');
     DB=data.items;ICON_BASE=data.icon_base||'';
+    {const mc=document.getElementById('m-count');if(mc)mc.textContent=DB.length.toLocaleString('fr-FR');}
     try{const sd=await rs.json();SKILLS=sd.skills||[];}catch(e){SKILLS=[];}
     try{if(ra&&ra.ok){const ad=await ra.json();AUGMENTS=ad.augments||{};}}catch(e){AUGMENTS={};}
     try{if(rlo&&rlo.ok){const ld=await rlo.json();LOOT=ld.loot||{};}}catch(e){LOOT={};}
@@ -1775,9 +2418,12 @@ document.addEventListener('mousemove',e=>{
     document.getElementById('boot').style.display='none';
     document.getElementById('app').style.display='block';
     syncUiMode();
+    if(!BUILD.weapon1&&BUILD.weapon2){dockSlot=heroKey='weapon2';}
     renderAll();
+    openPicker(dockSlot,'close');
+    loadBuildsTypes();
     const wKey=BUILD.weapon1?'weapon1':(BUILD.weapon2?'weapon2':null);
-    if(wKey){const sel=document.getElementById('recipe-select');if(sel)sel.value=wKey;showRecipe(BUILD[wKey]);}
+    if(wKey){const sel=document.getElementById('recipe-select');if(sel)sel.value=wKey;showRecipe(BUILD[wKey],wKey);}
     // Lien « Comparer dans l'optimiseur » des fiches Discord (#objet=<id>) : ouvre le sélecteur
     // de l'emplacement sur la catégorie de l'objet, l'objet mis en évidence parmi ses
     // concurrents — SANS toucher au build enregistré du joueur (il équipe s'il le veut).

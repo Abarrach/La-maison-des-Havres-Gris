@@ -203,10 +203,11 @@ L'équivalent des infobulles wowhead des forums. Discord n'exécute aucun script
   2. 📍 **Lieux nommés** (`stuff_loot.json`) : stations expérimentales et donjon, **chance par coffre ultra-rare** dataminée (3 meilleures).
   3. 🗝️ **Coffres de schémas uniques** (`plan_locations.json`, relié à l'objet par l'id du plan ou son nom via `plans_uniques.json`) : **types de lieux seulement**, « sans chance connue » — la chance dépend du pool tiré et la position n'est pas dans les fichiers (assemblage procédural) ; afficher un chiffre serait inventer. Omis dans les fiches compactes.
   Couverture : ~300 objets sur 693 (tous les augments, ~190 armes et armures uniques).
+- **Recette** (ajoutée le 2026-12-12, `do_recette` / `do_recette_txt`) : ingrédients et quantités de `stuff_recipes.json` (dataminé). Pour un objet **gradé** (armes, armures, augments : champ `grades`), la recette du **grade le plus haut fabricable** — le grade 5 en pratique, c'est ce qu'on fabrique en fin de jeu ; la fiche le dit et renvoie à l'optimiseur pour les autres grades. Sinon la recette unique, avec la quantité produite si elle dépasse 1 (« donne 30 » pour les munitions). Fiche compacte : les 4 premiers ingrédients (l'eau en tête) et le nombre des autres. Le fichier (3 Mo) n'est lu que pour composer une fiche, jamais pour l'autocomplétion (23 ms, 26 Mo pour deux fiches). Pour tenir sous 6000 caractères, on retire d'abord les stats au-delà de 3, puis les recettes, puis des fiches entières. 809 objets sur 825 ont une recette.
 - **Réponses privées** + bouton **« Publier dans le salon »** : la fiche se consulte d'abord pour soi, le salon ne se remplit pas à chaque discussion de stuff. Publier reposte les fiches publiquement avec un lien vers le message d'origine, **sans ping**.
 - **Volontairement écarté** : réagir tout seul à chaque message qui cite un objet — il faudrait un bot connecté en permanence avec l'intention privilégiée « contenu des messages », et le salon serait inondé.
-- Données : `stuff_data.json` (déjà déployé pour l'optimiseur). 1 à 2 objets → fiche complète ; au-delà, fiches compactes (6 stats, sans description), rognées si besoin sous la limite Discord de 6000 caractères. Pas de mbstring sur le serveur : longueurs et coupes en caractères via `preg_*`.
-- **Fichiers** : `discord_objet.php` (handler, fonctions pures testées par `php tools/test_discord_objet.php`, 66 cas sur les vraies données, dont les vrais messages du salon), route `objet` dans `discord_interactions.php` (noms `objet` et `Fiches objets`, préfixe `objet_pub:`), `discord_register_objet.php`, et dans `optimiseur.html` le lien `#objet=<id>` (ouvre le sélecteur sur la catégorie de l'objet, objet mis en évidence, **sans toucher au build enregistré**).
+- Données : `stuff_data.json` et `stuff_recipes.json` (déjà déployés pour l'optimiseur). 1 à 2 objets → fiche complète ; au-delà, fiches compactes (6 stats, sans description), rognées si besoin sous la limite Discord de 6000 caractères. Pas de mbstring sur le serveur : longueurs et coupes en caractères via `preg_*`.
+- **Fichiers** : `discord_objet.php` (handler, fonctions pures testées par `php tools/test_discord_objet.php`, 75 cas sur les vraies données, dont les vrais messages du salon), route `objet` dans `discord_interactions.php` (noms `objet` et `Fiches objets`, préfixe `objet_pub:`), `discord_register_objet.php`, et dans `optimiseur.html` le lien `#objet=<id>` (ouvre le sélecteur sur la catégorie de l'objet, objet mis en évidence, **sans toucher au build enregistré**).
 - **Mise en service** : déployer `discord_objet.php`, `discord_interactions.php`, `discord_register_objet.php`, `optimiseur.html`, puis ouvrir **`discord_register_objet.php`** dans le navigateur (POST, n'efface pas les autres commandes). Discord peut demander de relancer l'application (Ctrl+R) pour faire apparaître l'entrée du menu.
 - Testé en local : repérage, valeurs, classements, limites de taille, réponses complètes du dispatcher (clic droit, `/objet` par identifiant et en texte libre, autocomplétion, message sans objet, publication). Essayé en prod le 2026-10-23 : `/objet` et le clic droit répondent ; le premier essai réel (« ceinture elohim ») a motivé le rapprochement des noms abrégés.
 
@@ -256,6 +257,7 @@ Composant commun à **tout le site** : l'attribut `title` natif du navigateur es
 - **Accessibilité** : `title` servait aussi de nom accessible aux boutons à icône. `data-tip` est donc recopié dans `aria-label` **si** l'élément n'a ni texte visible ni libellé propre (balisage statique au chargement, éléments dynamiques au premier survol)
 - **Déployé sur** : `map.html`, `base_planner.html`, `optimiseur.html`, `plans.html`, `account.html`, `menu.html`, `skills.html`, `epice/debrief.html` (+ `script.js`, `base_planner.js`, `skills.js`). **84 infobulles converties, plus aucun `title` natif** sur ces pages
 - Deux infobulles CSS locales du planner ont été retirées à cette occasion : celle des boutons d'outils (`content: attr(title)`, en `nowrap` donc débordante) et une règle `[data-tooltip]` **déjà morte** (plus aucun élément ne la portait)
+- **Thème Sable & Givre** (lot 1 de la refonte) : les couleurs passent par les jetons `--hg-tip-bg`, `--hg-tip-line`, `--hg-tip-text`, `--hg-tip-weight`, `--hg-font-ui` de `hg-design.css`, **avec en repli les couleurs historiques** : une page sans le socle garde exactement son infobulle actuelle
 
 ### Simulateur de Talents (`skills.html`, onglet Métiers)
 - Arbre de compétences interactif avec allocation de points
@@ -775,7 +777,7 @@ Outil de **composition et comparaison de builds** — armes, armures, augments *
   - ⚠ **Cloudflare bloque l'IP datacenter du serveur** sur gaming.tools (403 « Just a moment… », challenge JS) — un curl serveur ne peut pas le résoudre. **Le proxy live n'est donc pas fiable en prod** (ça affecte aussi `dd_proxy.php` / la carte Deep Desert) : en pratique `stuff_proxy.php` sert **toujours le snapshot**, jamais le live. On génère donc les données depuis une **machine non bloquée** (IP résidentielle) et on déploie les fichiers statiques (`stuff_data.json`, `stuff_recipes.json`, `stuff_skills.json`, `stuff_augments.json`).
   - **Toujours gaming.tools (scrapé, pas live)** : liste d'items (noms, icônes, tier/rareté), stats brutes d'**armes** (DPS, dégâts, cadence…) — `DT_ItemTableWeapons.json`/`DT_MeleeWeaponItemTable.json` ne contiennent que des références vers des **Blueprints** (`HandheldRef`), pas les chiffres réels ; impraticable à dataminer sans exporter les Blueprints (non tenté). Capacités/techniques (`skills.d.json` → `stuff_skills.json`, 113 entrées).
   - **Datamine FModel, remplace gaming.tools** :
-    - **Recettes** : `tools/build_recipes_from_datamine.js` ← `Systems/Crafting/DT_ItemsCraftingRecipes` (usmap Dumper-7 + `mapstructtypes.json`) → `stuff_recipes.json` (1440 recettes, ~98 % couverture).
+    - **Recettes** : `tools/build_recipes_from_datamine.js` ← `Systems/Crafting/DT_ItemsCraftingRecipes` (usmap Dumper-7 + `mapstructtypes.json`) → `stuff_recipes.json` (1440 recettes, ~98 % couverture), **recettes par grade comprises** (champ `grades`, voir « Recettes par grade » plus bas).
     - **Descriptions FR** : `tools/build_descriptions_from_datamine.js` ← `CDT_BaseItems.json` (4154 items, FModel en Français, champ `LongDesc`) → injecte `desc` dans `stuff_data.json`.
     - ⚠ **Traductions : un StringTable ne donne QUE l'anglais.** `ST_Localization_*` stocke les chaînes SOURCE ; le réexporter avec FModel réglé en français ne change rien. Les `.locres` ne s'appliquent qu'aux propriétés `FText` des **DataTables**. La bonne source pour un nom traduit est donc `CDT_BaseItems`, dont chaque ligne porte `StaticData.Name.{Key, SourceString, LocalizedString}` — les deux langues d'un coup, sans dépendre du réglage de FModel.
     - **Augments** (effets chiffrés + rolls) : `tools/build_augments_from_datamine.js` ← `Systems/Items/Upgrades/DA_AUGMENT_*` → `stuff_augments.json` (104/104 augments).
@@ -790,6 +792,23 @@ Outil de **composition et comparaison de builds** — armes, armures, augments *
 - **Limite connue** : les emplacements de loot ne sont couverts que pour les **lieux nommés** (voir ci-dessus) — pas de coordonnées GPS précises, et les conteneurs génériques (grottes/épaves quelconques) restent non couverts (système de tags trop complexe).
 - **À déployer (WinSCP)** : `optimiseur.html`, `stuff_proxy.php`, `stuff_data.json`, `stuff_recipes.json`, `stuff_skills.json`, `stuff_augments.json` (effets d'augments dataminés), `stuff_loot.json` (emplacements de loot dataminés), `pages.js` (tuile « Optimiseur de Stuff »), `optimiseur.jpg` (vignette — fallback auto vers `intro.jpg` si absente). Le proxy crée `stuff_cache_list.json` + `stuff_cache_skills.json` + `stuff_cache/` (runtime, gitignorés) → PHP doit pouvoir y écrire.
 - **Après un patch du jeu** : tout passe par `tools/update_datamine.js`, qui détecte seul qu'un patch est sorti et dit quoi ré-exporter. Voir la section dédiée [« Mettre à jour les données après un patch du jeu »](#mettre-à-jour-les-données-après-un-patch-du-jeu).
+
+#### Recettes par grade et valeur d'armure en G5 (2026-12-12)
+- **La recette change avec le grade, et le jeu la donne** : même table que la recette de base (`DT_ItemsCraftingRecipes`), champ `Recipe.IngredientsPerQuality` = **6 entrées, index = grade 0 à 5**. Seuls les objets gradés en ont six : 307 lignes (72 armures et 64 armes uniques, 161 augments). Les autres n'en ont qu'une, leur recette ne change pas avec le grade. Le script n'en lisait que la première.
+  - Le grade change aussi la **nature** des ingrédients : le Plastron d'auditeur demande lingots de chromium et mousse cryo-isolée en G0, puis plastanium et Deutérium en G1 à G5.
+  - **Vérifié** : le set Auditeur (polaire, marchand d'armures du Landsraad) en G5 redonne au composant près les totaux de dune.gaming.tools réglé en grade 5 (174 Deutérium, 158 Thermotissu, 380 lingots de plastanium, 140 poudres de plastanium insufflée d'épice, 106 plaques d'armure composite, 92 composants de Regis, 485 mélange, 12 000 d'eau). Tables identiques au build 27266222 du 10/12.
+  - ⚠ **Sentinelle 9999** : un grade NON fabricable est rempli par le jeu avec la quantité 9999 (vérifié : colle à la qualité minimale de 110 augments sur 130). Elle sortait telle quelle dans la recette « de base » de 161 augments (« Lingot de plastanium ×9999 »). Désormais `grades[N] = null`, et `recipes[0]` = plus bas grade fabricable, indiqué par `minGrade`. 9999 pile seulement : 10 000 (Sable épicé) et 15 000 (Solari) sont de vraies quantités.
+  - **Format de `stuff_recipes.json`** : `recipes[0].ingredients` inchangé pour les anciens lecteurs ; `grades[0..5]` ajouté aux objets gradés ; `minGrade` quand il vaut plus que 0. `stuff_proxy.php` le renvoie tel quel (et sa branche « live » remplit `grades` depuis les `qualityLevels` de gaming.tools). Le fichier passe de 1,2 à 3,3 Mo (25 ms de décodage PHP par appel `?id=`).
+  - **Optimiseur** : la recette d'une pièce s'affiche **au grade choisi** et suit le changement de grade ; le coût total du build compte chaque pièce à son grade **et les augments sertis à leur qualité** (ils ont leur propre recette, contrairement à ce que disait le commentaire du code).
+  - **Pipeline** : rien à brancher en plus, l'étape `recipes` relit la même table à chaque patch. Le script **refuse d'écrire** s'il ne trouve aucune recette par grade (export amputé par un `.usmap` en retard), au lieu de perdre les grades sans rien dire.
+- **`Q_ARMOR` est juste, ce sont les augments** : `CF_ArmorBoostPerQuality` vaut bien 1,6857 en G5, la même pour tous les types de pièce. Les captures en jeu à ×1,84 et ×2,16 la base s'expliquent par les augments, que l'Optimiseur comptait déjà :
+  - « Calicot anti-aiguilles » : aiguilles +4,25 à 5,5 % **et** armure ×1,085 à 1,10, au **même jet**. Le jet lu sur la mitigation affichée redonne l'armure à l'unité près (jambières 357, gantelets 483).
+  - « Renfort pour vêtement » (armure ×1,17 à 1,20) sur le casque et le harnais : 418 et 1 138 tombent dans la fourchette de l'Optimiseur.
+  - Reste ouvert : bonus d'armure de deux augments **additionnés** (choix de l'Optimiseur) ou **multipliés** ? Les deux tiennent dans les fourchettes. Pour trancher, si le jeu affiche l'effet de l'augment serti : lire le % d'armure du Renfort posé sur le casque (+18,6 à +19 % s'ils s'additionnent, +17 à +17,4 % s'ils se multiplient).
+  - ⚠ L'effet `ArmorValue,Volume ×1,5` (courbe `CV_Global_VolumePenalty`) du Calicot est bien du bruit : appliqué, il donnerait 520 aux jambières au lieu de 357. Le filtre `isArmorValueBoost` a raison.
+- **Test** : `node tools/optimiseur_grades.test.cjs` exécute les vraies fonctions de `optimiseur.html` (extraites, rien de recopié) contre les courbes dataminées, les cinq captures en jeu et les totaux Auditeur G5. À lancer après toute modification des grades, des augments d'armure ou du script de recettes.
+- **Fiches /objet** : la recette sort aussi dans les fiches Discord (cf. « Fiches objets sur Discord », recette au grade le plus haut fabricable).
+- **À déployer** : `optimiseur.html`, `stuff_proxy.php`, `stuff_recipes.json`, `discord_objet.php` — en /v2 pour l'optimiseur, mais **à la racine** pour que le bot les voie (il lit les fichiers de la racine).
 
 #### Capacités et stats d'armes — à jour de la 1.5.3 (2026-10-23)
 - **Capacités, techniques, attributs : pris dans le jeu** (`tools/build_skills_from_datamine.js`, étape `skills`). Le snapshot gaming.tools du 27/06 précédait la refonte de la 1.5.3.0 : Déflection notée « 1 niveau, cycle 12 s » alors qu'elle a 3 niveaux (8 → 6 → 4 s), et de même Contrainte, Stop, Subterfuge, Étourdisseur, Attaque handicapante (3 niveaux, 15 d'endurance, recharges dégressives).
@@ -2928,6 +2947,161 @@ Interface entièrement thématisée autour de l'univers de Dune :
 - Login : modale flottante avec glassmorphism (`backdrop-filter: blur`) et animation `floatIn` ; s'ouvre via URL hash `#login` (redirection `auth-guard.js` quand aucune session)
 - Animations : fondu, lueur, vibration
 - Design responsive adapté aux différentes tailles d'écran
+
+### Refonte « Sable & Givre » (en cours, par lots)
+
+Refonte graphique du portail en deux climats : **Sable** (Arrakis, or d'épice + bleu Ibad, **défaut**) et **Givre** (Fosse Polaire, glace + braise). Proposition, maquettes et plan des lots : `refonte/index.html` (maquettes `refonte/accueil.html`, `entree.html`, `optimiseur.html`, prompts des illustrations dans `refonte/prompts-images.md`, images dans `refonte/img/`).
+
+**Décisions (2026-12-12)** : Syncopate (titres) / Inter (interface) / JetBrains Mono (chiffres) partout, **Cinzel réservée à la BD et aux chroniques** ; héros = illustrations générées ; thème **mémorisé par navigateur**, bascule en haut à droite, Sable par défaut ; menu en **familles + tuiles de tailles variables** ; encarts de l'accueil branchés sur **toutes les sorties planifiées par le bot** (activité, date, places — jamais de noms) ; le constructeur et le hub jeux suivent le thème, **sans toucher aux jeux ni aux scores**.
+
+**Lot 1 — socle (livré dans le dépôt, aucune page ne l'utilise encore)**
+
+| Fichier | Rôle |
+|---|---|
+| `hg-design.css` | Jetons des deux thèmes, polices, styles de base, composants `.hg-*` (en-tête, bascule, boutons, panneaux réticule, puces, champs, tuiles stat, palette Ctrl K, apparition au défilement) |
+| `hg-design.js` | Thème appliqué avant le premier rendu (`localStorage` `hg-theme`, essai sans mémorisation par `?theme=givre`), bascule animée (View Transitions), touche T, particules sable/neige sur `<canvas id="hg-particles">`, inclinaison `.hg-tilt`, compteurs `[data-count]`, palette Ctrl K (liste `window.HG_PAGES`). Événement `hg:theme` à chaque bascule |
+| `fonts/*.woff2` | Polices **auto-hébergées** (≈ 155 Ko, sous-ensemble latin, OFL — `fonts/LICENCES.txt`) : plus d'appel à Google Fonts pour les pages migrées |
+| `dune-tip.js` | Lit les jetons `--hg-tip-*` du thème ; **repli sur ses couleurs historiques** quand la page n'a pas le socle |
+
+**Migrer une page** (lots 2 à 6) : dans le `<head>`, `<link rel="stylesheet" href="hg-design.css"><script src="hg-design.js"></script>` (sans `defer`, sinon flash de thème ; `../` depuis un sous-dossier), puis `<body class="hg-page">`, puis réécrire le `<style>` de la page avec les jetons `var(--hg-…)`. La logique de la page ne change pas.
+
+Pièges vérifiés en construisant le socle :
+- **Inclure le socle ne change rien tant que la page n'a pas `class="hg-page"`** — vérifié élément par élément sur `menu.html` (77 éléments) et `optimiseur.html` (144) : aucune couleur, taille ou police modifiée. C'est ce qui permettra au lot 2 de poser l'en-tête commun sur des pages pas encore migrées.
+- **Tous les jetons sont préfixés `--hg-`** : l'optimiseur et d'autres pages ont déjà leurs propres `--accent`, `--text`, `--surface`, `--line` ; des jetons non préfixés les écrasaient.
+- **`color-scheme: dark` est réservé aux pages migrées** : posé sur `:root`, il changeait les couleurs par défaut des pages non migrées (texte noir → blanc, liens bleus).
+- **Styles de base à spécificité nulle (`:where(.hg-page) a`)** : sans ça, la règle des liens battait celle des boutons `.hg-btn` (texte or sur bouton or). Et `::before`/`::after` ne sont **pas** permis *dans* `:where()` — la règle entière serait ignorée.
+- **Touche T** : le constructeur s'en sert déjà (vue pleine). Une page qui utilise T pose `<html data-hg-keys="off">`.
+- Dans le navigateur intégré à panneau masqué, les fondus `.hg-reveal` restent figés à mi-course : ce n'est pas un bug du socle (même cause que le `requestAnimationFrame` qui ne tourne pas).
+
+**Lot 2 — en-tête commun (livré dans le dépôt)**
+
+`hg-header.js` dessine le même en-tête partout : blason (doré ou givré selon le thème, `images/logoguilde_entete.webp` / `images/logoguilde_givre_entete.webp`, 11 Ko chacun), fil d'Ariane « Portail › page » (titre lu dans `pages.js` par la clé `data-page`), recherche rapide Ctrl K, bascule Sable/Givre, avatar vers Mon Compte. Les pages s'enchaînent avec un fondu court, l'en-tête restant en place (View Transitions entre documents ; sans support, changement de page normal).
+
+Intégration (déjà faite sur 13 pages : menu, carte, métiers, Mon Compte, migration, missions, Œil du Mentat, chroniques, optimiseur, Fosse Polaire, constructeur, BD, hub jeux) :
+```html
+<link rel="stylesheet" href="hg-design.css">
+<script src="hg-design.js"></script>
+<script src="hg-header.js" data-page="optimiseur" data-sous-titre="…" defer></script>
+…
+<header data-hg-header> …ancien en-tête, laissé tel quel… </header>
+```
+- **Greffe dans un Shadow DOM** attaché à l'ancien `<header>` : la page garde la place, la hauteur et les règles mobiles de son en-tête (la carte reste à 50 px, 45 px sur mobile ; son sélecteur Hagga/Deep Desert ne bouge pas), et les styles globaux d'une page (`button {…}`, `a {…}`) n'abîment pas l'en-tête. L'ancien contenu reste dans le document, non affiché : les scripts qui le lisent marchent toujours.
+- Un élément de l'ancien en-tête marqué **`data-hg-garder`** reste visible dans la zone d'actions (ex. « Synthèse Regroupement » de l'Œil du Mentat). Les boutons « Retour Menu » disparaissent : le blason et « Portail » y mènent.
+- **Palette Ctrl K** : mêmes règles que le menu (admin = tout ; joueur = pages ouvertes ou accordées nominativement, « en travaux » grisées, « pas active » absentes ; `save.php` `getSettings`).
+- Le bouton admin « Aperçu joueur » d'`auth-guard.js` est inchangé (en bas à gauche).
+- **Familles dans l'en-tête** (comme sur la maquette) : Explorer, Bâtir, La guilde, Détente, chacune avec un menu déroulant de ses pages (icône, titre, description), lues dans `pages.js` par le champ `groupe` — une page ajoutée au registre y apparaît seule, dans le même ordre que sur l'accueil. Mêmes droits que la palette Ctrl K (« en travaux » grisée, « pas active » absente). La famille de la page courante est en couleur d'accent, la page elle-même marquée dans le menu. Ouverture au survol (souris) ou au clic ; clavier : Flèche bas ouvre et parcourt, Échap referme. Place : sous 1 400 px la recherche se réduit à sa loupe et le nom du compte disparaît, entre 1 100 et 1 280 px le fil d'Ariane cède la place aux familles, sous 1 100 px les familles disparaissent (palette Ctrl K et tuiles de l'accueil). Une page qui garde un bouton dans l'en-tête (`data-hg-garder`, analytics) bascule plus tôt (1 500 / 1 240 px). Contrôlé sans débordement sur les 18 pages de 1 110 à 1 920 px.
+- Pages **sans** `<header>` (plans, débrief, tournois) : pas encore d'en-tête commun, il sera posé avec leur refonte (lots 4-5) — un en-tête ajouté décalerait leur mise en page.
+
+Pièges du lot 2 :
+- **Une règle du socle écrite `[data-theme="givre"] .x` ne traverse pas le Shadow DOM** : l'en-tête recopie l'attribut `data-theme` sur son hôte et la réécrit en `:host([data-theme="givre"]) .x` (pastille de la bascule, blason). Toute nouvelle règle de ce genre utilisée dans l'en-tête doit être doublée.
+- **`dune-tip.js` ne voit pas les `data-tip` dans le Shadow DOM** (délégation sur `document`) : l'en-tête met des `aria-label`, pas d'infobulle.
+- **Hauteur dictée par le contenu** (BD, hub : `h1` + boutons) : une fois le contenu masqué, l'en-tête s'effondrerait. `hg-header.js` compare la hauteur avant/après et pose un `min-height` seulement dans ce cas (pour ne pas bloquer la règle mobile 45 px de la carte).
+- La bascule de thème anime son cercle sous `html.hg-vt-theme` ; sans cette classe, la même View Transition servirait de fondu entre pages.
+
+Fichiers du lot 2 : `hg-header.js` (nouveau), `hg-design.css`, `hg-design.js`, `images/logoguilde_entete.webp`, `images/logoguilde_givre_entete.webp`, et les 13 pages ci-dessus (`bd/aventures.html`, `jeux/hub.html` compris).
+
+**Lot 3 — accueil et écran d'entrée (livré dans le dépôt)**
+
+- **`menu.html` réécrit** sur le modèle de la maquette : héros illustré (une scène par thème, version 9:16 en portrait), trois encarts, tuiles rangées en **familles** (Explorer, Bâtir & s'équiper, La guilde, Détente) avec des **tailles variables**, pied « Le Discord reste notre QG » (Mon compte, Déconnexion). Mêmes règles d'accès que l'ancien menu (admin = tout, état signalé par un badge ; joueur : « en travaux » grisée non cliquable, « pas active » absente), **plus** l'accès nominatif : une page accordée à un joueur depuis Mon Compte lui apparaît ouverte, comme dans `page-guard.js` et la palette Ctrl K. Pastilles « N à valider » (champ `badge`) inchangées.
+- **`pages.js`** : deux champs `groupe` (famille) et `taille` (« colonnes x rangées » sur 12, ex. `"7x2"`), documentés en tête du fichier. Une page sans `groupe` tombe dans « Et aussi » en fin d'accueil. L'ordre dans une famille est celui du fichier : choisir les tailles pour que la grille se remplisse. La Fosse Polaire a une vignette plus grande (`images/accueil/tuile_polarcap.webp`, tirée de sa carte).
+- **Encarts branchés sur du réel** :
+  - *Tempête de Coriolis* : décompte jusqu'au mardi 05:00 UTC (reset du Hub Jeux ; texte « mardi à l'aube », comme le hub).
+  - *Prochaine sortie* : `epice/data-api.php?action=agenda` (membre connecté). Toutes les activités ouvertes du bot (épice dans `debriefs.json`, le reste dans `discord_sorties.json`) non terminées (fin = début + durée, 4 h par défaut comme la purge), triées. Renvoie l'activité (libellé + icône), le **titre de l'annonce** (déjà public sur Discord, coupé à 90 caractères par regex UTF-8 — pas de mbstring sur ce serveur), l'horaire, un *nombre* d'inscrits et le **lien vers l'annonce** (`discord.com/channels/guilde/salon/message`, seulement si le bot a posté le message). **Jamais de nom** : ni organisateur, ni inscrits. L'encart montre la plus proche (titre, activité, horaire, inscrits) et devient un lien vers son annonce ; « + N autres sorties prévues » liste les suivantes au survol, une par ligne (`data-tip-large`). Les libellés sont relus dans le bloc `SORTIE_TYPES` de `discord_sortie.php` (le bot ne peut pas être inclus : il traite une requête Discord dès son chargement) ; une activité inconnue garde un libellé générique.
+  - *Désert Profond* : semaine en cours + fraîcheur réelle de la carte (date `Last-Modified` de `deep_desert.jpg`) ; l'encart ouvre `map.html?carte=dd`.
+- Tuile **Hub Jeux** : bande défilante des vignettes `jeux/img/thumb_<id>.jpg`, liste lue dans `jeux/scores_api.php?action=games` (le catalogue `games_catalog.php` reste la source unique) ; repli sur l'ancienne vignette si l'appel échoue.
+- **`index.html` réécrit** : porte du sietch (Sable) / de la Fosse (Givre), blason qui respire, bascule de thème, connexion Discord dans un panneau (`discord_login.php` inchangé, `#login` l'ouvre toujours, Échap/clic dehors la ferme). Le code mort de l'ancienne connexion par mot de passe est retiré (elle vit sur `sietch-tabr.html`). `guilde.png`, `enter_arrakis.png` et `menu_bg.png` ne servent plus à ces deux pages (laissés sur le serveur).
+- **Revoir la porte** : en bas de l'accueil, « Revenir au seuil du sietch » (Sable) / « Revenir à la porte des glaces » (Givre), avec le blason du thème, mène à `index.html?porte`. Ce paramètre empêche le renvoi automatique d'un membre connecté vers l'accueil ; « Entrer » le ramène alors droit à l'accueil, sans reconnexion. Sans `?porte`, un membre connecté est toujours renvoyé à l'accueil.
+- **`dune-tip.js`** : attribut facultatif `data-tip-large` (infobulle de 480 px au lieu de 320) pour une liste dont chaque ligne doit tenir sur une ligne.
+- **Socle** : `HG.scan(conteneur)` dans `hg-design.js` — à appeler après avoir injecté du HTML contenant des `.hg-reveal` / `.hg-tilt` (sinon ces éléments restent invisibles : l'apparition progressive ne voit que ce qui existe au chargement). Bascule de thème pendant le fondu d'arrivée d'une page : promesse interceptée, thème appliqué quand même.
+
+Pièges du lot 3 :
+- Contenu rendu après un `fetch` + classe `.hg-reveal` = invisible sans `HG.scan()`.
+- Encart en demi-largeur : la valeur en police mono 1,55 rem ne tient qu'une douzaine de caractères (« Dim. 21 h » oui, « Dim. 13 déc. · 21 h » non) — le détail va dans la ligne du dessous.
+- Tuiles sur mobile : hauteur fixe + texte long = titre sur l'icône ; elles prennent la hauteur de leur texte sous 620 px.
+- Pas d'effet tracé en SVG par-dessus l'illustration du héros s'il doit suivre un relief de l'image : la « trace du ver » de la maquette (trait clair qui glissait sur la crête des dunes) ne collait pas à la vraie crête et se lisait comme un bug ; retirée le 2026-12-12. Les halos et la brume qui dérive, sans forme précise, restent.
+- Un effet animé posé sur une illustration doit CONTRASTER avec elle : le halo du soleil (orange sur ciel orange, centre clair sur un disque déjà blanc) et la brume (couleur du sable à 28 %) tournaient bien mais ne se voyaient pas. Halo en `mix-blend-mode: screen` et respiration plus ample (opacité 0,4 ↔ 1, échelle 0,88 ↔ 1, 6 s), brume plus claire (#ffd6a0 à 55 %).
+- Brume en boucle sans « saut » : chaque nappe part entièrement hors champ à gauche (x ≤ −1500, flou compris) et ressort entièrement à droite (course de 3 800 unités), avec un fondu à l'entrée et à la sortie. Quatre nappes, deux par niveau décalées d'une demi-période (34 s et 48 s) : il y en a toujours au moins deux à l'écran, la suivante arrive avant que la précédente ait fini de partir.
+- Basculer un texte selon le thème sans toucher au `display` de l'élément : `:root:not([data-theme="givre"]) .t-givre, [data-theme="givre"] .t-sable { display:none !important }` (un `display:inline` casserait un bouton `inline-flex`).
+- Porte (`index.html`) sur téléphone : sous 620 px, le bloc `.content` s'étire sur toute la largeur et toute la hauteur et, venant après dans le DOM, recouvrait la bascule Sable/Givre (le doigt touchait le texte, pas le bouton). `.top` porte désormais `z-index: 2`. À contrôler par `elementFromPoint` au centre de chaque bouton, pas à l'œil : la bascule restait visible.
+
+Fichiers du lot 3 : `menu.html`, `index.html`, `pages.js`, `hg-design.js`, `dune-tip.js`, `epice/data-api.php`, dossier `images/accueil/` (9 fichiers `.webp`).
+
+**Lot 4 — outils de consultation (livré dans le dépôt)**
+
+Sept pages passent au thème : `optimiseur.html`, `account.html` (Mon Compte), `migration.html`, `dune_chronologie.html` (Chroniques), `skills.html` (Métiers, via `skills.css` et `skills_additions.css`), `polarcap.html` (Fosse Polaire) et `plans.html` (Plans manquants). **Seul le style change** : aucune ligne de logique touchée.
+
+- **Méthode** : chaque page garde ses noms de variables (`--or-vif`, `--brun-bordure`, `--accent`…) — le script s'en sert — mais leurs valeurs pointent désormais sur les jetons `--hg-*` ; les couleurs écrites en dur (or, brun, beige, gris) sont remplacées par les jetons équivalents. `<body class="hg-page">` + `<div class="hg-backdrop">` donnent le fond d'ambiance (sans particules : ce sont des outils).
+- **Restent fixes exprès** : couleurs de rareté du jeu (Unique or, Légendaire violet…), légende de la carte de migration (impératif / souhait / refusé), teintes « glace » de la Fosse Polaire (elles disent le froid, pas le thème), couleurs de chapitre des Chroniques, seuils vert/or/rouge calculés par `skills.js`.
+- **Polices** : Syncopate remplace Cinzel pour les titres, avec des tailles revues (elle est bien plus large) ; les chiffres passent en mono. **Chroniques : Cinzel gardée** (décision du 2026-12-12, comme la BD). Les boutons d'onglets de Métiers passent en police d'interface, en capitales (en Syncopate, ils s'empilaient sur mobile).
+- **Socle** (`hg-design.css`) : une page migrée qui charge encore `style.css` perd la photo de fond, le voile et le filigrane du blason de ce fichier (`body.hg-page::before/::after` neutralisés, corps transparent pour laisser voir `.hg-backdrop`). Le motif de courbes de niveau du fond d'ambiance est retiré (jugé malheureux au défilement) : restent le dégradé et le grain.
+- **Plans manquants** reçoit enfin le socle et l'en-tête commun (`<header data-hg-header class="hg-header-cree">`, titre via `data-titre`), à la place de sa barre « ← Portail ».
+- Caches : `skills.css?v=17`, `skills_additions.css?v=2`.
+
+Pièges du lot 4 :
+- Un fond posé sur `body` se peint **par-dessus** un enfant `position:fixed` en `z-index` négatif : il faut un corps transparent pour voir `.hg-backdrop`.
+- `color-mix(in srgb, var(--hg-line-strong) 70%, transparent)` remplace un brun opaque par un liseré qui suit le thème ; ne pas s'en servir comme fond d'un élément collant (`position:sticky`), qui doit rester opaque (`var(--hg-bg-1)`).
+- La vue 3D de la Fosse Polaire ne s'anime pas dans le navigateur intégré de l'éditeur (pas de `requestAnimationFrame`) : vérifier en vue 2D ou dans un vrai navigateur.
+
+Fichiers du lot 4 : `optimiseur.html`, `account.html`, `migration.html`, `dune_chronologie.html`, `skills.html`, `skills.css`, `skills_additions.css`, `polarcap.html`, `plans.html`, `hg-design.css`.
+
+**Lot 5 — outils lourds (livré dans le dépôt)**
+
+Même méthode qu'au lot 4 (noms de variables gardés, valeurs sur les jetons `--hg-*`, couleurs en dur remplacées), sur : `epice/debrief.html`, `epice/tournois.html`, `epice/orga-aide.html`, `epice/paris-aide.html`, `bd/aventures.html`, `dune_analytics.html` (Œil du Mentat), `map.html`, `base_planner.html`.
+
+- **Pages épice** : elles reçoivent enfin le socle et l'en-tête commun (créé au-dessus de leur barre). Leur barre `.nav` devient la sous-barre d'onglets, collée sous l'en-tête (`top: var(--hg-header-h)`) ; nom de guilde et titre y sont masqués (le fil d'Ariane les donne), le lien retour reste. Les onglets passent à la ligne sur mobile (avant, ils débordaient de l'écran). L'or, l'argent et le bronze du podium restent fixes.
+- **BD** : Cinzel gardée (décision du 2026-12-12), couleurs au thème, l'ancienne photo de fond (`menu_bg.png`) laisse place au fond d'ambiance.
+- **Œil du Mentat** : Plotly ne lit pas les `var()` → `hgPeindreGraphes()` recopie les jetons (`getPropertyValue('--hg-…')`) dans `cTheme`, `pLayout` et `steamDbXaxis`, et l'événement `hg:theme` (émis par `hg-design.js` à chaque bascule) redessine les graphiques (`updateDashboard()` + `updateMigrationView()`). Barres par défaut en `--hg-text-2`, mise en avant en `--hg-accent`, carte de chaleur du `--hg-text-3` à l'accent. La palette des serveurs de la vue migration reste fixe (identité des courbes).
+- **Carte** : couleurs au thème ; les teintes « glace » de la Fosse Polaire et les marqueurs restent fixes. La carte charge encore `style.css` (feuille commune à d'autres pages, laissée intacte) : ses couleurs en dur (onglets de carte, cadre, panneau admin, liste des joueurs, minuteur de tempête, popups et infobulles Leaflet) sont reprises au thème dans le `<style>` de `map.html`.
+- **Constructeur 3D** : toute l'interface (palette, onglets, barres, panneaux) suit le thème. La scène aussi : `SCENE_THEMES` dans `base_planner.js` donne fond, brouillard, sol, grille, bordure du fief, fantôme de pose et lumières pour Sable et Givre ; `appliquerThemeScene()` les repeint à l'événement `hg:theme` et redessine fief et grille. Les couleurs de faction des pièces et de stabilité restent fixes (données du jeu). Cache monté à `base_planner.js?v=lot55theme`. L'édition publique autonome n'a pas de thème : elle reste en Sable.
+- **Débrief** : la note en cristaux (formulaire joueur et petites notes de la liste) suit le thème ; les couleurs du texte proposées par l'éditeur du manuel de combat restent fixes (elles sont enregistrées dans le contenu).
+
+Pièges du lot 5 :
+- `typeof x === 'undefined'` **lève** une `ReferenceError` sur un `const`/`let` pas encore initialisé (zone morte temporelle) : l'appel de `hgPeindreGraphes()` avant la déclaration de `pLayout` arrêtait tout le script, et la page restait sur « Lecture des archives… ». Garde : `try { pLayout; } catch (e) { return; }`.
+- Plotly exige des couleurs littérales : un `color-mix()` calculé par le navigateur revient en `color(srgb …)`, que Plotly ne comprend pas. Ne lui passer que des jetons simples (hex ou rgba).
+
+Fichiers du lot 5 : `epice/debrief.html`, `epice/tournois.html`, `epice/orga-aide.html`, `epice/paris-aide.html`, `bd/aventures.html`, `dune_analytics.html`, `map.html`, `base_planner.html`, `base_planner.js`.
+
+**Lot 6 — hub jeux (livré dans le dépôt)**
+
+`jeux/hub.html` passe sur le socle (`body.hg-page`, fond commun, jetons `--hg-*`) : tête de page « Hub jeux » en Syncopate, grille de jeux en cartes (vignette 16/9, record en pied de carte), classement en panneau avec pastilles Semaine / Hall of Fame et filtres par jeu, scores en police de données. Le fond `menu_bg.png` et son voile ne sont plus utilisés sur cette page.
+
+- Rien ne change dans les jeux, leurs vignettes peintes, les scores ni `scores_api.php` : seule la feuille de la page et trois bouts de gabarit (tête de page, lignes vides du classement, bouton de retour) bougent. Le script du hub est intact.
+- Sur mobile, une carte par ligne et la colonne « Jeu » du classement masquée.
+
+Fichier du lot 6 : `jeux/hub.html`.
+
+**Optimiseur « façon maquette » (livré dans le dépôt)**
+
+La mise en page de `optimiseur.html` reprend la maquette `refonte/optimiseur.html` ; le calcul ne change pas (mêmes fonctions, même build enregistré, même lien de partage).
+
+- **Arsenal (colonne de gauche)** : c'est le sélecteur d'objets d'avant, ancré en permanence au lieu de s'ouvrir en fenêtre. Ses pastilles disent quel emplacement il vise (Principale, Secondaire, Tête… Pieds) ; il garde le comparateur Δ, le ★ « meilleur de sa catégorie », les tris et filtres, et gagne des pastilles de catégorie (les mêmes classes que les groupes du comparateur, qui remplacent le filtre « Type »). Cliquer un objet l'équipe dans l'emplacement visé.
+- **Fiche d'arme (centre)** : arme principale ou secondaire (onglets), grande icône, rareté, tier, type de dégâts, grade, DPS optimisé / à la tête / tirs pour tuer, six tuiles dont la barre place l'arme parmi celles de sa catégorie au même grade (comparer le comparable), puis ses augments.
+- **Tenue** : les cinq pièces en vignettes (armure au grade choisi, ★/▲, grade, augments sertis) ; cliquer une pièce fait viser l'arsenal sur cet emplacement. Les augments de la tenue s'affichent dessous, pièce par pièce.
+- **Bilan défensif (droite)** : armure et réduction, protections froid/chaleur, PV max, durabilité, puis les réductions par type en barres empilées pièce par pièce (augments hachurés). Les PV effectifs restent en mode Expert.
+- **Réglages de calcul** (PvE/PvP, tirs à la tête, perso, cible) : une barre sous le titre. Détail des dégâts, recette, capacités, profil, suggestions et arbre de contributions passent sous la mise en page principale.
+- Les capacités et les augments se choisissent toujours dans une fenêtre : le même sélecteur y est déplacé le temps du choix, puis revient dans l'arsenal (`pickerToOverlay()` / `closePicker()`).
+- Les anciens repères `defense-dr`, `m-dpsopt` et `m-dps` restent dans la page, masqués : le script les remplit encore, la fiche d'arme et le bilan les remplacent à l'écran.
+- Changer d'objet dans un emplacement (arsenal) vide ses augments : ils appartenaient à l'objet remplacé. Rééquiper le même objet les garde. Seules les variantes d'un build type gardent les augments de tenue du conseil.
+- Le panneau « Augments de la tenue » suit la pièce cliquée, même vide (« emplacement vide ») : il ne montre jamais les augments d'une autre pièce à sa place. Le résumé d'un augment (mode Simple) affiche son bénéfice, pas la pénalité listée en premier (volume ×1,5, petite réduction perdue) ; le détail complet reste au survol et en mode Expert.
+- Piège : sur mobile, une grille en `1fr` prend la largeur minimale de son contenu (528 px pour un écran de 375) ; il faut `minmax(0,1fr)` et `min-width:0` sur les colonnes.
+
+**Builds de la guilde dans l'optimiseur (livré dans le dépôt)**
+
+Une barre « Builds de la guilde » en haut de l'optimiseur, rangée par onglets (fermés par défaut, la page est déjà chargée) : **Débuter**, **PvE**, **PvP**, **Armes PvP**, **Donjons**, **Tier lists**. Elle sert de point de départ aux débutants.
+
+- **Source** : les conseils du fil Discord « Équipements et builds » (conseils de Galatea) et les deux tier lists PvP de l'Académie (Fenros). Les deux sont crédités dans la page.
+- **Données** : `optimiseur_builds.json`, **généré** par `node tools/build_builds_types.js`. Le script écrit les conseils par leur nom tel qu'il apparaît dans le jeu et les relie aux identifiants de `stuff_data.json` / `stuff_skills.json` ; un nom introuvable ou ambigu arrête le script. Quand la méta change : modifier les listes du script, le relancer, envoyer le JSON. Deux noms des tier lists n'ont pas d'équivalent exact (« Dégâts (toutes les armes) », « Maître des airs ») : ils restent affichés en texte, sans lien.
+- **Charger un build** pose une référence (`BUILD.ref`, gardée dans le lien de partage). Un bandeau compare alors le build en cours à cette référence : armure, réduction, DPS des deux armes, et les résistances qui ont bougé, avec l'écart entre parenthèses. Les variantes du conseil (autre arme, autre pièce, autre ensemble, autres augments de tenue, autre capacité) se changent en un clic. « Revenir au build type », « Reprendre mon build » (le build personnel est mis de côté avant le chargement, clé `stuffBuildPerso`) et « Fermer » (garder le build sans comparaison).
+- Les builds PvP passent le calcul en mode PvP (×0,4), les builds PvE en PvE ; les autres réglages de calcul restent ceux du joueur. Les deux côtés de la comparaison sont calculés avec les mêmes réglages.
+- **Armes PvP** : chaque arme conseillée avec ses augments ; « Arme 1 » / « Arme 2 » ne remplace que cette arme. Les augments marqués « (-) » dans le conseil sont en pointillés (optionnels). Les armes d'orni sont listées en texte (hors optimiseur).
+- **Donjons** : ce qu'on récupère dans chaque donjon pour s'équiper (mods d'armes, augments de corps à corps et de vêtements). Rien à charger, survol pour le détail.
+- **Tier lists** : les quatre colonnes (armes à distance, compétences, techniques, passifs). Les rangs apparaissent aussi en badge dans le sélecteur, à côté des noms.
+- **Infobulles** (partout dans l'optimiseur) : l'image de l'objet ou de la capacité en tête (vignette large pour les armes), sa rareté et son tier, et son rang dans la tier list PvP s'il en a un.
+- Le build de l'optimiseur n'a que deux armes : pour le build PvP distance (deux armes à distance + des lames), les lames sont citées dans les conseils.
+- Quelques augments sont repris d'une arme de la même famille quand le conseil n'en donnait pas (GRDA 44, Éclateur, Fusil à foudre « full dégâts ») ; c'est dit au survol de l'arme.
+
+
+Déploiement du lot 1 : envoyer `hg-design.css`, `hg-design.js`, `fonts/` (5 fichiers + `LICENCES.txt`) et `dune-tip.js`, dans `/v2` puis à la racine. Les maquettes `refonte/` (avec `refonte/img/*.webp`, sans les `.png`) peuvent suivre dans `/v2/refonte/` pour avis de la guilde.
 
 ---
 

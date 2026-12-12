@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refonte graphique « Sable &amp; Givre » — proposition</title>
+<script src="../hg-design.js"></script>
+<link rel="stylesheet" href="../hg-design.css"><link rel="stylesheet" href="maquette.css">
+<style>
+.doc { max-width: 1120px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 100px; }
+.intro { padding: 72px 0 40px; }
+.intro h1 { font-size: clamp(2rem, 5vw, 3.8rem); margin: 16px 0; }
+.intro p { max-width: 70ch; color: var(--hg-text-2); font-size: var(--hg-fs-lg); }
+.intro .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+section.s { margin-top: 72px; }
+section.s > h2 { font-size: 1.3rem; margin: 10px 0 18px; }
+.s p, .s li { color: var(--hg-text-2); }
+.s strong { color: var(--hg-text); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { padding: 20px 22px; }
+.card h3 { margin: 0 0 8px; font-size: .95rem; letter-spacing: .02em; }
+.card p { margin: 0; font-size: var(--hg-fs-sm); }
+.kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+ul.tight { margin: 8px 0 0; padding-left: 18px; } ul.tight li { margin: 6px 0; font-size: var(--hg-fs-sm); }
+.ref { display: grid; grid-template-columns: 220px 1fr; gap: 18px; padding: 16px 20px; border-bottom: 1px solid var(--hg-line); }
+.ref:last-child { border-bottom: 0; }
+.ref a { font-weight: 600; } .ref small { display: block; color: var(--hg-text-3); margin-top: 2px; }
+.ref p { margin: 0; font-size: var(--hg-fs-sm); }
+.principle { display: grid; grid-template-columns: 54px 1fr; gap: 14px; padding: 18px 20px; }
+.principle .no { font-family: var(--hg-font-display); font-size: 1.4rem; color: var(--hg-accent); }
+.principle h3 { margin: 0 0 4px; font-size: .95rem; }
+.principle p { margin: 0; font-size: var(--hg-fs-sm); }
+
+/* Planche du système : les deux thèmes côte à côte */
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.board { border-radius: var(--hg-r-lg); border: 1px solid var(--hg-line); padding: 22px; background: var(--hg-bg-1); color: var(--hg-text); position: relative; overflow: hidden; }
+.board::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(500px 260px at 100% 0%, color-mix(in srgb, var(--hg-accent) 16%, transparent), transparent 70%); }
+.board > * { position: relative; }
+.board-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sw div { border-radius: 8px; height: 64px; padding: 8px; display: flex; flex-direction: column; justify-content: flex-end; font-size: .62rem; font-family: var(--hg-font-data); border: 1px solid var(--hg-line); }
+.sw div b { font-family: var(--hg-font-ui); font-size: .66rem; font-weight: 600; letter-spacing: .04em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.type-scale > div { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--hg-line); }
+.type-scale small { width: 150px; flex: none; color: var(--hg-text-3); font-size: .72rem; }
+.motion td, .plan td, .plan th, .motion th { padding: 10px 12px; text-align: left; vertical-align: top; font-size: var(--hg-fs-sm); border-bottom: 1px solid var(--hg-line); }
+.plan, .motion { width: 100%; border-collapse: collapse; }
+.plan th, .motion th { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--hg-text-3); font-weight: 600; }
+.plan td:first-child { font-family: var(--hg-font-display); color: var(--hg-accent); white-space: nowrap; font-size: .8rem; }
+.plan td { color: var(--hg-text-2); } .plan td b { color: var(--hg-text); }
+.size { font-family: var(--hg-font-data); font-size: .72rem; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--hg-line-strong); color: var(--hg-text-2); }
+.mock-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.mock { display: block; padding: 0; overflow: hidden; color: var(--hg-text); transition: transform var(--hg-t-mid) var(--hg-ease-out), border-color var(--hg-t-mid); }
+.mock:hover { transform: translateY(-4px); border-color: var(--hg-accent); color: var(--hg-text); }
+.mock .thumb { height: 150px; position: relative; overflow: hidden; }
+.mock .thumb.s { background: url(img/hero_sable.webp) 85% 50%/cover; }
+.mock .thumb.g { background: url(img/hero_givre.webp) 80% 50%/cover; }
+.mock .thumb.e { background: url(img/entree_sable.webp) 85% 60%/cover; }
+.mock .thumb.o { background: repeating-linear-gradient(90deg, transparent 0 32%, var(--hg-line) 32% 33%), linear-gradient(180deg, var(--hg-bg-2), var(--hg-bg-0)); }
+.mock .thumb span { position: absolute; left: 16px; bottom: 14px; font-family: var(--hg-font-display); font-weight: 700; letter-spacing: .2em; font-size: .8rem; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+.mock .m-body { padding: 16px 18px; } .mock .m-body p { margin: 4px 0 0; font-size: var(--hg-fs-sm); color: var(--hg-text-2); }
+.q { padding: 18px 22px; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.q .no { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--hg-font-data); font-size: .8rem; background: var(--hg-accent); color: var(--hg-accent-ink); font-weight: 700; }
+.q h3 { margin: 2px 0 6px; font-size: .98rem; } .q p { margin: 0; font-size: var(--hg-fs-sm); }
+.q .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.lore { font-family: var(--hg-font-lore); font-size: 1.2rem; letter-spacing: .04em; color: var(--hg-text-2); }
+@media (max-width: 860px) { .grid2, .grid3, .twin, .mock-cards, .kpi { grid-template-columns: 1fr; } .ref { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
+<canvas id="hg-particles"></canvas>
+
+<header class="hg-header">
+  <a class="hg-brand" href="index.html"><img class="logo-sable" src="../images/logoguilde.png" alt=""><img class="logo-givre" src="img/logoguilde_givre_entete.webp" alt=""><span><b>HAVRES GRIS</b><small>Refonte graphique</small></span></a>
+  <nav class="hg-nav" aria-label="Sommaire">
+    <a href="#constat">Constat</a><a href="#references">Références</a><a href="#da">Direction</a><a href="#systeme">Système</a><a href="#maquettes">Maquettes</a><a href="#plan">Plan</a><a href="#questions">Questions</a>
+  </nav>
+  <div class="hg-header-end">
+    <div class="hg-theme-switch" role="group" aria-label="Thème">
+      <button data-set-theme="sable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Sable</button>
+      <button data-set-theme="givre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>Givre</button>
+    </div>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="intro hg-reveal">
+    <span class="hg-eyebrow">Proposition de refonte · décembre 2026</span>
+    <h1 class="hg-display">Sable &amp; Givre</h1>
+    <p>Le site garde ce qui plaît — l'or d'épice, les illustrations, l'ambiance d'Arrakis — et change de langage : moins de cadres dorés et de capitales jaunes, plus de lumière, de profondeur et de mouvement. Un même système, deux climats : <strong>le désert</strong> et <strong>la Fosse Polaire</strong>. Le joueur bascule de l'un à l'autre d'un clic, ou avec la touche <strong>T</strong>.</p>
+    <div class="cta">
+      <a class="hg-btn hg-btn--primary" href="accueil.html">Voir l'accueil</a>
+      <a class="hg-btn" href="optimiseur.html">Voir une page outil</a>
+      <a class="hg-btn hg-btn--ghost" href="#questions">Aller aux questions</a>
+    </div>
+  </div>
+
+  <!-- ============ 1. CONSTAT ============ -->
+  <section class="s" id="constat">
+    <span class="hg-eyebrow">01 — Constat</span>
+    <h2 class="hg-h2">Ce qui fait « old school »</h2>
+    <div class="kpi hg-reveal">
+      <div class="hg-stat"><div class="hg-stat-label">Couleurs distinctes</div><div class="hg-stat-value" data-count="353">353</div></div>
+      <div class="hg-stat"><div class="hg-stat-label">Lignes de CSS dans les pages</div><div class="hg-stat-value">≈ 5 400</div></div>
+      <div class="hg-stat"><div class="hg-stat-label">Nuances d'or principales</div><div class="hg-stat-value">5</div></div>
+      <div class="hg-stat"><div class="hg-stat-label">Familles de variables</div><div class="hg-stat-value">3</div></div>
+    </div>
+    <div class="grid2">
+      <div class="hg-panel card hg-reveal"><h3>Un site sans système</h3><p>Chaque page porte son propre bloc <code>&lt;style&gt;</code> (de 90 à 1 340 lignes) et réinvente son en-tête : 50 px en position absolue dans <code>style.css</code>, 64 px collant dans l'optimiseur ou la Fosse Polaire. Trois familles de variables coexistent (<code>--or-vif/--brun-*</code>, <code>--bg/--hg-surface/--hg-accent</code>, <code>--gold/--hg-line</code> de la BD), et cinq ors différents se croisent : <code>#cda434</code> (173 fois), <code>#f3c44f</code>, <code>#d4a23b</code>, <code>#ffcc00</code>, <code>#ffd700</code>.</p></div>
+      <div class="hg-panel card hg-reveal" style="--hg-d:80ms"><h3>Une typographie par défaut</h3><p>Le menu s'affiche en <code>sans-serif</code> système avec des titres jaunes en gras capitales ; ailleurs on trouve Cinzel (non chargée dans les jeux, donc Georgia), Inter et Segoe UI. Aucune police n'est réservée aux chiffres alors que les outils sont pleins de statistiques.</p></div>
+      <div class="hg-panel card hg-reveal"><h3>Un menu plat</h3><p>Douze tuiles identiques de 300 px, sans regroupement ni hiérarchie : la Carte pèse autant que Migration. La description n'apparaît qu'au survol, donc jamais sur mobile. Le fond est la même image assombrie à 65 % partout.</p></div>
+      <div class="hg-panel card hg-reveal" style="--hg-d:80ms"><h3>Ce qu'il faut garder</h3><ul class="tight"><li>La palette brun-or et les vignettes peintes, qui plaisent.</li><li><code>dune-tip.js</code> : infobulles dans le thème, déjà générales.</li><li>Le registre <code>pages.js</code> et ses états (ouverte, masquée, en travaux, pastilles).</li><li>La Fosse Polaire a déjà des jetons « glace » (<code>--glace</code>) : un point de départ.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. RÉFÉRENCES ============ -->
+  <section class="s" id="references">
+    <span class="hg-eyebrow">02 — Références</span>
+    <h2 class="hg-h2">Ce que font les autres, et ce qu'on en garde</h2>
+    <div class="hg-panel hg-reveal">
+      <div class="ref"><div><a href="https://duneawakening.com/" target="_blank" rel="noopener">Dune: Awakening — site officiel</a><small>Funcom</small></div><p>Plan cinématique plein écran, typographie géométrique large et très espacée (TT Firs Neue), navigation minimale. La mise à jour 1.6 y est vendue comme l'extension <strong>« Blood and Ice »</strong> : le duo sable / glace est déjà le récit officiel. <em>On garde :</em> le héros plein cadre et la capitale large espacée.</p></div>
+      <div class="ref"><div><a href="https://arcraiders.com/" target="_blank" rel="noopener">ARC Raiders</a><small>Embark Studios</small></div><p>Le site change d'habit avec la saison (« Frozen Trail ») sans changer de structure. <em>On garde :</em> l'idée d'un thème saisonnier posé sur une ossature fixe — exactement le mécanisme Sable / Givre.</p></div>
+      <div class="ref"><div><a href="https://territorystudio.com/project/dune-part-two/" target="_blank" rel="noopener">Territory Studio — Dune: Part Two</a><small>Interfaces holographiques du film</small></div><p>La table de guerre Harkonnen : traits fins, lumière projetée, typographie dessinée, données « faites de lumière ». <em>On garde :</em> les coins de réticule, les liserés d'un pixel, les chiffres en police à chasse fixe.</p></div>
+      <div class="ref"><div><a href="https://www.bungie.net/en/apps" target="_blank" rel="noopener">Applications compagnons de Destiny 2</a><small>DIM et autres outils communautaires</small></div><p>Des outils denses (inventaire, comparaison de stats, chargements) qui restent lisibles. <em>On garde :</em> la colonne arsenal + panneau de build + bilan, qui structure la maquette de l'optimiseur.</p></div>
+      <div class="ref"><div><a href="https://muffingroup.com/blog/gaming-website-design/" target="_blank" rel="noopener">Muffin Group — sites de jeux AAA</a><small>Analyse de tendances</small></div><p>Le schéma dominant des sites AAA : héros plein écran et deux appels à l'action. <em>On garde :</em> deux boutons maximum par écran d'accueil.</p></div>
+      <div class="ref"><div><a href="https://www.nngroup.com/articles/glassmorphism/" target="_blank" rel="noopener">Nielsen Norman Group — glassmorphism</a><small>Mise en garde ergonomique</small></div><p>Le verre dépoli ne fonctionne que sur un fond coloré et dégrade vite le contraste. <em>On garde :</em> verre fumé seulement sur l'en-tête et les panneaux, jamais sous du texte long ; contrastes AA vérifiés.</p></div>
+      <div class="ref"><div><a href="https://developer.chrome.com/docs/web-platform/view-transitions/cross-document" target="_blank" rel="noopener">View Transitions entre pages</a><small>Chrome / Edge 126, Safari 18.2</small></div><p>Transitions animées entre pages HTML classiques, sans framework : une ligne de CSS par page. Firefox les ignore sans rien casser. <em>On garde :</em> fondu enchaîné entre les pages au lot 2, et front circulaire à la bascule de thème (déjà dans les maquettes).</p></div>
+      <div class="ref"><div><a href="https://www.webkit.org/blog/17101/a-guide-to-scroll-driven-animations-with-just-css/" target="_blank" rel="noopener">Animations pilotées par le défilement</a><small>WebKit ; Firefox 159 depuis octobre 2026</small></div><p>Parallaxe et apparitions en CSS pur, désormais dans tous les navigateurs. <em>On garde :</em> la parallaxe des scènes, avec un repli JavaScript léger.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. DIRECTION ARTISTIQUE ============ -->
+  <section class="s" id="da">
+    <span class="hg-eyebrow">03 — Direction artistique</span>
+    <h2 class="hg-h2">Cinq principes</h2>
+    <p class="lore hg-reveal">« Le froid tue plus vite que la soif. » — un même blason, deux climats.</p>
+    <div class="grid2">
+      <div class="hg-panel principle hg-reveal"><div class="no">01</div><div><h3>Le cinéma d'abord</h3><p>Grands horizons, lumière rasante, beaucoup de noir : l'esthétique Villeneuve plutôt que le parchemin. Le décor se voit sur l'accueil ; dans les outils il recule.</p></div></div>
+      <div class="hg-panel principle hg-reveal" style="--hg-d:80ms"><div class="no">02</div><div><h3>Instruments de Mentat</h3><p>Les outils ressemblent à des tables holographiques : liserés d'un pixel, coins de réticule, chiffres en police à chasse fixe, barres lumineuses. Plus de cadres dorés épais.</p></div></div>
+      <div class="hg-panel principle hg-reveal"><div class="no">03</div><div><h3>Deux climats, une Maison</h3><p><strong>Sable</strong> : or d'épice, et le bleu des yeux d'Ibad pour signaler ce qui est vivant ou sélectionné. <strong>Givre</strong> : glace, et la <em>braise</em> comme signal — dans la Fosse, la chaleur c'est la survie. Même structure, mêmes composants.</p></div></div>
+      <div class="hg-panel principle hg-reveal" style="--hg-d:80ms"><div class="no">04</div><div><h3>Le mouvement raconte le climat</h3><p>Grains de sable portés par le vent, neige qui tombe, aurores, sillage d'un ver à l'horizon ; la bascule de thème avance comme un front de tempête. Tout s'arrête si le système demande « mouvement réduit ».</p></div></div>
+      <div class="hg-panel principle hg-reveal"><div class="no">05</div><div><h3>Calme là où l'on travaille</h3><p>Les effets forts sont réservés à l'accueil et aux transitions. Dans le planner, l'optimiseur ou l'analytique, seule la donnée bouge. Jamais d'effet qui gêne la lecture d'un chiffre.</p></div></div>
+      <div class="hg-panel principle hg-reveal" style="--hg-d:80ms"><div class="no">06</div><div><h3>Ce qui ne change pas</h3><p>Le Discord reste le QG : aucune fonction de forum, de chat ou de fil d'actualité. Pas de récit de quête. Infobulles <code>data-tip</code>. Les mini-jeux gardent leur palette et leurs règles, pour que les scores restent comparables.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 4. SYSTÈME ============ -->
+  <section class="s" id="systeme">
+    <span class="hg-eyebrow">04 — Système de design</span>
+    <h2 class="hg-h2">Les mêmes jetons, deux thèmes</h2>
+    <p>Un seul fichier <code>hg-design.css</code> : environ 30 jetons de couleur remplacent les 353 valeurs actuelles. Aucun composant ne porte de couleur en dur ; changer de thème, c'est changer l'attribut <code>data-theme</code> de la page. Les deux planches ci-dessous sont rendues en direct par le même code.</p>
+
+    <div class="twin hg-reveal" id="boards"></div>
+
+    <h3 style="margin:36px 0 10px;font-size:1rem">Typographie</h3>
+    <div class="hg-panel card type-scale hg-reveal">
+      <div><small>Titres · Syncopate 700</small><span class="hg-display" style="font-size:1.7rem">Havres Gris</span></div>
+      <div><small>Interface · Inter 400–700</small><span style="font-size:1.05rem">Composez et comparez vos builds — armes, armures et augments.</span></div>
+      <div><small>Données · JetBrains Mono</small><span class="hg-num" style="font-size:1.4rem;color:var(--hg-accent)">463,6 DPS · 1 751 · 2 j 17 h</span></div>
+      <div><small>BD et chroniques seulement · Cinzel</small><span class="lore" style="font-size:1.3rem">Nos soirées sur Arrakis, planche après planche.</span></div>
+    </div>
+
+    <h3 style="margin:36px 0 10px;font-size:1rem">Mouvements</h3>
+    <div class="hg-panel hg-reveal" style="overflow:auto">
+      <table class="motion">
+        <tr><th>Effet</th><th>Où</th><th>Durée / courbe</th><th>Sans animation</th></tr>
+        <tr><td><b>Front de tempête</b> — bascule de thème en cercle depuis le bouton</td><td>Partout</td><td class="hg-num">900 ms · ease-in-out</td><td>Changement instantané</td></tr>
+        <tr><td><b>Particules</b> — sable en rafales / neige et cristaux</td><td>Fond de toutes les pages</td><td class="hg-num">continu, en pause si onglet caché</td><td>Masquées ; aussi coupables par un « mode calme »</td></tr>
+        <tr><td><b>Parallaxe</b> des scènes (souris + défilement)</td><td>Héros de l'accueil</td><td class="hg-num">1,2 s · ease-out</td><td>Scène fixe</td></tr>
+        <tr><td><b>Inclinaison 3D + reflet</b> qui suit le pointeur</td><td>Tuiles du menu</td><td class="hg-num">120 ms suivi, 500 ms retour</td><td>Survol simple</td></tr>
+        <tr><td><b>Apparition</b> en fondu montant, décalée</td><td>Sections, tuiles</td><td class="hg-num">800 ms · décalage 70 ms</td><td>Visible d'emblée</td></tr>
+        <tr><td><b>Compteurs</b> et barres qui se remplissent</td><td>Statistiques des outils</td><td class="hg-num">900 ms · ease-out</td><td>Valeur finale directe</td></tr>
+        <tr><td><b>Éclair de confirmation</b> sur l'élément modifié</td><td>Outils (équiper, enregistrer)</td><td class="hg-num">600 ms</td><td>—</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 5. MAQUETTES ============ -->
+  <section class="s" id="maquettes">
+    <span class="hg-eyebrow">05 — Maquettes</span>
+    <h2 class="hg-h2">À ouvrir dans le navigateur</h2>
+    <div class="mock-cards">
+      <a class="hg-panel mock hg-reveal" href="entree.html"><div class="thumb e"><span>Entrée</span></div><div class="m-body"><b>Écran d'entrée et connexion</b><p>Porte du sietch dans les deux climats, blason doré ou givré, connexion Discord inchangée.</p></div></a>
+      <a class="hg-panel mock hg-reveal" href="accueil.html?theme=sable"><div class="thumb s"><span>Accueil · Sable</span></div><div class="m-body"><b>Menu / accueil — désert</b><p>Illustration animée (lueur du soleil, voile de sable, sillage du ver), télémétrie (décompte réel jusqu'à la tempête de Coriolis), tuiles regroupées en 4 familles, Ctrl K.</p></div></a>
+      <a class="hg-panel mock hg-reveal" style="--hg-d:80ms" href="accueil.html?theme=givre"><div class="thumb g"><span>Accueil · Givre</span></div><div class="m-body"><b>Menu / accueil — Fosse Polaire</b><p>Aurore qui ondule, halo de lune, braise qui vacille, neige ; les vignettes sont recolorées en bleu par une simple surimpression.</p></div></a>
+      <a class="hg-panel mock hg-reveal" style="--hg-d:160ms" href="optimiseur.html"><div class="thumb o"><span>Optimiseur</span></div><div class="m-body"><b>Page outil</b><p>Vraies données du dépôt (825 objets). Barres normalisées par catégorie ; en Givre, la protection contre le froid passe en tête.</p></div></a>
+    </div>
+  </section>
+
+  <!-- ============ 6. PLAN ============ -->
+  <section class="s" id="plan">
+    <span class="hg-eyebrow">06 — Migration</span>
+    <h2 class="hg-h2">Un plan par lots, compatible WinSCP</h2>
+    <p>Chaque lot se dépose d'abord dans <code>/v2</code>, puis à la racine. Règles communes : <strong>nouveaux fichiers CSS/JS envoyés avant le HTML</strong>, <code>?v=</code> incrémenté, aucun fichier renommé ni supprimé (le déploiement manuel ne supprime jamais l'ancien), retour arrière = renvoyer l'ancienne version du fichier. Une page non migrée ignore simplement le thème : on peut s'arrêter entre deux lots sans site cassé.</p>
+    <div class="hg-panel hg-reveal" style="overflow:auto">
+      <table class="plan">
+        <tr><th>Lot</th><th>Contenu</th><th>Fichiers</th><th>Taille</th></tr>
+        <tr><td>Lot 0</td><td><b>Validation.</b> Les maquettes de ce dossier montées dans <code>/v2/refonte/</code> pour avis de la guilde.</td><td><code>refonte/*</code> (rien d'autre)</td><td><span class="size">fait</span></td></tr>
+        <tr><td>Lot 1</td><td><b>Socle.</b> Jetons, thèmes, composants, particules ; polices auto-hébergées ; <code>dune-tip.js</code> lit les jetons (infobulles thémées partout d'un coup, repli sur les couleurs actuelles).</td><td>nouveaux <code>hg-design.css</code>, <code>hg-design.js</code>, <code>fonts/</code> ; <code>dune-tip.js</code></td><td><span class="size">S</span></td></tr>
+        <tr><td>Lot 2</td><td><b>En-tête commun</b> injecté par script (blason, fil d'Ariane, bascule, compte, Ctrl K) en remplacement des en-têtes maison ; transitions entre pages ; aperçu « vue joueur » des admins conservé.</td><td>nouveau <code>hg-header.js</code> ; <code>style.css</code> (en-tête, <code>overflow:hidden</code> retiré pour les pages migrées)</td><td><span class="size">M</span></td></tr>
+        <tr><td>Lot 3</td><td><b>Accueil.</b> Menu en familles et tailles de tuiles ; écran d'entrée <code>index.html</code>. Les clés de <code>pages.js</code> ne changent pas : <code>settings.json</code>, rubans « en travaux », masquage et pastilles restent valables.</td><td><code>menu.html</code>, <code>index.html</code>, <code>pages.js</code> (+ champs <code>groupe</code>, <code>taille</code>)</td><td><span class="size">M</span></td></tr>
+        <tr><td>Lot 4</td><td><b>Outils de consultation</b>, page par page : optimiseur, plans, métiers, Fosse Polaire, Mon Compte, chroniques, migration. Seul le <code>&lt;style&gt;</code> change, la logique reste.</td><td>une page par envoi</td><td><span class="size">M</span></td></tr>
+        <tr><td>Lot 5</td><td><b>Outils lourds</b> : débrief et tournois (épice), BD, Œil du Mentat (modèle Plotly par thème), carte, constructeur 3D (cache <code>?v=lot</code> à incrémenter partout).</td><td><code>epice/*</code>, <code>bd/*</code>, <code>dune_analytics.html</code>, <code>map.html</code>, <code>base_planner.*</code></td><td><span class="size">L</span></td></tr>
+        <tr><td>Lot 6</td><td><b>Hub jeux</b> : la page du hub seulement. Les sept jeux ne bougent pas (scores comparables).</td><td><code>jeux/hub.html</code></td><td><span class="size">S</span></td></tr>
+      </table>
+    </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="hg-panel card hg-reveal"><h3>Poids</h3><p>Socle complet ≈ 20 Ko de CSS et JS, aucun framework. Les scènes du héros sont vectorielles : zéro image à charger pour le décor.</p></div>
+      <div class="hg-panel card hg-reveal" style="--hg-d:80ms"><h3>Accessibilité</h3><p>Contrastes AA, focus visible en couleur « signal », navigation clavier (T, Ctrl K, Échap), mouvement réduit respecté.</p></div>
+      <div class="hg-panel card hg-reveal" style="--hg-d:160ms"><h3>Préférence</h3><p>Le thème est mémorisé dans le navigateur (<code>hg-theme</code>), lu avant le premier affichage : pas de flash au chargement.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 7. QUESTIONS ============ -->
+  <section class="s" id="questions">
+    <span class="hg-eyebrow">07 — À trancher avant de coder</span>
+    <h2 class="hg-h2">Les vraies questions</h2>
+    <div class="grid2">
+      <div class="hg-panel q hg-reveal"><div class="no">1</div><div><h3>Police des titres</h3><p>Syncopate (large, géométrique, proche du site officiel) remplace Cinzel partout ? Ou Cinzel reste pour les titres et le reste du système s'applique ?</p><div class="opts"><span class="hg-chip">Syncopate partout</span><span class="hg-chip">Garder Cinzel</span><span class="hg-chip">Cinzel pour la BD et les chroniques seulement</span></div></div></div>
+      <div class="hg-panel q hg-reveal" style="--hg-d:80ms"><div class="no">2</div><div><h3>Illustrations des héros</h3><p>Garder les scènes vectorielles animées (légères) ou faire générer deux vraies illustrations, désert et Fosse Polaire, comme pour Brise-Glace ?</p><div class="opts"><span class="hg-chip">Scènes vectorielles</span><span class="hg-chip">Illustrations générées</span><span class="hg-chip">Les deux superposées</span></div><p style="margin-top:10px">Les prompts sont prêts : <a href="prompts-images.md">prompts-images.md</a> (héros Sable et Givre, blason givré, écran d'entrée).</p></div></div>
+      <div class="hg-panel q hg-reveal"><div class="no">3</div><div><h3>Thème par défaut et mémoire</h3><p>Sable pour tous et choix mémorisé par navigateur ? Ou mémorisé dans le compte, pour suivre le joueur d'un appareil à l'autre (petit ajout côté serveur) ?</p><div class="opts"><span class="hg-chip">Par navigateur</span><span class="hg-chip">Dans le compte</span><span class="hg-chip">Givre imposé pendant un événement</span></div></div></div>
+      <div class="hg-panel q hg-reveal" style="--hg-d:80ms"><div class="no">4</div><div><h3>Organisation du menu</h3><p>Quatre familles avec des tuiles de tailles variables, comme la maquette ? Ou une grille égale de douze tuiles, simplement restylée ?</p><div class="opts"><span class="hg-chip">Familles + tailles</span><span class="hg-chip">Grille égale</span></div></div></div>
+      <div class="hg-panel q hg-reveal"><div class="no">5</div><div><h3>Encarts de l'accueil</h3><p>« Prochaine sortie » et « Désert Profond » : les brancher sur les vraies données (API des sorties, date de régénération) — de l'affichage, pas un fil d'actualité — ou les retirer ?</p><div class="opts"><span class="hg-chip">Brancher</span><span class="hg-chip">Tempête seule</span><span class="hg-chip">Retirer</span></div></div></div>
+      <div class="hg-panel q hg-reveal" style="--hg-d:80ms"><div class="no">6</div><div><h3>Périmètre</h3><p>Le constructeur 3D suit-il le thème (fond, lumière de scène) ? Le hub jeux aussi, ou reste-t-il dans sa palette actuelle ?</p><div class="opts"><span class="hg-chip">Planner thémé</span><span class="hg-chip">Hub thémé</span><span class="hg-chip">Les deux hors refonte</span></div></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="hg-mock-note"><button onclick="this.parentNode.remove()" aria-label="Fermer">×</button><b>Proposition</b> — aucune page en production n'est touchée. Dossier <code>refonte/</code> uniquement.</div>
+
+<script>
+/* Planches du système : le même gabarit rendu dans chaque thème */
+(function () {
+  const sw = [['bg-0','Fond'],['bg-2','Fond relevé'],['surface-strong','Surface'],['line-strong','Liseré'],['text','Texte'],['text-2','Texte 2'],['accent','Accent'],['signal','Signal']];
+  const board = (t, label) => `<div class="board" data-theme="${t}">
+    <div class="board-title"><span class="hg-eyebrow">${label}</span><span class="hg-badge hg-badge--live">${t}</span></div>
+    <div class="sw">${sw.map(([k, n]) => `<div style="background:var(--${k});color:${['text','text-2','accent','signal','line-strong'].includes(k) ? 'var(--hg-bg-0)' : 'var(--hg-text)'}"><b>${n}</b>--${k}</div>`).join('')}</div>
+    <div class="row"><button class="hg-btn hg-btn--primary hg-btn--sm">Principal</button><button class="hg-btn hg-btn--sm">Secondaire</button><button class="hg-btn hg-btn--sm hg-btn--signal">Signal</button><button class="hg-btn hg-btn--ghost hg-btn--sm">Discret</button></div>
+    <div class="row"><span class="hg-chip" aria-pressed="true">Fusils <span class="n">21</span></span><span class="hg-chip">Pistolets <span class="n">33</span></span><span class="hg-badge">Tier 6</span><span class="hg-badge hg-badge--signal">Nouveau</span><span class="hg-badge hg-badge--live">En direct</span></div>
+    <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="hg-stat"><div class="hg-stat-label">DPS</div><div class="hg-stat-value">463,6</div><div class="hg-bar"><i style="--hg-v:82%"></i></div></div>
+      <div class="hg-stat"><div class="hg-stat-label">Protection froid</div><div class="hg-stat-value">80</div><div class="hg-bar"><i style="--hg-v:64%"></i></div></div>
+    </div>
+    <div class="row"><input class="hg-input" placeholder="Rechercher un objet…"></div>
+    <div class="row"><div class="hg-panel hg-reticle" style="padding:14px 16px;width:100%"><b style="font-size:.85rem">Panneau à réticule</b><div class="hg-muted" style="font-size:.78rem">Verre fumé, liseré d'un pixel, coins lumineux.</div></div></div>
+  </div>`;
+  document.getElementById('boards').innerHTML = board('sable', 'Sable — Arrakis') + board('givre', 'Givre — Fosse Polaire');
+})();
+</script>
+<script src="../dune-tip.js" defer></script>
+</body>
+</html>

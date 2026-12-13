@@ -832,6 +832,62 @@ Principes : **déterministe** (pas de LLM dans l'optimiseur), **pas de score glo
 - **Phase 3 — assistant** : ⑦ suggestions déterministes (caps gaspillés, meilleur swap) ; ⑧ Δ par grade ; ⑨ coût total du build (somme recettes + regroupement ressources).
 - **Hors roadmap numérotée (retours joueur 2026-07-03)** : **résistances de la cible par type de dégâts** dans la barre d'options (voir *Barre d'options* ci-dessus) — répond au besoin « combattant avec réduction aiguilles, etc. » pour un TTK réaliste en PvP.
 
+#### Cabine d'essayage 3D et liste de loot (2026-12-14)
+
+Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et armes en set ou pièce par pièce,
+puis se faire une liste de loot avec les emplacements ». Choix de l'utilisateur : dans l'optimiseur,
+Fosse Polaire d'abord, **sans teintures** pour cette première version.
+
+- **Où** : panneau « Cabine d'essayage » en tête de la colonne centrale de `optimiseur.html` (repliable),
+  et panneau « Liste de loot » sous « Dégâts / Recette ».
+- **Fichiers** :
+  - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=1">` :
+    **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
+  - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
+    `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
+  - Les `.glb` restent dans `polarcap/models/`, déjà en production (gitignorés comme tout dossier `models/`).
+    `planner_mesh.js?v=lot55feuillage` est partagé avec la page Fosse Polaire.
+- **Ce qu'on voit** :
+  - Le build en 3D sur un socle, avec une étiquette par pièce (icône, nom, armure/froid ou DPS) reliée par un trait.
+  - Les armes debout de part et d'autre des jambes.
+  - Un bilan en pastilles (armure, réduction, froid, chaleur, DPS).
+- **Essai façon Pawn** : survoler une ligne de l'arsenal, une tenue complète ou une arme de la bande « Essayer ».
+  L'objet apparaît sur le mannequin (effet de scan), et un bandeau en haut donne les écarts : armure, réduction, ❄, ☀ ou DPS.
+  Le calcul passe par `cabAvecEssai()` : grade max, sans les augments de l'objet remplacé, et le build est restauré ensuite.
+  Clic = équiper. Une tenue complète équipée propose « Annuler » pendant 6 s.
+- **Clic sur une pièce en 3D** (ou sur son étiquette) : zoom dessus, et l'arsenal s'ouvre sur cet emplacement. Double-clic : recentrer.
+- **Objets sans modèle 3D** (tout ce qui n'est pas de la Fosse Polaire) : silhouette hologramme de leur classe
+  (lourde / légère / distille, d'après `cat`), teintée de leur rareté, mention « sans 3D ».
+  Un emplacement vide = hologramme bleu pâle. Pas de jambes fantômes sous une combinaison de distille (elle les couvre).
+- **Outils** : rotation auto, étiquettes, recentrer, photo, plein écran, replier. Les réglages sont dans `localStorage.optim_cab`.
+  La photo est un PNG : la scène plus les étiquettes redessinées sur une toile 2D, sans les icônes (gaming.tools est un autre domaine :
+  elles « saliraient » la toile). Elle part dans le presse-papiers pour un Ctrl+V sur Discord, sinon en téléchargement.
+- **Liste de loot** : une ligne par objet équipé, avec :
+  - plan requis ;
+  - fabrication (stations, composants en infobulle) ;
+  - lieux de butin, avec la rareté du coffre et la carte de la Fosse Polaire en fenêtre (🗺) ;
+  - lieux nommés de `stuff_loot.json` avec leur %. Ils sont fusionnés avec le butin quand c'est le même lieu (`CAB_LIEU_FR`).
+  Chaque ligne est cochable « obtenu » (`localStorage.optim_loot_ok`). Le bouton « Copier pour Discord » copie la liste en texte.
+- **Limites assumées** :
+  - Seules 3 silhouettes d'armure existent (lourde, éclaireur, distille isolé). Les uniques (auditeur, Larik, liquidateur, Brassarin,
+    Hannivar, Clairby) partagent le mesh de leur set de base : **sans teintures, ils ont le même rendu**. C'est la suite logique (voir
+    « Teintures des maisons » plus haut : la correspondance couleur → couche est à caler armure par armure ; le shader
+    de `planner_mesh.js` a déjà une teinte par couche, `uTeinte`).
+  - 11 armes en 3D. LMG1, Kindjal1 et Sword1 ont un modèle mais ne sont pas dans la base de l'optimiseur. Le découpeur « Spécialiste »
+    est un outil, pas une arme.
+  - La plupart du butin polaire est « Coffres uniques », sans position dans les fichiers du jeu : pas de carte pour ceux-là.
+- **Pièges rencontrés** :
+  - `Matrix4.makeBasis(a, b, c)` avec un déterminant de −1 (un miroir) donne un quaternion faux : les armes sortaient couchées.
+    Garder une base directe (commentaire dans `placerArme`).
+  - Les étiquettes occupent les côtés de la scène : des armes posées loin du mannequin finissaient dessous.
+    Elles sont maintenant au bord du socle, le long des jambes.
+  - `cabSync()` est appelée par `renderAll()` : elle est enveloppée dans un `try/catch`. Une erreur de la cabine (vue avec
+    une arme sans catégorie, `classLabel(null)`) bloquait sinon TOUT l'optimiseur, et l'onglet mémorisé la rejouait à chaque visite.
+  - Les gardes d'accès empêchent le test en local : copie jetable sans `auth-guard.js` ni `page-guard.js`, servie par `php -S`,
+    et vue dans Claude in Chrome (le canvas y rend vraiment). Une console `Cabine._etat` donne l'état de la scène.
+- **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json` (les modèles et `planner_mesh.js` sont déjà en prod).
+
 ---
 
 ### Retours de Soirée — Épice (`epice/debrief.html`)

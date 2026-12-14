@@ -865,6 +865,13 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   (lourde / légère / distille, d'après `cat`), teintée de leur rareté, mention « sans 3D ».
   Un emplacement vide = hologramme bleu pâle. Pas de jambes fantômes sous une combinaison de distille (elle les couvre).
 - **Outils** : rotation auto, étiquettes, recentrer, photo, plein écran, replier. Les réglages sont dans `localStorage.optim_cab`.
+- **Plein écran** (2026-12-14) : c'est toute la cabine qui passe en plein écran, pas seulement la scène. Tenues complètes,
+  armes et teintures restent en bas ; cliquer une pièce (sur le modèle ou son étiquette) ouvre à droite l'**arsenal** de
+  la page, filtré sur cet emplacement, pour la remplacer sans quitter le plein écran (✕ pour le refermer). Le navigateur
+  n'affiche que l'élément en plein écran : l'arsenal, les infobulles (`#tip`, `#dune-tip`), la notification et la fenêtre
+  de détail sont donc déplacés dans la cabine à l'entrée et rendus à la page à la sortie (`fullscreenchange`). Non
+  testable en vrai plein écran par le navigateur piloté (Chrome refuse le plein écran sans geste de l'utilisateur) :
+  vérifié en simulant l'état.
   La photo est un PNG : la scène plus les étiquettes redessinées sur une toile 2D, sans les icônes (gaming.tools est un autre domaine :
   elles « saliraient » la toile). Elle part dans le presse-papiers pour un Ctrl+V sur Discord, sinon en téléchargement.
 - **Liste de loot** : une ligne par objet équipé, avec :

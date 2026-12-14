@@ -844,7 +844,7 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=6">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=7">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
@@ -907,7 +907,7 @@ Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et l
   2. Export des meshes « corps entier » listés dans **`tools/cabine_tenues.json`** (LOD1 : moitié moins de sommets, invisible à
      cette taille ; le LOD0 pesait ~4 Mo par tenue), dans `J:/Download/dune_extract/cabine/brut` (hors dépôt, `--brut=`).
   3. Découpage par matériau, une pièce par emplacement (`build_apercu_composites.js`) → `CAB_<set>_<emplacement>`.
-  4. Coloration à couches (`build_colored_models.js --surcharges`) dans `cabine/models/`, avec la catégorie de teinture
+  4. Coloration à couches (`build_colored_models.js --surcharges --teinte-brute`) dans `cabine/models/`, avec la catégorie de teinture
      de chaque couche. Index écrit dans `tools/cabine_modeles.json` (généré, commité : `build_cabine.js` le lit).
 - **Résultat** : les 313 vêtements de l'optimiseur ont un modèle 3D (30 meshes, 130 pièces), 55 tenues complètes dans la bande
   « Essayer », filtrables Lourdes / Légères / Distilles.
@@ -930,9 +930,10 @@ Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et l
     trois classes**. 51 teintures de vêtements proposées (38 maisons et factions, 13 autres), dédupliquées par pack, nom en jeu
     (« Skin de la Maison Atréides » → « Maison Atréides »). Les fichiers montrent un PNJ `Landsraad_CosmVendor_Arrakeen`
     (marchand de cosmétiques du Landsraad à Arrakeen) : prix et conditions de vente non cherchés.
-  - Rendu : `build_colored_models.js` ajoute à chaque couche `k` (catégorie) et `l` (luminance moyenne de sa texture).
+  - Rendu : `build_colored_models.js` ajoute à chaque couche `k` (catégorie).
     `planner_mesh.js` garde sur le matériau `userData.couches` + `userData.teintes` (les Vector3 de l'uniform), et
-    `Cabine.teindre(pack)` remplace la teinte par `couleur / l`, comme les surcharges : le grain de la texture reste.
+    la teinture remplace la teinte de la couche : texture × couleur (voir « Couleurs fidèles au jeu » plus bas ;
+    la division par `l`, luminance de la texture, des premières versions est abandonnée).
     Choix « ∅ Origine » = la teinture par défaut de chaque objet. (Première version : une teinture pour toute la tenue,
     armes non teintes ; remplacé par la teinture pièce par pièce, voir ci-dessous.)
 - **Limites** :
@@ -1037,6 +1038,38 @@ Retour joueur : « quand on met une tenue complète, le sélecteur revient tout 
 position de chaque vue (onglet + filtre, `CAB_DEFIL`) et la rend après rendu ; un autre filtre a sa propre position. Même
 chose pour la palette de teintures (`renderCabTeintes`). Vérifié : tenue équipée à 1 504 px de défilement = toujours 1 504 ;
 liste des armes à 600 px après une arme équipée = 600 ; palette à 400 px après une teinture = 400 ; aucune erreur.
+
+##### Couleurs fidèles au jeu (2026-12-14, suite)
+
+Retour joueur : bleus bien plus clairs, rouges qui tirent sur l'orange, trop de rouge sur la distille de Shadrath, du rouge
+sur les Convoyeurs d'eau et sur la distille de Maraqeb. Comparaison avec la vérité terrain : **les icônes du jeu**, extraites
+des paks (`DuneExtract --textures`, chemins exacts lus dans `CDT_BaseItems`).
+- **L'affectation des couleurs était juste.** Catégorie de couche n → couleur n du pack (enum `ETransmogPerLayerCategory`,
+  1..4). Les icônes le confirment : bandeau rouge du masque de Maraqeb, liserés bordeaux des Convoyeurs, tout est dans le jeu.
+- **Ce qui était faux, c'est le rendu de ces couleurs** (deux causes, mesurées) :
+  1. Couches teintes divisées par la luminance moyenne de leur texture (0,17 à 0,46 pour les textures « Neut ») : elles
+     sortaient 2 à 6 fois plus claires que leurs voisines non teintes, qui suivent la règle du jeu texture × teinte. D'où les
+     bleus délavés. Désormais **texture × couleur pour toutes les couches** (option `--teinte-brute`, cabine seulement ; le
+     planner et la Fosse Polaire gardent leur règle).
+  2. Tone mapping ACES filmique (gain interne ×1,67, décale les rouges saturés vers l'orange) et lumières colorées (clé
+     ambrée, contre-jour cyan, latérale orangée). Désormais tone mapping **neutre** (Khronos PBR Neutral, garde la teinte) et
+     lumières **blanches**, intensités calées sur les icônes.
+- **Mesure** : moyenne RVB des pixels du torse seul (fond transparent, vue de face) contre celle de l'icône du torse :
+
+  | Tenue | Icône du jeu | Avant | Après |
+  |---|---|---|---|
+  | Convoyeurs d'eau | 112,114,121 | 134,126,128 | 124,123,129 |
+  | Plastron achéronien | 86,83,88 | 79,65,72 | 79,71,79 |
+  | Distille de Maraqeb | 82,75,68 | 108,90,71 | 77,65,52 |
+  | Distille de Shadrath | 78,61,62 | 107,57,54 | 77,47,46 |
+  | Distille d'autochtone | 51,45,41 | 129,112,101 | 85,76,72 |
+
+  Luminosité désormais à ±10 % (avant : jusqu'à +150 %), teinte conservée. Arme vérifiée de même (Rite du Misr, pack CHOM :
+  cuivre, coiffe orange, détails violets comme l'icône).
+- **Reste** (non modélisé) : saleté, usure et motifs des matériaux (`Surface Dirt/Wear`, masques à part). La distille
+  d'autochtone sort encore trop claire : son matériau porte une saleté par défaut très marquée (« Surface Dirt Override »
+  noir à 80 % sur le tricot, brun sombre à 70-80 % ailleurs). Les rouges (Shadrath) restent un peu plus francs que l'icône,
+  où l'usure éclaircit les arêtes. Une désaturation globale a été essayée et écartée : elle ne rapprochait pas les mesures.
 
 ---
 

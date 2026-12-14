@@ -12,8 +12,9 @@
  *      (DuneExtract --meshes --mesh-liste), dans le dossier brut, hors dépôt ;
  *   2. découpage par matériau en une pièce par emplacement (tools/build_apercu_composites.js) :
  *      CAB_<set>_<emplacement>.glb ;
- *   3. coloration à couches (tools/build_colored_models.js --surcharges), avec la CATÉGORIE DE
- *      TEINTURE de chaque couche (LayerCategories des matériaux) : la cabine teint en direct.
+ *   3. coloration à couches (tools/build_colored_models.js --surcharges --teinte-brute), avec la
+ *      CATÉGORIE DE TEINTURE de chaque couche (LayerCategories des matériaux) : la cabine teint en
+ *      direct. Teinte brute : texture × couleur, sans la division par la luminance (cf. ce script).
  *
  * Armes (ajoutées le 2026-12-14) : le jeu les décrit, rien n'est choisi à la main. Objet →
  * DT_ItemTableWeapons.HandheldRef (blueprint) → m_DefaultModID_* (carcasse, canon, chargeur, viseur…)
@@ -229,7 +230,7 @@ const aColorer = [...new Set([...Object.keys(recettes), ...Object.values(armes)]
 fs.writeFileSync(fListe, aColorer.filter(n => fs.existsSync(path.join(BRUT, n + '.glb'))).join('\n'));
 console.log('▶ coloration…');
 execFileSync(process.execPath, [path.join(__dirname, 'build_colored_models.js'), '--source=' + BRUT, '--sortie=' + SORTIE,
-  '--liste=' + fListe, '--surcharges', '--travail=' + path.join(TRAVAIL, 'materiaux'), ...(opt('paks') ? ['--paks=' + opt('paks')] : [])], { stdio: 'inherit' });
+  '--liste=' + fListe, '--surcharges', '--teinte-brute', '--travail=' + path.join(TRAVAIL, 'materiaux'), ...(opt('paks') ? ['--paks=' + opt('paks')] : [])], { stdio: 'inherit' });
 
 const faits = aColorer.filter(n => fs.existsSync(path.join(SORTIE, n + '.glb')));
 for (const id of Object.keys(armes)) if (!fs.existsSync(path.join(SORTIE, armes[id] + '.glb'))) delete armes[id];

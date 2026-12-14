@@ -12,6 +12,9 @@
  *   --paks=<dossier de paks> --travail=<dossier de cache des matériaux>
  *   --surcharges  peinture par défaut « Layer Override - ColorTint » sur tous les matériaux
  *                 (sinon véhicules seulement)
+ *   --teinte-brute  (cabine d'essayage, 2026-12-14) la surcharge et la teinture REMPLACENT la teinte
+ *                 de la couche, sans division par la luminance de la texture : texture × couleur,
+ *                 la même règle que pour les couches non teintes. Mesuré contre les icônes du jeu.
  *
  * Méthode mise au point sur le tank (2026-10-24), appliquée à tous les modèles que
  * planner_pieces.json référence : le jeu n'a pas de texture « couleur » d'une pièce, son
@@ -56,6 +59,7 @@ const TRAVAIL = opt('travail') ? path.resolve(opt('travail')) : path.join(os.tmp
 const PAKS = opt('paks');
 const SEUL = (ARGS.find(a => a.startsWith('--seul=')) || '').slice(7).split(',').filter(Boolean);
 const SURCHARGES = ARGS.includes('--surcharges');
+const BRUTE = ARGS.includes('--teinte-brute');
 const GENERATEUR = 'DuneMap tools/build_colored_models.js';
 const ARGILE = [0.62, 0.56, 0.46];          // repli : matériau illisible (linéaire)
 const VITRE = [0.12, 0.16, 0.2];
@@ -229,9 +233,14 @@ const texturesUtilisees = new Set();
 // Teinte d'une couche. Couleur de surcharge (véhicules) : elle REMPLACE la couleur de la couche ;
 // divisée par la luminance moyenne de la texture, pour que texture × teinte retombe en moyenne
 // sur elle tout en gardant le grain de la texture.
+// --teinte-brute (cabine, 2026-12-14) : PAS de division. Divisée, une couche teinte sortait 4 à 6 fois
+// plus claire que ses voisines non teintes (textures « Neut » de luminance 0,17 à 0,46) : bleus
+// délavés, rouges qui viraient à l'orange une fois éclairés. Brute, les moyennes de couleur des
+// torses retombent sur celles des icônes du jeu (Convoyeurs 115,114,120 contre 112,114,121).
 function teinteCouche(info, couche) {
   const s = info.surcharges && info.surcharges[couche];
   if (!s) return info.teintes[couche] || [1, 1, 1];
+  if (BRUTE) return s;
   const m = info.textures && moyenne(info.textures[couche]);
   const lum = m ? Math.max(0.05, 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) : 1;
   return s.map(v => v / lum);
@@ -293,13 +302,16 @@ function colorer(nomModele) {
           if (tex) texturesUtilisees.add(tex);
           locales.set(couche, table.length);
           const entree = { t: tex, c: tn.map(v => +Math.min(4, Math.max(0, v)).toFixed(4)) };
-          // Couche teignable : sa catégorie (k) et la luminance moyenne de sa texture (l), pour qu'une
-          // teinture remplace la couleur en gardant le grain (même règle que les surcharges).
+          // Couche teignable : sa catégorie (k) et, hors --teinte-brute, la luminance moyenne de sa
+          // texture (l), pour qu'une teinture remplace la couleur en gardant le grain (même règle que
+          // les surcharges). En teinte brute, pas de l : la teinture s'applique telle quelle.
           const k = info.categories && info.categories[couche];
           if (k > 0) {
-            const m = tex && moyenne(tex);
             entree.k = k;
-            entree.l = +(m ? Math.max(0.05, 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) : 1).toFixed(4);
+            if (!BRUTE) {
+              const m = tex && moyenne(tex);
+              entree.l = +(m ? Math.max(0.05, 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) : 1).toFixed(4);
+            }
           }
           table.push(entree);
         }

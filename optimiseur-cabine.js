@@ -95,6 +95,8 @@ function teindre(o, e) {
     if (!c || !t) return;
     for (let i = 0; i < c.length && i < t.length; i++) {
       const k = c[i].k, dye = d && k > 0 && d[k - 1];
+      // Teinture brute (2026-12-14) : texture × couleur, comme le jeu. Ancienne division par la
+      // luminance de la texture (l) gardée pour d'anciens modèles qui la portent encore.
       if (dye) t[i].set(...dye.map(v => Math.min(4, v / (c[i].l || 1))));
       else t[i].set(...(c[i].c || [1, 1, 1]));
     }
@@ -204,19 +206,24 @@ function monter(conteneur, cb = {}) {
 
   S.rendu = new THREE.WebGLRenderer({ canvas: S.toile, antialias: true, alpha: true });
   S.rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
-  S.rendu.toneMapping = THREE.ACESFilmicToneMapping; S.rendu.toneMappingExposure = 1.0;
+  // Fidélité des couleurs (2026-12-14) : tone mapping NEUTRE (Khronos PBR Neutral), qui garde la teinte
+  // des couleurs de base. L'ACES filmique les décalait (rouges vers l'orange, bleus délavés) et les
+  // éclaircissait (gain interne ×1,67). Lumières BLANCHES pour la même raison : les anciennes, ambrées
+  // devant et cyan derrière, teintaient les tenues. Intensités calées pour que les moyennes de couleur
+  // des torses retombent sur celles des icônes du jeu (README, « Couleurs fidèles au jeu »).
+  S.rendu.toneMapping = THREE.NeutralToneMapping; S.rendu.toneMappingExposure = 1.0;
   S.rendu.outputColorSpace = THREE.SRGBColorSpace;
   S.rendu.shadowMap.enabled = true; S.rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   S.scene = new THREE.Scene();
   S.scene.environment = new THREE.PMREMGenerator(S.rendu).fromScene(new RoomEnvironment(), 0.04).texture;
-  S.scene.environmentIntensity = 0.55;
-  const cle = new THREE.DirectionalLight(0xffeedd, 2.3); cle.position.set(1.6, 4.2, 3.2);
+  S.scene.environmentIntensity = 1.25;
+  const cle = new THREE.DirectionalLight(0xffffff, 5.3); cle.position.set(1.6, 4.2, 3.2);
   cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 5; cle.shadow.bias = -0.0004;
   Object.assign(cle.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -0.4, near: 0.5, far: 9 });
   S.scene.add(cle);
-  const contre = new THREE.DirectionalLight(0x9fd3ee, 1.6); contre.position.set(-2.5, 2.8, -3.2); S.scene.add(contre);
-  const lateral = new THREE.DirectionalLight(0xffc58a, 0.7); lateral.position.set(-3, 1.2, 1.5); S.scene.add(lateral);
-  S.scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2c1e, 0.7));
+  const contre = new THREE.DirectionalLight(0xffffff, 2.3); contre.position.set(-2.5, 2.8, -3.2); S.scene.add(contre);
+  const lateral = new THREE.DirectionalLight(0xffffff, 1.15); lateral.position.set(-3, 1.2, 1.5); S.scene.add(lateral);
+  S.scene.add(new THREE.HemisphereLight(0xffffff, 0x505050, 1.6));
   S.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
   S.ctrl = new OrbitControls(S.camera, S.toile);
   Object.assign(S.ctrl, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 1.3, maxDistance: 7.5,

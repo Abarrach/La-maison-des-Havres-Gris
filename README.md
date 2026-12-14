@@ -844,14 +844,14 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=7">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=8">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
   - Les `.glb` des tenues et des armes sont dans `cabine/models/` (gitignoré comme tout dossier `models/`) ; seules les
     silhouettes fantômes viennent encore de `polarcap/models/`.
-    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot57teinture` (teintes exposées,
-    matériaux propres à chaque pièce).
+    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot58relief` (teintes exposées,
+    matériaux propres à chaque pièce, reliefs et verre ; sans effet sur le planner, dont les modèles n'en portent pas).
 - **Ce qu'on voit** :
   - Le build en 3D sur un socle, avec une étiquette par pièce (icône, nom, armure/froid ou DPS) reliée par un trait.
   - Les armes debout de part et d'autre des jambes.
@@ -894,7 +894,7 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
     relatif donnait des 404 sur tous les `.glb` et un socle vide (vu au premier déploiement /v2). Si les modèles ne répondent pas,
     la scène affiche maintenant « Modèles 3D introuvables » au lieu de rester muette.
 - **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json`, `planner_mesh.js` et le dossier
-  **`cabine/models/`** entier (gitignoré, ~65 Mo : 196 `.glb` dont 66 armes + `couches/` + `couches.json`), à la RACINE du
+  **`cabine/models/`** entier (gitignoré, ~93 Mo : 196 `.glb` dont 66 armes + `couches/` + `couches_n/` + `reliefs/` + `couches.json`), à la RACINE du
   site (chemin absolu `/cabine/models/`, valable aussi depuis /v2). Les silhouettes fantômes restent dans `polarcap/models/`, déjà en prod.
 
 ##### Toutes les tenues et teintures (2026-12-14, suite)
@@ -907,7 +907,7 @@ Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et l
   2. Export des meshes « corps entier » listés dans **`tools/cabine_tenues.json`** (LOD1 : moitié moins de sommets, invisible à
      cette taille ; le LOD0 pesait ~4 Mo par tenue), dans `J:/Download/dune_extract/cabine/brut` (hors dépôt, `--brut=`).
   3. Découpage par matériau, une pièce par emplacement (`build_apercu_composites.js`) → `CAB_<set>_<emplacement>`.
-  4. Coloration à couches (`build_colored_models.js --surcharges --teinte-brute`) dans `cabine/models/`, avec la catégorie de teinture
+  4. Coloration à couches (`build_colored_models.js --surcharges --teinte-brute --reliefs`) dans `cabine/models/`, avec la catégorie de teinture
      de chaque couche. Index écrit dans `tools/cabine_modeles.json` (généré, commité : `build_cabine.js` le lit).
 - **Résultat** : les 313 vêtements de l'optimiseur ont un modèle 3D (30 meshes, 130 pièces), 55 tenues complètes dans la bande
   « Essayer », filtrables Lourdes / Légères / Distilles.
@@ -1071,6 +1071,30 @@ des paks (`DuneExtract --textures`, chemins exacts lus dans `CDT_BaseItems`).
   noir à 80 % sur le tricot, brun sombre à 70-80 % ailleurs). Les rouges (Shadrath) restent un peu plus francs que l'icône,
   où l'usure éclaircit les arêtes. Une désaturation globale a été essayée et écartée : elle ne rapprochait pas les mesures.
 
+
+##### Reliefs et verre (2026-12-14, suite)
+
+Retour joueur, capture de la tenue Auditeur en jeu à l'appui : « c'est tout lisse, on s'y retrouve pas ». Les couleurs
+étaient justes, mais rien ne dessinait les formes. Le jeu les porte dans trois textures que la cabine ignorait :
+- **Relief propre de chaque pièce** (« Mesh Normal » du matériau, `T_SK_…_N`) : plis, coutures, biseaux des plaques,
+  côtes du plastron. Format du jeu : relief X/Y en rouge/vert (Z à reconstruire, le bleu n'est PAS la profondeur, ≈ 127 à
+  plat) et **occlusion ambiante en alpha**. Nouveau mode `DuneExtract --reliefs` : JPEG R = X, V = Y, B = occlusion,
+  1024 px pour les tenues, 512 px pour les armes, dans `cabine/models/reliefs/`. Le modèle garde ses UV propres en
+  `TEXCOORD_1` et le nom de sa carte (`extras.relief`) ; `planner_mesh.js` reconstruit Z et lit l'occlusion en bleu.
+- **Relief des matières** (« Layer Normal » par couche : grain du cuir, tissage, caoutchouc), et « Surface Edge - Normal »
+  là où le matériau lui donne une force : c'est le **matelassage en losanges** du pantalon des Convoyeurs d'eau / Auditeur
+  (`T_MLS_Fabic_Neut_Quilt_Pattern_02_N`, force 2). 256 px, dans `cabine/models/couches_n/`, listés dans `couches.json`
+  (`normales`) ; forces « Layer Normal Strength » du jeu (`ns`). Repère tangent tiré des dérivées (pas de tangentes).
+- **Verre** : couches au préréglage `MLP_Glass_*` (visières), marquées `v` ; rendues sombres et lisses, comme le verre
+  teinté du jeu (la visière de l'Auditeur était blanche, elle est noire sur l'icône).
+- Vérifié dans Claude in Chrome sur l'Auditeur : matelassage visible et à l'échelle (≈ 7 losanges sur la cuisse, 5-6 en jeu ;
+  « Surface Edge - Tiling Bias » 0,9 non appliqué), biseaux éclairés du bon côté, visière noire, aucune erreur.
+- Les bleus clairs du jeu sont justes : les icônes de l'Auditeur (teinture Kenola) ont les mêmes ; l'écran de personnage du
+  jeu est simplement plus sombre.
+- Poids : 19 Mo de reliefs de pièce (148 tenues, 10 armes) + 0,7 Mo de reliefs de matière ; chargés pièce par pièce, seulement pour
+  ce qui est affiché (~1 Mo pour une tenue complète). Les armes ont rarement un « Mesh Normal » dans le jeu (vide sur la
+  plupart) : elles gardent le relief des matières. Chemins du jeu à la casse fausse (« textures » au lieu de « Textures »,
+  distilles CHOAM et Convoyeurs) retrouvés sans tenir compte de la casse.
 ---
 
 ### Retours de Soirée — Épice (`epice/debrief.html`)

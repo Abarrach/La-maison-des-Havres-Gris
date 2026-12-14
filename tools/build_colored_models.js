@@ -15,6 +15,10 @@
  *   --teinte-brute  (cabine d'essayage, 2026-12-14) la surcharge et la teinture REMPLACENT la teinte
  *                 de la couche, sans division par la luminance de la texture : texture × couleur,
  *                 la même règle que pour les couches non teintes. Mesuré contre les icônes du jeu.
+ *   --reliefs     (cabine, 2026-12-14) relief propre de chaque pièce : la carte « Mesh Normal » du
+ *                 matériau (T_SK_…_N, plis, biseaux, coutures, occlusion ambiante en alpha) sort en
+ *                 JPEG dans <sortie>/reliefs/ (DuneExtract --reliefs : R/V = relief, B = occlusion),
+ *                 la primitive garde ses UV de pièce en TEXCOORD_1 et le nom de sa carte (extras.relief).
  *
  * Méthode mise au point sur le tank (2026-10-24), appliquée à tous les modèles que
  * planner_pieces.json référence : le jeu n'a pas de texture « couleur » d'une pièce, son
@@ -60,6 +64,7 @@ const PAKS = opt('paks');
 const SEUL = (ARGS.find(a => a.startsWith('--seul=')) || '').slice(7).split(',').filter(Boolean);
 const SURCHARGES = ARGS.includes('--surcharges');
 const BRUTE = ARGS.includes('--teinte-brute');
+const RELIEFS = ARGS.includes('--reliefs');
 const GENERATEUR = 'DuneMap tools/build_colored_models.js';
 const ARGILE = [0.62, 0.56, 0.46];          // repli : matériau illisible (linéaire)
 const VITRE = [0.12, 0.16, 0.2];
@@ -139,8 +144,15 @@ function infoMateriau(nom) {
     const parent = principal.Properties && principal.Properties.Parent;   // peut être null (référence vide)
     doc = parent && parent.ObjectPath ? lireMat(nomDepuisChemin(parent.ObjectPath)) : null;
   }
-  let textures = null, grille = null, couleurPlate = null, categories = null;
-  const teintes = {}, repetitions = {}, surcharges = {};
+  let textures = null, grille = null, couleurPlate = null, categories = null, relief = null, normales = null, bords = null;
+  const teintes = {}, repetitions = {}, surcharges = {}, forceN = {}, forceBord = {}, presets = {};
+  // Tableau de textures d'un paramètre (« Layer Normal », « Surface Edge - Normal »…) : chemins moteur.
+  const tableau = (ex, props, nomParam) => {
+    const ref = (props.TextureParameterValues || []).find(t => t.ParameterInfo.Name === nomParam && t.ParameterInfo.Association === 'GlobalParameter');
+    const nomRef = ref && ref.ParameterValue && String(ref.ParameterValue.ObjectName).split(':').pop().replace(/'$/, '');
+    const tab = nomRef && ex.find(e => e.Type === 'Texture2DRefArray' && e.Name === nomRef);
+    return tab ? tab.Properties.Textures.map(t => (t && t.ObjectPath) || null) : null;
+  };
   // Véhicules : leur peinture est personnalisable, la texture de base est blanche et la couleur
   // par défaut (celle du pack de teintes de la faction) est dans « Layer Override - ColorTint ».
   // --surcharges : la même règle pour TOUS les matériaux (aperçu Polar Cap : les nouveaux
@@ -154,6 +166,23 @@ function infoMateriau(nom) {
     // va sur les couches de catégorie n. Le matériau le plus proche fait foi.
     const sl = props.StaticParametersRuntime && props.StaticParametersRuntime.StaticLayerData;
     if (!categories && sl && sl[0] && Array.isArray(sl[0].LayerCategories) && sl[0].LayerCategories.some(Boolean)) categories = sl[0].LayerCategories;
+    // Relief des matières (--reliefs) : « Layer Normal » par couche, et « Surface Edge - Normal » là où le
+    // matériau lui donne une force (matelassage du pantalon des Convoyeurs d'eau). Couches de VERRE
+    // (préréglage MLP_Glass_*, visières) repérées par leur préréglage. Le plus proche fait foi.
+    if (!normales) normales = tableau(ex, props, 'Layer Normal');
+    if (!bords) bords = tableau(ex, props, 'Surface Edge - Normal');
+    const ol = props.StaticParametersRuntime && props.StaticParametersRuntime.StaticLayerData && props.StaticParametersRuntime.StaticLayerData[0] && props.StaticParametersRuntime.StaticLayerData[0].OpaqueLayers;
+    if (Array.isArray(ol)) ol.forEach((x, i) => { if (x && x.ObjectName && !(i in presets)) presets[i] = String(x.ObjectName); });
+    for (const v of props.ScalarParameterValues || []) {
+      const i = v.ParameterInfo.Index;
+      if (v.ParameterInfo.Name === 'Layer Normal Strength' && !(i in forceN)) forceN[i] = v.ParameterValue;
+      if (v.ParameterInfo.Name === 'Surface Edge - NormalStrength' && !(i in forceBord)) forceBord[i] = v.ParameterValue;
+    }
+    // Relief propre de la pièce (« Mesh Normal », paramètre global) : le matériau le plus proche fait foi.
+    for (const v of props.TextureParameterValues || []) {
+      if (!relief && v.ParameterInfo.Name === 'Mesh Normal' && v.ParameterValue && v.ParameterValue.ObjectPath
+        && !/FlatNormal|_Dev_/i.test(v.ParameterValue.ObjectPath)) relief = v.ParameterValue.ObjectPath;
+    }
     for (const v of props.ScalarParameterValues || []) {
       if (v.ParameterInfo.Name === 'Layer Tiling' && !(v.ParameterInfo.Index in repetitions)) repetitions[v.ParameterInfo.Index] = v.ParameterValue;
     }
@@ -170,7 +199,7 @@ function infoMateriau(nom) {
       if (tab) textures = tab.Properties.Textures.map(t => nomDepuisChemin(t && t.ObjectPath));
     }
   }
-  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate, categories } : null);
+  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate, categories, relief, normales, bords, forceN, forceBord, presets } : null);
 }
 
 // ── 3. PNG (8 bits, non entrelacé) et couleurs moyennes ────────────────────────────
@@ -230,6 +259,10 @@ const lireIdx = (g, id) => {
   return out;
 };
 const texturesUtilisees = new Set();
+const reliefsTenues = new Set(), reliefsArmes = new Set();     // chemins moteur des cartes « Mesh Normal »
+const normalesCouches = new Set();                             // chemins moteur des reliefs de matière
+// « Surface Edge - Normal » d'une couche : seulement si le matériau lui donne une force et une vraie texture.
+const forceBordValide = (info, couche) => info.forceBord[couche] > 0 && info.bords && info.bords[couche] && !/_Dev_/i.test(info.bords[couche]);
 // Teinte d'une couche. Couleur de surcharge (véhicules) : elle REMPLACE la couleur de la couche ;
 // divisée par la luminance moyenne de la texture, pour que texture × teinte retombe en moyenne
 // sur elle tout en gardant le grain de la texture.
@@ -313,6 +346,17 @@ function colorer(nomModele) {
               entree.l = +(m ? Math.max(0.05, 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) : 1).toFixed(4);
             }
           }
+          if (RELIEFS) {
+            const bord = forceBordValide(info, couche);
+            const np = bord ? info.bords[couche] : (info.normales && info.normales[couche]);
+            if (np && !/FlatNormal|_Dev_/i.test(np)) {
+              entree.n = nomDepuisChemin(np);
+              const f = bord ? info.forceBord[couche] : (info.forceN[couche] ?? 1);
+              if (f !== 1) entree.ns = +Math.min(2, f).toFixed(3);
+              normalesCouches.add(np);
+            }
+            if (/Glass/i.test(info.presets[couche] || '')) entree.v = 1;
+          }
           table.push(entree);
         }
         return locales.get(couche);
@@ -355,7 +399,14 @@ function colorer(nomModele) {
           if (e) densite(e, pos, uv2, a, b);
         }
       }
-      prims.push({ pos, nor, col, uvc: table.length ? uvc : null, couches: table, idx: n <= 65535 ? Uint16Array.from(idx) : idx });
+      // Relief de la pièce (--reliefs) : ses UV propres (UV0 du jeu) et le nom de sa carte.
+      let uvp = null, relief = null;
+      if (RELIEFS && table.length && uvc && info && info.relief && p.attributes.TEXCOORD_0 != null) {
+        uvp = lire(g, p.attributes.TEXCOORD_0, 2);
+        relief = info.relief.slice(info.relief.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
+        (/^CABW_/.test(nomModele) ? reliefsArmes : reliefsTenues).add(info.relief);
+      }
+      prims.push({ pos, nor, col, uvc: table.length ? uvc : null, uvp, relief, couches: table, idx: n <= 65535 ? Uint16Array.from(idx) : idx });
       stats.sommets += n;
     }
     meshesSortie.push({ name: m.name, prims });
@@ -413,8 +464,9 @@ function ecrireGlb(f, meshes, noeuds) {
     if (p.nor) { acces.push({ bufferView: ajouter(p.nor, 34962), componentType: 5126, count: n, type: 'VEC3' }); attr.NORMAL = acces.length - 1; }
     acces.push({ bufferView: ajouter(p.col, 34962), componentType: 5121, normalized: true, count: n, type: 'VEC4' }); attr.COLOR_0 = acces.length - 1;
     if (p.uvc) { acces.push({ bufferView: ajouter(p.uvc, 34962), componentType: 5126, count: n, type: 'VEC2' }); attr.TEXCOORD_0 = acces.length - 1; }
+    if (p.uvp) { acces.push({ bufferView: ajouter(p.uvp, 34962), componentType: 5126, count: n, type: 'VEC2' }); attr.TEXCOORD_1 = acces.length - 1; }
     acces.push({ bufferView: ajouter(p.idx, 34963), componentType: p.idx instanceof Uint16Array ? 5123 : 5125, count: p.idx.length, type: 'SCALAR' });
-    return { attributes: attr, indices: acces.length - 1, material: 0, ...(p.uvc ? { extras: { couches: p.couches } } : {}) };
+    return { attributes: attr, indices: acces.length - 1, material: 0, ...(p.uvc ? { extras: { couches: p.couches, ...(p.relief ? { relief: p.relief } : {}) } } : {}) };
   }) }));
   const gltf = {
     asset: { version: '2.0', generator: GENERATEUR },
@@ -457,6 +509,37 @@ const poidsCouches = listeCouches.reduce((s, nom) => s + fs.statSync(path.join(D
 fs.writeFileSync(path.join(SORTIE, 'couches.json'), JSON.stringify({
   _note: 'Écrit par tools/build_colored_models.js : textures de couches appliquées par le planner (couches/<nom>.jpg).',
   textures: listeCouches }) + '\n');
+// Reliefs (--reliefs) : JPEG déjà faits gardés (DuneExtract les saute). Tenues en 1024 px (grandes à
+// l'écran), armes en 512 px.
+if (RELIEFS) {
+  const dossierR = path.join(SORTIE, 'reliefs');
+  fs.mkdirSync(dossierR, { recursive: true });
+  for (const [liste, taille] of [[reliefsTenues, 1024], [reliefsArmes, 512]]) {
+    if (!liste.size) continue;
+    const f = path.join(TRAVAIL, `reliefs_${taille}.txt`);
+    fs.writeFileSync(f, [...liste].join('\n'));
+    console.log(`▶ ${liste.size} relief(s) en ${taille} px…`);
+    execFileSync(EXE, ['--config', path.join(EXTRACT, 'extract.config.json'), '--reliefs', '@' + f, '--models', dossierR, '--taille', String(taille),
+      ...(PAKS ? ['--paks', PAKS] : [])], { cwd: EXTRACT, stdio: ['ignore', 'inherit', 'inherit'] });
+  }
+  const poids = fs.readdirSync(dossierR).reduce((s, n) => s + fs.statSync(path.join(dossierR, n)).size, 0);
+  console.log(`  reliefs : ${fs.readdirSync(dossierR).length} carte(s), ${(poids / 1048576).toFixed(1)} Mo → ${dossierR}`);
+  // Reliefs de matière : 256 px comme les couleurs de couche, listés dans couches.json (« normales »).
+  const dossierN = path.join(SORTIE, 'couches_n');
+  fs.mkdirSync(dossierN, { recursive: true });
+  if (normalesCouches.size) {
+    const f = path.join(TRAVAIL, 'normales_couches.txt');
+    fs.writeFileSync(f, [...normalesCouches].join('\n'));
+    execFileSync(EXE, ['--config', path.join(EXTRACT, 'extract.config.json'), '--reliefs', '@' + f, '--models', dossierN, '--taille', '256',
+      ...(PAKS ? ['--paks', PAKS] : [])], { cwd: EXTRACT, stdio: ['ignore', 'inherit', 'inherit'] });
+  }
+  const fc = path.join(SORTIE, 'couches.json'), cj = JSON.parse(fs.readFileSync(fc, 'utf8'));
+  const deja = (SEUL.length || opt('liste')) ? (cj.normales || []) : [];
+  cj.normales = [...new Set([...deja, ...[...normalesCouches].map(nomDepuisChemin)])].sort()
+    .filter(n => fs.existsSync(path.join(dossierN, n + '.jpg')));
+  fs.writeFileSync(fc, JSON.stringify(cj) + '\n');
+  console.log(`  reliefs de matière : ${cj.normales.length} → ${dossierN}`);
+}
 const pc = v => Math.round(100 * v / Math.max(1, stats.sommets));
 console.log(`✔ ${stats.modeles} modèle(s) — ${(stats.avant / 1048576).toFixed(0)} Mo → ${(stats.apres / 1048576).toFixed(0)} Mo`);
 console.log(`  sommets : ${stats.sommets} — par couches ${pc(stats.couches)} %, couleur unie ${pc(stats.plats)} %, repli argile ${pc(stats.repli)} %`);

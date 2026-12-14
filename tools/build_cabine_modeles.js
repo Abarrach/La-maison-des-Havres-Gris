@@ -230,7 +230,7 @@ const aColorer = [...new Set([...Object.keys(recettes), ...Object.values(armes)]
 fs.writeFileSync(fListe, aColorer.filter(n => fs.existsSync(path.join(BRUT, n + '.glb'))).join('\n'));
 console.log('▶ coloration…');
 execFileSync(process.execPath, [path.join(__dirname, 'build_colored_models.js'), '--source=' + BRUT, '--sortie=' + SORTIE,
-  '--liste=' + fListe, '--surcharges', '--teinte-brute', '--travail=' + path.join(TRAVAIL, 'materiaux'), ...(opt('paks') ? ['--paks=' + opt('paks')] : [])], { stdio: 'inherit' });
+  '--liste=' + fListe, '--surcharges', '--teinte-brute', '--reliefs', '--travail=' + path.join(TRAVAIL, 'materiaux'), ...(opt('paks') ? ['--paks=' + opt('paks')] : [])], { stdio: 'inherit' });
 
 const faits = aColorer.filter(n => fs.existsSync(path.join(SORTIE, n + '.glb')));
 for (const id of Object.keys(armes)) if (!fs.existsSync(path.join(SORTIE, armes[id] + '.glb'))) delete armes[id];

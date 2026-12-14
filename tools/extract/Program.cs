@@ -236,6 +236,62 @@ if (textures is not null)
     return 0;
 }
 
+// --reliefs <chemin moteur>[,…|@fichier] --models <dossier> [--taille N] (2026-12-14, cabine d'essayage) :
+// carte de relief propre d'une pièce (« Mesh Normal », T_SK_…_N) en JPEG compact pour le navigateur.
+// Le jeu y range le relief en R/V (X/Y, Z à reconstruire) et l'occlusion ambiante en alpha ; le bleu
+// n'est PAS la profondeur (≈ 127 sur une surface plane). Sortie : R = X, V = Y, B = occlusion.
+var reliefs = Arg("reliefs");
+if (reliefs is not null)
+{
+    var dossierR = Arg("models") ?? Path.Combine(Directory.GetCurrentDirectory(), "reliefs");
+    Directory.CreateDirectory(dossierR);
+    var tailleMax = int.TryParse(Arg("taille"), out var tm) ? tm : 1024;
+    foreach (var dll in new[] { Arg("detex"), @"J:\Download\Fmodel\Output\.data\Detex.dll",
+                                @"J:\Download\dune_extract\CUE4Parse\CUE4Parse-Conversion\Resources\Detex.dll" })
+        if (!string.IsNullOrEmpty(dll) && File.Exists(dll)) { CUE4Parse_Conversion.Textures.BC.DetexHelper.Initialize(dll); break; }
+    var listeR = reliefs.StartsWith('@')
+        ? File.ReadAllLines(reliefs[1..]).Select(l => l.Trim()).Where(l => l.Length > 0)
+        : reliefs.Split(',', StringSplitOptions.RemoveEmptyEntries);
+    int nR = 0, rateR = 0;
+    // Les matériaux citent parfois le dossier avec une autre casse que le pak (« textures » / « Textures »,
+    // distilles CHOAM et Convoyeurs) : la clé exacte est retrouvée sans tenir compte de la casse.
+    Dictionary<string, string>? sansCasse = null;
+    string CleExacte(string c)
+    {
+        if (provider.Files.ContainsKey(c + ".uasset")) return c;
+        sansCasse ??= provider.Files.Keys.Where(k => k.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(k => k[..^".uasset".Length], StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First()[..^".uasset".Length], StringComparer.OrdinalIgnoreCase);
+        return sansCasse.TryGetValue(c, out var vraie) ? vraie : c;
+    }
+    foreach (var chemin in listeR)
+    {
+        var sansObjet = chemin.Contains('.') ? chemin[..chemin.LastIndexOf('.')] : chemin;
+        var cle = CleExacte(sansObjet.StartsWith("/Game/") ? "DuneSandbox/Content" + sansObjet[5..] : sansObjet);
+        var nom = sansObjet[(sansObjet.LastIndexOf('/') + 1)..];
+        var dest = Path.Combine(dossierR, nom + ".jpg");
+        if (File.Exists(dest)) { nR++; continue; }
+        try
+        {
+            if (!provider.TryLoadPackageObject(cle, out var obj) || obj is not CUE4Parse.UE4.Assets.Exports.Texture.UTexture tex)
+            { Console.WriteLine($"  ✘ {nom} — introuvable"); rateR++; continue; }
+            var bmp = CUE4Parse_Conversion.Textures.TextureDecoder.Decode(tex, tailleMax);
+            if (bmp is null) { rateR++; continue; }
+            using var sk = CUE4Parse_Conversion.Textures.TextureEncoder.ToSkBitmap(bmp);
+            var px = sk.Pixels;
+            for (int i = 0; i < px.Length; i++) { var c = px[i]; px[i] = new SkiaSharp.SKColor(c.Red, c.Green, c.Alpha, 255); }
+            using var imgR = new SkiaSharp.SKBitmap(sk.Width, sk.Height, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Opaque);
+            imgR.Pixels = px;
+            using var jpg = imgR.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 88);
+            File.WriteAllBytes(dest, jpg.ToArray());
+            nR++;
+        }
+        catch (Exception e) { Console.WriteLine($"  ✘ {nom} — {e.Message}"); rateR++; }
+    }
+    Console.WriteLine($"reliefs : {nR} prêt(s), {rateR} échec(s)");
+    return 0;
+}
+
 // --terrain <dossier moteur des tuiles> --models <dossier> (2026-11-27) : relief d'une carte,
 // pour en tirer une image HD (tools/build_carte_relief.py). Pour chaque tuile de paysage
 // (heightmap_xN_yM.umap) : ses textures d'élévation en PNG (<tuile>__Heightmap_K.png, hauteur

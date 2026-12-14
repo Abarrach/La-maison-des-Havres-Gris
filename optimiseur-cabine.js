@@ -5,22 +5,26 @@
 //   Cabine.equiper({ head: entree, chest: …, weapon1: … })   ← le build enregistré
 //   Cabine.essayer({ chest: entree } | null)                  ← essai au survol (façon Pawn)
 //   Cabine.option('rotation' | 'etiquettes', bool), Cabine.recentrer(), Cabine.photo(info)
-//   Cabine.teindre([[r,g,b] ×5] | null)                        ← teinture de maison (null = couleurs d'origine)
 // entree = { id, nom, m (modèle .glb sans extension, ou null), b (dossier du modèle, défaut : celui de
-//            monter()), tz (teinture par défaut de l'objet, [[r,g,b] ×5] ou null), sil ('lourde'|'eclaireur'|'distille'), col (couleur de rareté), icone (url), ligne }
+//            monter()), d (teinture à appliquer, [[r,g,b] ×5] : choix du joueur pour cet emplacement,
+//            sinon la teinture par défaut de l'objet ; null = couleurs du matériau), fm (modèle
+//            fantôme d'une arme sans modèle : une arme de sa classe), sil ('lourde'|'eclaireur'|'distille'),
+//            col (couleur de rareté), icone (url), ligne }
+// Changer la teinture = rappeler equiper()/essayer() avec un autre d : la pièce n'est pas rechargée.
 //
 // Teintures (2026-12-14) : chaque couche de matériau d'une tenue porte sa catégorie k (1..4, lue dans
 // les LayerCategories des matériaux du jeu) ; la couleur k du pack de teinture remplace sa teinte,
-// divisée par la luminance moyenne de sa texture (l) pour garder le grain. Les armes ne sont pas teintes.
+// divisée par la luminance moyenne de sa texture (l) pour garder le grain. Les armes aussi (mêmes packs,
+// nuanciers DA_Swatch_Wpn_*). Chaque pièce affichée a ses propres matériaux : une teinture par pièce.
 //
 // Les pièces de tenue sont extraites du mesh « corps entier » de leur set : même squelette, même
 // pose, même origine (pieds en 0, face vers +Z, mètres). Elles s'assemblent donc telles quelles.
 // Les armes ont le canon sur +Z, la crosse vers -Y : on les dresse canon en l'air sur un socle.
-// Sans modèle (le gros du jeu) : la silhouette fantôme de sa classe, teintée de sa rareté.
+// Sans modèle : la silhouette fantôme de sa classe, teintée de sa rareté.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createMeshFactory } from './planner_mesh.js?v=lot56teinture';
+import { createMeshFactory } from './planner_mesh.js?v=lot57teinture';
 
 const ARMURE = ['head', 'chest', 'hands', 'legs', 'feet'];
 const ARMES = ['weapon1', 'weapon2'];
@@ -71,7 +75,7 @@ const S = {
   options: { rotation: true, etiquettes: true }, visible: true, anim: 0, vue: null,
   cb: { surClic: null, surSurvol: null }, etiq: null, svg: null, astuce: null, chargement: null,
   couleurs: { accent: '#eba443', signal: '#4fb4ff' },
-  fabriques: new Map(), teinture: null,
+  fabriques: new Map(),
 };
 
 // Une fabrique par dossier de modèles : chacune a ses textures de couches (couches.json).
@@ -81,10 +85,9 @@ function fabriquePour(base) {
   return S.fabriques.get(base);
 }
 
-// Applique la teinture courante aux matériaux à couches d'une pièce (matériaux partagés par
-// géométrie : toutes les copies de la pièce changent ensemble, c'est voulu).
+// Applique sa teinture aux matériaux à couches d'une pièce (matériaux propres à la pièce).
 function teindre(o, e) {
-  const d = S.teinture || (e && e.tz) || null;          // choix du joueur, sinon celle de l'objet
+  const d = (e && e.d) || null;
   o.traverse(x => {
     const m = x.isMesh && x.material, c = m && m.userData && m.userData.couches, t = m && m.userData.teintes;
     if (!c || !t) return;
@@ -94,9 +97,6 @@ function teindre(o, e) {
       else t[i].set(...(c[i].c || [1, 1, 1]));
     }
   });
-}
-function teindreTout() {
-  for (const slot of ARMURE) { const a = S.affiche[slot]; if (a && a.obj && a.reel) teindre(a.obj, a.e); }
 }
 
 function lireCouleurs() {
@@ -325,15 +325,15 @@ async function objetPour(slot, e) {
     const m = await fab.loadModel(e.m);
     if (m) {
       const o = m.clone(true);
-      if (m.userData.couleurs) fab.couleursDesSommets(o);
-      if (ARMURE.includes(slot)) teindre(o, e);
+      if (m.userData.couleurs) fab.couleursDesSommets(o, 1, true);
+      teindre(o, e);
       o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } });
       return { obj: o, reel: true };
     }
   }
   // Sinon silhouette fantôme : pièce vide = givre pâle, objet sans modèle = couleur de sa rareté.
   const sil = (e && e.sil) || S.silFantome;
-  const m = await S.fabrique.loadModel(modeleFantome(sil, slot));
+  const m = (e && e.fm) ? await fabriquePour(e.b).loadModel(e.fm) : await S.fabrique.loadModel(modeleFantome(sil, slot));
   if (!m) return null;
   const o = m.clone(true);
   const mat = materiauHolo(e ? (e.col || S.couleurs.accent) : S.couleurs.signal, e ? 0.95 : 0.4);
@@ -372,7 +372,11 @@ async function majAffichage() {
       let e = v[slot];
       const cle = (slot === 'legs' && !e && torseCombi) ? 'masque' : cleAffichage(slot, e, S.silFantome);
       const cur = S.affiche[slot];
-      if (cur && cur.cle === cle) continue;
+      if (cur && cur.cle === cle) {
+        // Même objet : seule la teinture a pu changer.
+        if (e && cur.obj && cur.reel && JSON.stringify(e.d || null) !== JSON.stringify((cur.e && cur.e.d) || null)) { cur.e = e; teindre(cur.obj, e); }
+        continue;
+      }
       const jeton = (S.jetons[slot] || 0) + 1; S.jetons[slot] = jeton;
       travaux.push((async () => {
         // Combinaison de distille : elle couvre les jambes, pas de fantôme de pantalon par-dessus.
@@ -591,7 +595,6 @@ window.Cabine = {
   monter,
   equiper(loadout) { S.base = loadout || {}; majAffichage(); },
   essayer(e) { S.essai = e && Object.keys(e).length ? e : null; majAffichage(); },
-  teindre(dyes) { S.teinture = dyes || null; teindreTout(); demarrer(); },
   option(k, v) { S.options[k] = v; if (k === 'etiquettes' && S.etiq) S.etiq.hidden = S.svg.hidden = !v; demarrer(); },
   recentrer: () => recentrer(),
   zoomSur,

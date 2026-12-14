@@ -838,17 +838,20 @@ Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et arm
 puis se faire une liste de loot avec les emplacements ». Choix de l'utilisateur : dans l'optimiseur,
 Fosse Polaire d'abord, **sans teintures** pour cette première version. Puis (même jour) : **toutes les tenues du jeu, DLC
 compris, et les teintures de maison**, cherchées dans les fichiers du jeu (voir « Toutes les tenues et teintures » plus bas).
+Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Toutes les armes, teinture par pièce » plus bas).
 
 - **Où** : panneau « Cabine d'essayage » en tête de la colonne centrale de `optimiseur.html` (repliable),
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=3">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=4">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
-  - Les `.glb` restent dans `polarcap/models/`, déjà en production (gitignorés comme tout dossier `models/`).
-    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot56teinture` (teintes exposées).
+  - Les `.glb` des tenues et des armes sont dans `cabine/models/` (gitignoré comme tout dossier `models/`) ; seules les
+    silhouettes fantômes viennent encore de `polarcap/models/`.
+    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot57teinture` (teintes exposées,
+    matériaux propres à chaque pièce).
 - **Ce qu'on voit** :
   - Le build en 3D sur un socle, avec une étiquette par pièce (icône, nom, armure/froid ou DPS) reliée par un trait.
   - Les armes debout de part et d'autre des jambes.
@@ -875,7 +878,7 @@ compris, et les teintures de maison**, cherchées dans les fichiers du jeu (voir
     Première version : 3 silhouettes d'armure (lourde, éclaireur, distille isolé), uniques au rendu de leur set de base. C'est la suite logique (voir
     « Teintures des maisons » plus haut : la correspondance couleur → couche est à caler armure par armure ; le shader
     de `planner_mesh.js` a déjà une teinte par couche, `uTeinte`).
-  - 11 armes en 3D. LMG1, Kindjal1 et Sword1 ont un modèle mais ne sont pas dans la base de l'optimiseur. Le découpeur « Spécialiste »
+  - (Dépassé : toutes les armes ont leur modèle, voir plus bas.) Première version : 11 armes en 3D. LMG1, Kindjal1 et Sword1 ont un modèle mais ne sont pas dans la base de l'optimiseur. Le découpeur « Spécialiste »
     est un outil, pas une arme.
   - La plupart du butin polaire est « Coffres uniques », sans position dans les fichiers du jeu : pas de carte pour ceux-là.
 - **Pièges rencontrés** :
@@ -891,8 +894,8 @@ compris, et les teintures de maison**, cherchées dans les fichiers du jeu (voir
     relatif donnait des 404 sur tous les `.glb` et un socle vide (vu au premier déploiement /v2). Si les modèles ne répondent pas,
     la scène affiche maintenant « Modèles 3D introuvables » au lieu de rester muette.
 - **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json`, `planner_mesh.js` et le dossier
-  **`cabine/models/`** entier (gitignoré, ~38 Mo : 130 `.glb` + `couches/` + `couches.json`), à la RACINE du site (chemin absolu
-  `/cabine/models/`, valable aussi depuis /v2). Les armes restent dans `polarcap/models/`, déjà en prod.
+  **`cabine/models/`** entier (gitignoré, ~65 Mo : 196 `.glb` dont 66 armes + `couches/` + `couches.json`), à la RACINE du
+  site (chemin absolu `/cabine/models/`, valable aussi depuis /v2). Les silhouettes fantômes restent dans `polarcap/models/`, déjà en prod.
 
 ##### Toutes les tenues et teintures (2026-12-14, suite)
 
@@ -930,12 +933,43 @@ Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et l
   - Rendu : `build_colored_models.js` ajoute à chaque couche `k` (catégorie) et `l` (luminance moyenne de sa texture).
     `planner_mesh.js` garde sur le matériau `userData.couches` + `userData.teintes` (les Vector3 de l'uniform), et
     `Cabine.teindre(pack)` remplace la teinte par `couleur / l`, comme les surcharges : le grain de la texture reste.
-    Choix « ∅ Origine » = la teinture par défaut de chaque objet. Les armes ne sont pas teintes. Choix mémorisé dans
-    `localStorage.optim_cab_teinte`.
+    Choix « ∅ Origine » = la teinture par défaut de chaque objet. (Première version : une teinture pour toute la tenue,
+    armes non teintes ; remplacé par la teinture pièce par pièce, voir ci-dessous.)
 - **Limites** :
   - Mesh masculin seulement.
   - Certaines textures de couche manquent à l'extraction (`T_MLS_Neut_Ceramic_Glazed_01_D`) : couleur moyenne à la place.
   - Les objets dont le mesh n'existe que dans un pak de DLC non monté resteraient en silhouette : aucun pour l'instant.
+
+##### Toutes les armes, teinture par pièce (2026-12-14, suite)
+
+Retour joueur : « erreur sur l'arme secondaire » (l'Archet de Halleck, une rapière, s'affichait en fusil fantôme : toute arme hors
+Fosse Polaire prenait le fantôme du fusil Harkonnen), et « affecter une teinture sur une pièce, c'est possible dans le jeu ».
+
+- **Toutes les armes en 3D, d'après le jeu** (rien n'est choisi à la main, contrairement aux tenues) : objet →
+  `DT_ItemTableWeapons.WeaponStats.HandheldRef` (blueprint) → `m_DefaultModID_*` du `Default__` (carcasse, canon, chargeur,
+  viseur…) → `Weapons/CDT_WeaponsAndMods` → meshes. Carcasse (SK) + modules posés sur leurs os `wpn_mod_<module>`, comme la
+  page Fosse Polaire. **Les armes de mêlée passent par le même chemin** (carcasse seule, `Unique_Rapier_Frame_3`…) ;
+  `DT_MeleeWeaponDataTable.m_MeleeWeaponMesh` donne le même mesh. Résultat : 194 armes sur 195, 66 modèles (107 meshes,
+  ~26 Mo en LOD1), nommés `CABW_<carcasse>_<empreinte>` ou le mesh seul. La seule sans blueprint (épée de contrat
+  `ContractSeronVarlinDamaSteelSword`) prend le modèle d'une arme de sa catégorie en fantôme (`fm`).
+- **Les uniques partagent le modèle de leur arme de base** : 124 armes ont une teinture par défaut
+  (`CDT_BaseItems.DefaultCustomization.DyePack`), qui les distingue (Chœur de Melena = Thorvald, doré comme son icône ;
+  Archet de Halleck = CHOM).
+- **Les armes se teignent avec les mêmes packs** : nuanciers `DA_Swatch_Wpn_<Maison>_<Melee|Ranged>_01` → même `DA_DyePack`
+  que les vêtements de la maison. Une seule liste de teintures sert donc partout.
+- **Teinture pièce par pièce** : barre « Teinture » = cibles *Tout · Tête · Torse · Mains · Jambes · Pieds · Arme 1 · Arme 2*
+  (pastille de la teinture en cours sur chacune), puis la palette. « Tout » repeint tout et efface les choix par pièce ; une pièce
+  garde son choix propre (« ∅ » = couleurs d'origine de l'objet). Cliquer une pièce sur le mannequin la prend pour cible.
+  État `{tout, slots}` dans `localStorage.optim_cab_teintes` (l'ancien `optim_cab_teinte` est repris). La page résout la
+  teinture de chaque emplacement et la passe dans l'entrée (`d`) ; changer de teinture rappelle `Cabine.equiper()` sans recharger
+  la pièce. `Cabine.teindre()` n'existe plus.
+- **Piège : matériaux partagés.** `planner_mesh.js` range un matériau par géométrie, partagé par toutes les copies : deux rapières
+  identiques dans les deux mains prenaient la même teinture. `couleursDesSommets(obj, opacité, propre)` crée maintenant des
+  matériaux à soi quand `propre` est vrai (cabine seulement ; le planner et la Fosse Polaire gardent le partage).
+- **Onglet Armes** : filtre par classe (Fusils, Armes de poing, Fusils à dispersion, Armes lourdes, Lames), liste défilante.
+- **Vérifié** (Claude in Chrome, copie locale) : rapière réelle à la place du fusil fantôme ; torse Harkonnen + arme 2 Atréides,
+  le reste d'origine ; deux rapières identiques de deux teintures (matériaux distincts) ; « Tout » Ordos qui efface les choix ;
+  laser et lance-flammes (réservoir) bien assemblés ; aucune erreur console.
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * build_cabine_modeles.js — Modèles 3D de TOUTES les tenues pour la cabine d'essayage (2026-12-14).
+ * build_cabine_modeles.js — Modèles 3D de TOUTES les tenues et armes pour la cabine d'essayage (2026-12-14).
  *
  *   node tools/build_cabine_modeles.js [--brut=<dossier des .glb bruts>] [--paks=<dossier de paks>] [--lod=1]
  *
@@ -14,6 +14,12 @@
  *      CAB_<set>_<emplacement>.glb ;
  *   3. coloration à couches (tools/build_colored_models.js --surcharges), avec la CATÉGORIE DE
  *      TEINTURE de chaque couche (LayerCategories des matériaux) : la cabine teint en direct.
+ *
+ * Armes (ajoutées le 2026-12-14) : le jeu les décrit, rien n'est choisi à la main. Objet →
+ * DT_ItemTableWeapons.HandheldRef (blueprint) → m_DefaultModID_* (carcasse, canon, chargeur, viseur…)
+ * → CDT_WeaponsAndMods → meshes. Assemblage comme la page Fosse Polaire : carcasse (SK) + modules posés
+ * sur leurs os wpn_mod_<module>. Les armes de mêlée passent par le même chemin (carcasse seule).
+ * Les uniques partagent le modèle de leur arme de base : seule leur teinture par défaut les distingue.
  *
  * Avant tout : export de la table des vêtements (CDT_Items_Wearables : objet → ligne Mutable, donc
  * → set), de la teinture par défaut de chaque objet (CDT_BaseItems.DefaultCustomization.DyePack :
@@ -78,6 +84,8 @@ fs.writeFileSync(cfgDonnees, JSON.stringify({
     { id: 'vetements', path: 'Systems/Items/CDT_Items_Wearables', mode: 'file' },
     { id: 'objets', path: 'Systems/Items/CDT_BaseItems', mode: 'file' },
     { id: 'personnalisation', path: 'Systems/Customization/', mode: 'dir' },
+    { id: 'armes', path: 'Content/Dune/Systems/Items/DT_ItemTableWeapons.uasset', mode: 'file' },
+    { id: 'modules', path: 'Content/Dune/Weapons/CDT_WeaponsAndMods.uasset', mode: 'file' },
   ],
 }));
 if (!fs.existsSync(EXE)) { console.error(`DuneExtract absent (${EXE}) : dotnet build tools/extract -c Release`); process.exit(1); }
@@ -104,7 +112,7 @@ const teinteDefaut = {}, packs = {};
 const baseItems = (Object.values(tousJson).find(o => o.Name === 'CDT_BaseItems') || {}).Rows || {};
 for (const [id, r] of Object.entries(baseItems)) {
   const dp = r.DefaultCustomization && nomObjet(r.DefaultCustomization.DyePack);
-  if (dp && objets[id.toLowerCase()]) teinteDefaut[id.toLowerCase()] = dp;
+  if (dp) teinteDefaut[id.toLowerCase()] = dp;      // filtré plus bas : vêtements et armes seulement
 }
 // Tous les packs de teinture du jeu (ceux par défaut des objets ne sont pas tous en vente).
 for (const o of Object.values(tousJson)) if (o.Type === 'CustomizationDyePackData' && o.Properties && o.Properties.m_Dyes)
@@ -128,11 +136,49 @@ for (const s of Object.values(tousJson).filter(o => o.Type === 'CustomizationSwa
 teintures.sort((a, b) => (b.maison - a.maison) || a.nom.localeCompare(b.nom, 'fr'));
 // Même nom qu'une teinture de faction (« CHOM ») : on le dit, sinon deux pastilles identiques.
 for (const t of teintures) if (!t.maison && teintures.some(u => u.maison && u.nom === t.nom)) t.nom += ' (variante)';
+// ── 0 bis. Armes : blueprint → modules → meshes ───────────────────────────────────
+const W = (tousJson.DT_ItemTableWeapons || {}).Rows || {}, MODS = (tousJson.CDT_WeaponsAndMods || {}).Rows || {};
+const Wmin = new Map(Object.keys(W).map(k => [k.toLowerCase(), k]));
+const stuff = JSON.parse(fs.readFileSync(path.join(RACINE, 'stuff_data.json'), 'utf8')).items;
+const armesSite = stuff.filter(it => it.group === 'weapons' && !/ammunition/.test(it.cat || ''));
+const blueprint = id => { const r = W[Wmin.get(id)], p = r && r.WeaponStats && r.WeaponStats.HandheldRef && r.WeaponStats.HandheldRef.ObjectPath;
+  return p && p.startsWith('/Game/') ? p.split('.')[0] : null; };
+const bps = [...new Set(armesSite.map(it => blueprint(it.id.toLowerCase())).filter(Boolean))];
+const cfgBp = path.join(TRAVAIL, 'blueprints.config.json');
+fs.writeFileSync(cfgBp, JSON.stringify({ mapstructtypes: path.resolve(EXTRACT, cfgBase.mapstructtypes), locale: 'fr',
+  targets: bps.map((p, i) => ({ id: 'bp' + i, path: 'Content' + p.slice(5) + '.uasset', mode: 'file' })) }));
+console.log(`▶ export de ${bps.length} blueprint(s) d'arme…`);
+execFileSync(EXE, ['--config', cfgBp, '--out', EXPORT, ...(opt('paks') ? ['--paks', opt('paks')] : [])], { cwd: EXTRACT, stdio: ['ignore', 'ignore', 'inherit'] });
+const cheminsMesh = o => [...new Set((JSON.stringify(o || {}).match(/\/Game\/[^"]+?\/(?:SM|SK)_[^".\/]+/g) || []))];
+const parasite = p => /Wreck|Broken|Glass|VFX|Proxy|Collision/i.test(p);
+const armes = {}, recArmes = {}, meshesArmes = new Set(), armesSans = [];
+for (const it of armesSite) {
+  const id = it.id.toLowerCase(), bp = blueprint(id);
+  const fbp = bp && path.join(EXPORT, 'DuneSandbox', 'Content' + bp.slice(5) + '.json');
+  if (!fbp || !fs.existsSync(fbp)) { armesSans.push(it.id); continue; }
+  const props = (JSON.parse(fs.readFileSync(fbp, 'utf8')).find(o => /^Default__/.test(o.Name || '')) || {}).Properties || {};
+  const mods = Object.entries(props).filter(([k]) => /^m_DefaultModID_/.test(k)).map(([k, v]) => [k.slice('m_DefaultModID_'.length).toLowerCase(), v]);
+  const fr = mods.find(([k]) => k === 'frame'), pf = fr && cheminsMesh(MODS[fr[1]]).find(p => /\/SK_/.test(p));
+  if (!pf) { armesSans.push(it.id); continue; }
+  const pieces = [{ glb: nomMesh(pf) }]; meshesArmes.add(pf);
+  for (const [k, v] of mods) {
+    if (k === 'frame') continue;
+    const pm = cheminsMesh(MODS[v]).find(p => !parasite(p));
+    if (pm) { pieces.push({ glb: nomMesh(pm), os: 'wpn_mod_' + k }); meshesArmes.add(pm); }
+  }
+  if (pieces.length === 1) { armes[id] = pieces[0].glb; continue; }
+  const nom = 'CABW_' + pieces[0].glb.replace(/^SK_Wpn_/, '').slice(0, 40) + '_'
+    + require('crypto').createHash('md5').update(JSON.stringify(pieces)).digest('hex').slice(0, 6);
+  recArmes[nom] = { type: 'arme', pieces };
+  armes[id] = nom;
+}
+for (const id of Object.keys(teinteDefaut)) if (!objets[id] && !armes[id]) delete teinteDefaut[id];
+console.log(`  ${Object.keys(armes).length} arme(s) résolue(s) (${new Set(Object.values(armes)).size} modèles, ${meshesArmes.size} meshes)${armesSans.length ? ', sans modèle dans le jeu : ' + armesSans.join(', ') : ''}`);
 console.log(`  ${Object.keys(teinteDefaut).length} teintures par défaut,`);
 console.log(`  ${Object.keys(objets).length} vêtements reliés à Mutable, ${teintures.length} teintures (${teintures.filter(t => t.maison).length} de maison)`);
 
 // ── 1. Export des meshes absents ─────────────────────────────────────────────────
-const meshes = [...new Set(Object.keys(T.tenues).map(k => resoudre(k).mesh))];
+const meshes = [...new Set([...Object.keys(T.tenues).map(k => resoudre(k).mesh), ...meshesArmes])];
 const absents = meshes.filter(m => !fs.existsSync(path.join(BRUT, nomMesh(m) + '.glb')));
 if (absents.length) {
   const liste = path.join(TRAVAIL, 'meshes.txt');
@@ -165,6 +211,7 @@ for (const cle of Object.keys(T.tenues)) {
   index[cle] = { sil: r.sil, mesh: nomMesh(r.mesh), pieces: {} };
   for (const emp of Object.keys(r.pieces)) index[cle].pieces[emp] = nomModele(r, cle, emp);
 }
+for (const [nom, r] of Object.entries(recArmes)) if (r.pieces.every(p => fs.existsSync(path.join(BRUT, p.glb + '.glb')))) recettes[nom] = r;
 const fRecettes = path.join(TRAVAIL, 'recettes.json');
 fs.writeFileSync(fRecettes, JSON.stringify(recettes, null, 1));
 console.log(`▶ découpage : ${Object.keys(recettes).length} pièce(s)…`);
@@ -172,13 +219,15 @@ execFileSync(process.execPath, [path.join(__dirname, 'build_apercu_composites.js
 
 // ── 3. Coloration à couches (+ catégories de teinture) ──────────────────────────
 const fListe = path.join(TRAVAIL, 'liste.txt');
-fs.writeFileSync(fListe, Object.keys(recettes).filter(n => fs.existsSync(path.join(BRUT, n + '.glb'))).join('\n'));
+const aColorer = [...new Set([...Object.keys(recettes), ...Object.values(armes)])];
+fs.writeFileSync(fListe, aColorer.filter(n => fs.existsSync(path.join(BRUT, n + '.glb'))).join('\n'));
 console.log('▶ coloration…');
 execFileSync(process.execPath, [path.join(__dirname, 'build_colored_models.js'), '--source=' + BRUT, '--sortie=' + SORTIE,
   '--liste=' + fListe, '--surcharges', '--travail=' + path.join(TRAVAIL, 'materiaux'), ...(opt('paks') ? ['--paks=' + opt('paks')] : [])], { stdio: 'inherit' });
 
-const faits = Object.keys(recettes).filter(n => fs.existsSync(path.join(SORTIE, n + '.glb')));
+const faits = aColorer.filter(n => fs.existsSync(path.join(SORTIE, n + '.glb')));
+for (const id of Object.keys(armes)) if (!fs.existsSync(path.join(SORTIE, armes[id] + '.glb'))) delete armes[id];
 fs.writeFileSync(path.join(RACINE, 'tools', 'cabine_modeles.json'), JSON.stringify({
   _note: 'Écrit par tools/build_cabine_modeles.js : set Mutable → modèle de chaque emplacement (cabine/models/). Ne pas éditer.',
-  lod: +LOD, tenues: index, objets, teinteDefaut, packs, teintures }, null, 1));
-console.log(`\n${faits.length}/${Object.keys(recettes).length} pièce(s) dans ${path.relative(RACINE, SORTIE)}`);
+  lod: +LOD, tenues: index, objets, armes, teinteDefaut, packs, teintures }, null, 1));
+console.log(`\n${Object.keys(armes).length} arme(s) en 3D. ${faits.length}/${aColorer.length} modèle(s) dans ${path.relative(RACINE, SORTIE)}`);

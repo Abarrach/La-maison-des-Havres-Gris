@@ -135,10 +135,12 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
   }
   // Matériau texturé d'une primitive : sa table de couches (texture + teinte) en uniforms,
   // partagé par toutes les copies de la pièce (rangé sur la géométrie, qui l'est aussi).
+  // propre = true : matériau à soi (teintes indépendantes), pour la cabine d'essayage où deux copies
+  // du même modèle peuvent porter deux teintures (deux armes identiques, essai et pièce portée).
   const MAX_COUCHES = 16;
-  function materiauCouches(geo, opacity) {
+  function materiauCouches(geo, opacity, propre) {
     const mats = geo.userData.materiaux || (geo.userData.materiaux = new Map());
-    if (mats.has(opacity)) return mats.get(opacity);
+    if (!propre && mats.has(opacity)) return mats.get(opacity);
     const texs = new Float32Array(MAX_COUCHES).fill(-1), teintes = [];
     geo.userData.couches.forEach((c, i) => {
       if (i >= MAX_COUCHES) return;
@@ -191,19 +193,19 @@ if (vTexCouche >= 0.0) {
 diffuseColor.rgb *= couleurCouche;`);
     };
     m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES;
-    mats.set(opacity, m);
+    if (!propre) mats.set(opacity, m);
     return m;
   }
   // Couleurs propres de la pièce : textures des couches si elles sont chargées, sinon couleur
   // moyenne par sommet. (Nom historique : appelé partout où la pièce quitte l'argile.)
-  function couleursDesSommets(obj, opacity = 1) {
+  function couleursDesSommets(obj, opacity = 1, propre = false) {
     obj.traverse(o => {
       if (!o.isMesh) return;
       // Morceau texturé par son propre matériau glTF (feuillage d'hologramme des jardins de
       // Kaitain, aperçu Fosse Polaire 2026-11-30) : il garde sa texture et sa transparence.
       if (o.userData.texturePropre || (o.material && o.material.map)) { o.userData.texturePropre = true; return; }
       o.material = (couches && o.geometry.userData.couches && o.geometry.attributes.uvCouche)
-        ? materiauCouches(o.geometry, opacity) : materiauCouleurs(opacity);
+        ? materiauCouches(o.geometry, opacity, propre) : materiauCouleurs(opacity);
     });
   }
   function tint(obj, color, opacity) {

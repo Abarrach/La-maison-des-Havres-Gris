@@ -6,17 +6,17 @@
  *   node tools/build_cabine.js --check    → n'écrit rien, affiche le bilan
  *
  * Sources :
- *   - tools/cabine_modeles.json (tools/build_cabine_modeles.js) : TOUTES les tenues du jeu en 3D
- *     (DLC compris), objet → ligne Mutable → set → modèle de chaque emplacement, et les teintures ;
- *   - polarcap/data.json (page Fosse Polaire) : armes en 3D, recettes, plans, lieux de butin et
- *     points de la carte des objets de la Fosse Polaire.
+ *   - tools/cabine_modeles.json (tools/build_cabine_modeles.js) : TOUTES les tenues et armes du jeu
+ *     en 3D (DLC compris), leurs teintures par défaut, et les teintures du jeu ;
+ *   - polarcap/data.json (page Fosse Polaire) : recettes, plans, lieux de butin et points de la
+ *     carte des objets de la Fosse Polaire.
  * On n'y ajoute rien à la main. Relancer après chaque régénération de l'une ou l'autre.
  *
  * Lien objet de l'optimiseur ↔ fiche : l'identifiant du jeu, en minuscules (stuff_data.json
  * vient de gaming.tools, qui met les identifiants en minuscules).
  *
- * Modèles : les armes restent dans polarcap/models/ (déjà en production) ; les tenues sont dans
- * cabine/models/ (gitignoré, à déployer avec la page).
+ * Modèles : tenues et armes dans cabine/models/ (gitignoré, à déployer avec la page) ; les
+ * silhouettes fantômes viennent de polarcap/models/.
  */
 'use strict';
 const fs = require('fs');
@@ -33,12 +33,6 @@ const idsOptim = new Map(stuff.items.map(i => [i.id.toLowerCase(), i]));
 const CM = JSON.parse(fs.readFileSync(path.join(__dirname, 'cabine_modeles.json'), 'utf8'));
 const MODELES_TENUES = '/cabine/models/';
 
-// Pièce de tenue : suffixe du modèle → emplacement de l'optimiseur.
-const PIECE = { Helmet: 'head', Top: 'chest', Hands: 'hands', Bottom: 'legs', Feet: 'feet' };
-// Silhouette (le mesh du set) → libellé. Les uniques partagent le mesh de leur set de base : sans
-// teintures, ils ont le même rendu (les teintures, c'est la suite du chantier).
-const SILHOUETTE = { HeavyArmour: 'lourde', RusherArmour: 'eclaireur', Warmsuit: 'distille' };
-
 // Type de lieu (libellé du butin) → lieux de la carte. Même table que LIEU_CARTE de polarcap.html :
 // les autres libellés (ennemis, coffres uniques, trésors enfouis, plantations) n'ont pas de point.
 const LIEU_CARTE = {
@@ -49,50 +43,23 @@ const LIEU_CARTE = {
   'Gouffre « La Crevasse » (The Pit)': l => l.type === 'Gouffre « La Crevasse » (The Pit)',
 };
 
-const sansMarques = s => String(s || '').replace(/⟦|⟧/g, '');
 const r4 = x => Math.round(x * 10000) / 10000;
 
 const objets = {}, sets = [], typesVus = new Set(), extrasTenue = {};
 let sansOptim = [];
 
+// Infos de la page Fosse Polaire (prix, recette, plan, butin) des armes et pièces de tenue qu'elle
+// décrit ; leur modèle vient des passes « toutes les tenues » et « toutes les armes » ci-dessous.
 for (const s of data.sections) {
   if (s.id !== 'armes' && s.id !== 'armures') continue;
-  for (const g of s.groupes) {
-    const set = s.id === 'armures' ? { cle: g.cle || g.titre, nom: g.titre, pieces: {} } : null;
-    for (const f of g.items) {
-      if (!f.modele) continue;
-      const m = path.basename(f.modele, '.glb');
-      const idOpt = f.id.toLowerCase();
-      if (!idsOptim.has(idOpt)) { sansOptim.push(f.id); continue; }
-      let slot, sil = null;
-      if (set) {
-        // Pièce de tenue : on ne garde que ses infos de butin/recette ; le modèle vient de la
-        // passe « toutes les tenues » ci-dessous (modèle du jeu live, teignable).
-        extrasTenue[idOpt] = { prix: f.prix || null, fiche: f.id, fab: f.recette ? { st: f.recette.station || [], ing: f.recette.ingredients || [], eau: f.recette.eau || 0, t: f.recette.temps || 0 } : null,
-          plan: !!f.plan, debl: f.deblocage || null, butin: (data.ouTombe || {})[f.id] || [], region: f.butin || [] };
-        ((data.ouTombe || {})[f.id] || []).forEach(([lieu]) => typesVus.add(lieu));
-        continue;
-      } else {
-        // Outils (découpeur laser « Spécialiste »…) : pas un emplacement d'arme de l'optimiseur.
-        if (idsOptim.get(idOpt).group !== 'weapons') { sansOptim.push(f.id + ' (outil, pas une arme)'); continue; }
-        slot = 'arme';
-      }
-      const butin = (data.ouTombe || {})[f.id] || [];
-      butin.forEach(([lieu]) => typesVus.add(lieu));
-      const o = {
-        m, slot, nom: sansMarques(f.nom), img: f.img || null,
-        rar: f.rarete || null, palier: f.palier ? Number(f.palier) : null, prix: f.prix || null,
-        fiche: f.id,
-      };
-      if (sil) o.sil = sil;
-      if (set) o.set = set.cle;
-      if (f.recette) o.fab = { st: f.recette.station || [], ing: f.recette.ingredients || [], eau: f.recette.eau || 0, t: f.recette.temps || 0 };
-      if (f.plan) o.plan = true;
-      if (f.deblocage) o.debl = f.deblocage;
-      if (butin.length) o.butin = butin;
-      if (f.butin && f.butin.length) o.region = f.butin;
-      objets[idOpt] = o;
-    }
+  for (const g of s.groupes) for (const f of g.items) {
+    const idOpt = f.id.toLowerCase();
+    if (!idsOptim.has(idOpt)) { sansOptim.push(f.id); continue; }
+    // Outils (découpeur laser « Spécialiste »…) : pas un emplacement d'arme de l'optimiseur.
+    if (s.id === 'armes' && idsOptim.get(idOpt).group !== 'weapons') { sansOptim.push(f.id + ' (outil, pas une arme)'); continue; }
+    extrasTenue[idOpt] = { prix: f.prix || null, fiche: f.id, fab: f.recette ? { st: f.recette.station || [], ing: f.recette.ingredients || [], eau: f.recette.eau || 0, t: f.recette.temps || 0 } : null,
+      plan: !!f.plan, debl: f.deblocage || null, butin: (data.ouTombe || {})[f.id] || [], region: f.butin || [] };
+    ((data.ouTombe || {})[f.id] || []).forEach(([lieu]) => typesVus.add(lieu));
   }
 }
 
@@ -116,6 +83,25 @@ for (const it of stuff.items) {
   if (!m) { const k = mr ? setMutable(mr, slot) : '(pas de ligne Mutable)'; (sansModele[k] = sansModele[k] || []).push(it.id); continue; }
   const o = { m, b: MODELES_TENUES, slot, nom: it.name, rar: it.rarity || null, palier: it.tier || null, sil: t.sil };
   // Teinture par défaut de l'objet (son aspect en jeu sans nuancier appliqué) : un nom de pack.
+  if (CM.teinteDefaut[id] && CM.packs[CM.teinteDefaut[id]]) { o.tz = CM.teinteDefaut[id]; packsUtiles.add(o.tz); }
+  const x = extrasTenue[id];
+  if (x) {
+    o.fiche = x.fiche; if (x.prix) o.prix = x.prix; if (x.fab) o.fab = x.fab; if (x.plan) o.plan = true; if (x.debl) o.debl = x.debl;
+    if (x.butin.length) o.butin = x.butin; if (x.region.length) o.region = x.region;
+  }
+  objets[id] = o;
+}
+
+// ── Toutes les armes du jeu ──────────────────────────────────────────────────────────────────
+// Sans modèle dans le jeu (une arme de contrat sans blueprint) : fantôme d'une arme de sa catégorie.
+const modeleDeCat = {};
+for (const it of stuff.items) if (it.group === 'weapons' && CM.armes[it.id.toLowerCase()] && !modeleDeCat[it.cat]) modeleDeCat[it.cat] = CM.armes[it.id.toLowerCase()];
+const armesFantomes = [];
+for (const it of stuff.items) {
+  if (it.group !== 'weapons' || /ammunition/.test(it.cat || '')) continue;
+  const id = it.id.toLowerCase(), m = CM.armes[id] || null;
+  const o = { m, b: MODELES_TENUES, slot: 'arme', nom: it.name, rar: it.rarity || null, palier: it.tier || null };
+  if (!m) { if (!modeleDeCat[it.cat]) continue; o.fm = modeleDeCat[it.cat]; armesFantomes.push(it.id); }
   if (CM.teinteDefaut[id] && CM.packs[CM.teinteDefaut[id]]) { o.tz = CM.teinteDefaut[id]; packsUtiles.add(o.tz); }
   const x = extrasTenue[id];
   if (x) {
@@ -181,7 +167,8 @@ const sortie = {
   sets, objets, lieux,
 };
 
-const nArmes = Object.values(objets).filter(o => o.slot === 'arme').length;
+const nArmes = Object.values(objets).filter(o => o.slot === 'arme' && o.m).length;
+if (armesFantomes.length) console.log('Armes sans modèle dans le jeu (fantôme de leur catégorie) : ' + armesFantomes.join(', '));
 console.log(`${Object.keys(objets).length} objets en 3D (${nArmes} armes, ${Object.keys(objets).length - nArmes} pièces), ${sets.length} sets, ${Object.keys(lieux).length} types de lieux sur la carte.`);
 if (sansOptim.length) console.log('Absents de l\'optimiseur (ignorés) : ' + sansOptim.join(', '));
 const nSans = Object.values(sansModele).reduce((n, v) => n + v.length, 0);

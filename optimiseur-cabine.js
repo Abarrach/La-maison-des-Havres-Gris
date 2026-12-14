@@ -5,8 +5,13 @@
 //   Cabine.equiper({ head: entree, chest: …, weapon1: … })   ← le build enregistré
 //   Cabine.essayer({ chest: entree } | null)                  ← essai au survol (façon Pawn)
 //   Cabine.option('rotation' | 'etiquettes', bool), Cabine.recentrer(), Cabine.photo(info)
-// entree = { id, nom, m (modèle .glb sans extension, ou null), sil ('lourde'|'eclaireur'|'distille'),
-//            col (couleur de rareté), icone (url), ligne (sous-titre) }
+//   Cabine.teindre([[r,g,b] ×5] | null)                        ← teinture de maison (null = couleurs d'origine)
+// entree = { id, nom, m (modèle .glb sans extension, ou null), b (dossier du modèle, défaut : celui de
+//            monter()), tz (teinture par défaut de l'objet, [[r,g,b] ×5] ou null), sil ('lourde'|'eclaireur'|'distille'), col (couleur de rareté), icone (url), ligne }
+//
+// Teintures (2026-12-14) : chaque couche de matériau d'une tenue porte sa catégorie k (1..4, lue dans
+// les LayerCategories des matériaux du jeu) ; la couleur k du pack de teinture remplace sa teinte,
+// divisée par la luminance moyenne de sa texture (l) pour garder le grain. Les armes ne sont pas teintes.
 //
 // Les pièces de tenue sont extraites du mesh « corps entier » de leur set : même squelette, même
 // pose, même origine (pieds en 0, face vers +Z, mètres). Elles s'assemblent donc telles quelles.
@@ -15,7 +20,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createMeshFactory } from './planner_mesh.js?v=lot55feuillage';
+import { createMeshFactory } from './planner_mesh.js?v=lot56teinture';
 
 const ARMURE = ['head', 'chest', 'hands', 'legs', 'feet'];
 const ARMES = ['weapon1', 'weapon2'];
@@ -66,7 +71,33 @@ const S = {
   options: { rotation: true, etiquettes: true }, visible: true, anim: 0, vue: null,
   cb: { surClic: null, surSurvol: null }, etiq: null, svg: null, astuce: null, chargement: null,
   couleurs: { accent: '#eba443', signal: '#4fb4ff' },
+  fabriques: new Map(), teinture: null,
 };
+
+// Une fabrique par dossier de modèles : chacune a ses textures de couches (couches.json).
+function fabriquePour(base) {
+  base = base || S.modeles;
+  if (!S.fabriques.has(base)) S.fabriques.set(base, createMeshFactory({ getPiece: () => null, modelsBase: base }));
+  return S.fabriques.get(base);
+}
+
+// Applique la teinture courante aux matériaux à couches d'une pièce (matériaux partagés par
+// géométrie : toutes les copies de la pièce changent ensemble, c'est voulu).
+function teindre(o, e) {
+  const d = S.teinture || (e && e.tz) || null;          // choix du joueur, sinon celle de l'objet
+  o.traverse(x => {
+    const m = x.isMesh && x.material, c = m && m.userData && m.userData.couches, t = m && m.userData.teintes;
+    if (!c || !t) return;
+    for (let i = 0; i < c.length && i < t.length; i++) {
+      const k = c[i].k, dye = d && k > 0 && d[k - 1];
+      if (dye) t[i].set(...dye.map(v => Math.min(4, v / (c[i].l || 1))));
+      else t[i].set(...(c[i].c || [1, 1, 1]));
+    }
+  });
+}
+function teindreTout() {
+  for (const slot of ARMURE) { const a = S.affiche[slot]; if (a && a.obj && a.reel) teindre(a.obj, a.e); }
+}
 
 function lireCouleurs() {
   const st = getComputedStyle(document.body);
@@ -189,8 +220,8 @@ function monter(conteneur, cb = {}) {
   Object.assign(S.ctrl, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 1.3, maxDistance: 7.5,
     minPolarAngle: 0.3, maxPolarAngle: 1.68, autoRotateSpeed: 0.9, rotateSpeed: 0.7 });
   S.racine = new THREE.Group(); S.scene.add(S.racine);
-  S.fabrique = createMeshFactory({ getPiece: () => null, modelsBase: (cb.modeles || '/polarcap/models/') });
   S.modeles = cb.modeles || '/polarcap/models/';
+  S.fabrique = fabriquePour(S.modeles);
   lireCouleurs();
   construireDecor();
   lireCouleurs();
@@ -278,7 +309,7 @@ function brancherSouris() {
 
 // ── Affichage des emplacements ────────────────────────────────────────────────────────────────
 function cleAffichage(slot, e, fantomeSil) {
-  return e ? `${e.id}|${e.m || ''}|${e.col || ''}|${e.essai ? 1 : 0}` : `vide|${fantomeSil}`;
+  return e ? `${e.id}|${e.b || ''}${e.m || ''}|${e.col || ''}|${e.essai ? 1 : 0}` : `vide|${fantomeSil}`;
 }
 // Ce qui est montré : le build, recouvert par l'essai en cours.
 function voulu() {
@@ -290,10 +321,12 @@ function voulu() {
 async function objetPour(slot, e) {
   // Modèle réel ?
   if (e && e.m) {
-    const m = await S.fabrique.loadModel(e.m);
+    const fab = fabriquePour(e.b);
+    const m = await fab.loadModel(e.m);
     if (m) {
       const o = m.clone(true);
-      if (m.userData.couleurs) S.fabrique.couleursDesSommets(o);
+      if (m.userData.couleurs) fab.couleursDesSommets(o);
+      if (ARMURE.includes(slot)) teindre(o, e);
       o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } });
       return { obj: o, reel: true };
     }
@@ -558,6 +591,7 @@ window.Cabine = {
   monter,
   equiper(loadout) { S.base = loadout || {}; majAffichage(); },
   essayer(e) { S.essai = e && Object.keys(e).length ? e : null; majAffichage(); },
+  teindre(dyes) { S.teinture = dyes || null; teindreTout(); demarrer(); },
   option(k, v) { S.options[k] = v; if (k === 'etiquettes' && S.etiq) S.etiq.hidden = S.svg.hidden = !v; demarrer(); },
   recentrer: () => recentrer(),
   zoomSur,

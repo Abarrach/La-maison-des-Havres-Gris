@@ -135,7 +135,7 @@ function infoMateriau(nom) {
     const parent = principal.Properties && principal.Properties.Parent;   // peut être null (référence vide)
     doc = parent && parent.ObjectPath ? lireMat(nomDepuisChemin(parent.ObjectPath)) : null;
   }
-  let textures = null, grille = null, couleurPlate = null;
+  let textures = null, grille = null, couleurPlate = null, categories = null;
   const teintes = {}, repetitions = {}, surcharges = {};
   // Véhicules : leur peinture est personnalisable, la texture de base est blanche et la couleur
   // par défaut (celle du pack de teintes de la faction) est dans « Layer Override - ColorTint ».
@@ -145,6 +145,11 @@ function infoMateriau(nom) {
   const vehicule = SURCHARGES || MATS_SURCHARGE.has(nom) || chaine.some(({ ex }) => ex.some(e => /^MI?_DuneMaster_(LayeredMaterial_)?Vehicles?$/.test(e.Name || '')));
   for (const { ex, props } of chaine) {
     if (!grille && props.OpaqueLayerIndexMap && props.OpaqueLayerIndexMap.ObjectPath) grille = nomDepuisChemin(props.OpaqueLayerIndexMap.ObjectPath);
+    // Catégorie de teinture de chaque couche (2026-12-14, cabine d'essayage) : 0 = pas de teinture,
+    // 1..4 = TransmogLayer1..4 (enum ETransmogPerLayerCategory). La couleur n du pack de teinture
+    // va sur les couches de catégorie n. Le matériau le plus proche fait foi.
+    const sl = props.StaticParametersRuntime && props.StaticParametersRuntime.StaticLayerData;
+    if (!categories && sl && sl[0] && Array.isArray(sl[0].LayerCategories) && sl[0].LayerCategories.some(Boolean)) categories = sl[0].LayerCategories;
     for (const v of props.ScalarParameterValues || []) {
       if (v.ParameterInfo.Name === 'Layer Tiling' && !(v.ParameterInfo.Index in repetitions)) repetitions[v.ParameterInfo.Index] = v.ParameterValue;
     }
@@ -161,7 +166,7 @@ function infoMateriau(nom) {
       if (tab) textures = tab.Properties.Textures.map(t => nomDepuisChemin(t && t.ObjectPath));
     }
   }
-  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate } : null);
+  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate, categories } : null);
 }
 
 // ── 3. PNG (8 bits, non entrelacé) et couleurs moyennes ────────────────────────────
@@ -287,7 +292,16 @@ function colorer(nomModele) {
           const tex = info.textures[couche] || null, tn = teinteCouche(info, couche);
           if (tex) texturesUtilisees.add(tex);
           locales.set(couche, table.length);
-          table.push({ t: tex, c: tn.map(v => +Math.min(4, Math.max(0, v)).toFixed(4)) });
+          const entree = { t: tex, c: tn.map(v => +Math.min(4, Math.max(0, v)).toFixed(4)) };
+          // Couche teignable : sa catégorie (k) et la luminance moyenne de sa texture (l), pour qu'une
+          // teinture remplace la couleur en gardant le grain (même règle que les surcharges).
+          const k = info.categories && info.categories[couche];
+          if (k > 0) {
+            const m = tex && moyenne(tex);
+            entree.k = k;
+            entree.l = +(m ? Math.max(0.05, 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) : 1).toFixed(4);
+          }
+          table.push(entree);
         }
         return locales.get(couche);
       };

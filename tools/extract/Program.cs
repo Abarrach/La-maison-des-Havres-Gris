@@ -36,7 +36,9 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Serilog;
 
-Log.Logger = new LoggerConfiguration().MinimumLevel.Error().WriteTo.Console().CreateLogger();
+// DUNE_LOG=debug : journal détaillé de CUE4Parse (exceptions de désérialisation avalées sinon).
+var niveauLog = Environment.GetEnvironmentVariable("DUNE_LOG") == "debug" ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Error;
+Log.Logger = new LoggerConfiguration().MinimumLevel.Is(niveauLog).WriteTo.Console().CreateLogger();
 
 // ── Arguments ─────────────────────────────────────────────────────────────────────
 string? Arg(string nom)

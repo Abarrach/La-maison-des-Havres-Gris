@@ -150,6 +150,9 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
     }
     const m = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
       transparent: opacity < 1, opacity });
+    // Table des couches et teintes VIVANTES (mêmes Vector3 que l'uniform) : la cabine d'essayage
+    // de l'optimiseur y applique les teintures de maison sans recompiler (couche.k = catégorie).
+    m.userData.couches = geo.userData.couches; m.userData.teintes = teintes;
     m.onBeforeCompile = sh => {
       sh.uniforms.uCouches = { value: couches.tex };
       sh.uniforms.uTexCouche = { value: texs };

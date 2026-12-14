@@ -836,18 +836,19 @@ Principes : **déterministe** (pas de LLM dans l'optimiseur), **pas de score glo
 
 Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et armes en set ou pièce par pièce,
 puis se faire une liste de loot avec les emplacements ». Choix de l'utilisateur : dans l'optimiseur,
-Fosse Polaire d'abord, **sans teintures** pour cette première version.
+Fosse Polaire d'abord, **sans teintures** pour cette première version. Puis (même jour) : **toutes les tenues du jeu, DLC
+compris, et les teintures de maison**, cherchées dans les fichiers du jeu (voir « Toutes les tenues et teintures » plus bas).
 
 - **Où** : panneau « Cabine d'essayage » en tête de la colonne centrale de `optimiseur.html` (repliable),
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=1">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=3">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
   - Les `.glb` restent dans `polarcap/models/`, déjà en production (gitignorés comme tout dossier `models/`).
-    `planner_mesh.js?v=lot55feuillage` est partagé avec la page Fosse Polaire.
+    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot56teinture` (teintes exposées).
 - **Ce qu'on voit** :
   - Le build en 3D sur un socle, avec une étiquette par pièce (icône, nom, armure/froid ou DPS) reliée par un trait.
   - Les armes debout de part et d'autre des jambes.
@@ -870,8 +871,8 @@ Fosse Polaire d'abord, **sans teintures** pour cette première version.
   - lieux nommés de `stuff_loot.json` avec leur %. Ils sont fusionnés avec le butin quand c'est le même lieu (`CAB_LIEU_FR`).
   Chaque ligne est cochable « obtenu » (`localStorage.optim_loot_ok`). Le bouton « Copier pour Discord » copie la liste en texte.
 - **Limites assumées** :
-  - Seules 3 silhouettes d'armure existent (lourde, éclaireur, distille isolé). Les uniques (auditeur, Larik, liquidateur, Brassarin,
-    Hannivar, Clairby) partagent le mesh de leur set de base : **sans teintures, ils ont le même rendu**. C'est la suite logique (voir
+  - (Dépassé le jour même : toutes les tenues ont leur modèle et les uniques leur teinture par défaut, voir plus bas.)
+    Première version : 3 silhouettes d'armure (lourde, éclaireur, distille isolé), uniques au rendu de leur set de base. C'est la suite logique (voir
     « Teintures des maisons » plus haut : la correspondance couleur → couche est à caler armure par armure ; le shader
     de `planner_mesh.js` a déjà une teinte par couche, `uTeinte`).
   - 11 armes en 3D. LMG1, Kindjal1 et Sword1 ont un modèle mais ne sont pas dans la base de l'optimiseur. Le découpeur « Spécialiste »
@@ -889,7 +890,52 @@ Fosse Polaire d'abord, **sans teintures** pour cette première version.
   - **Chemins absolus obligatoires** (`/polarcap/models/`, `/polarcap/img/…`) : en `/v2/` il n'y a pas de dossier `polarcap/`, un chemin
     relatif donnait des 404 sur tous les `.glb` et un socle vide (vu au premier déploiement /v2). Si les modèles ne répondent pas,
     la scène affiche maintenant « Modèles 3D introuvables » au lieu de rester muette.
-- **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json` (les modèles et `planner_mesh.js` sont déjà en prod).
+- **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json`, `planner_mesh.js` et le dossier
+  **`cabine/models/`** entier (gitignoré, ~38 Mo : 130 `.glb` + `couches/` + `couches.json`), à la RACINE du site (chemin absolu
+  `/cabine/models/`, valable aussi depuis /v2). Les armes restent dans `polarcap/models/`, déjà en prod.
+
+##### Toutes les tenues et teintures (2026-12-14, suite)
+
+Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et les teintures « forcément dans le code ».
+
+- **Chaîne** : `node tools/build_cabine_modeles.js` puis `node tools/build_cabine.js`.
+  1. Export du jeu (DuneExtract) : `CDT_Items_Wearables` (objet → ligne Mutable), `CDT_BaseItems` (teinture par défaut de
+     chaque objet), `Systems/Customization/` (packs de teinture, nuanciers, noms en jeu).
+  2. Export des meshes « corps entier » listés dans **`tools/cabine_tenues.json`** (LOD1 : moitié moins de sommets, invisible à
+     cette taille ; le LOD0 pesait ~4 Mo par tenue), dans `J:/Download/dune_extract/cabine/brut` (hors dépôt, `--brut=`).
+  3. Découpage par matériau, une pièce par emplacement (`build_apercu_composites.js`) → `CAB_<set>_<emplacement>`.
+  4. Coloration à couches (`build_colored_models.js --surcharges`) dans `cabine/models/`, avec la catégorie de teinture
+     de chaque couche. Index écrit dans `tools/cabine_modeles.json` (généré, commité : `build_cabine.js` le lit).
+- **Résultat** : les 313 vêtements de l'optimiseur ont un modèle 3D (30 meshes, 130 pièces), 55 tenues complètes dans la bande
+  « Essayer », filtrables Lourdes / Légères / Distilles.
+- **Lien objet → mesh** : il n'est PAS lisible dans le client. Il est compilé dans le programme Mutable
+  (`Characters/Player/MutableDev/CharacterCustomizer_RigUpdate`), que CUE4Parse ne décode pas pour cette version du moteur
+  (« Read size is smaller than zero » dans `FState.ReadFString`). Les `Customization/Clothing/MeshVariants/*_MeshData`
+  ne renvoient qu'à la ligne Mutable. D'où la table `tools/cabine_tenues.json`, choisie par le nom et **vérifiée à l'œil contre
+  les icônes**. Piège : « ScavengerRags02 » n'est PAS `Scavenger_Kit2` (chapeau large) mais `Smug_ScavengerSuit` (capuche,
+  masque, chiffon rouge). Une entrée `"meme"` reprend le mesh d'une autre (lignes `_Footwear`, `_Tier3`, `_Mask`…).
+- **Teintures, mécanisme du jeu** (tout vient des fichiers) :
+  - Pack : `DyePacks/*/DA_DyePack_*`, `m_Dyes` = 5 couleurs (linéaires + hex).
+  - Chaque matériau à couches porte `StaticParametersRuntime.StaticLayerData[0].LayerCategories` : une valeur par couche,
+    enum `ETransmogPerLayerCategory` (0 = pas de teinture, 1..4 = TransmogLayer1..4). **La couleur n du pack va sur les couches
+    de catégorie n** (paramètre `Transmog Override - ColorTint`). Contrôle : les surcharges par défaut du matériau tombent
+    juste (cat. 1 = rouge, 2 = blanc, 3 = brun, 4 = bleu sur WaterS). La 5e couleur des packs n'a pas de catégorie.
+  - Teinture par défaut d'un objet : `CDT_BaseItems.DefaultCustomization.DyePack` (198 vêtements sur 313). C'est elle qui donne
+    leur couleur aux uniques sur le même mesh que la version commune (Exécuteur = pack Kirab, bleu-noir ; Auditeur = PolarGuards ;
+    serviteur du palais = BloodLine_Reward, vert). Sans elle, le rendu ne correspondait pas aux icônes.
+  - Nuanciers en vente : `Clothing/Swatches/DA_Swatch_Cloth_<Maison>_<ArmorHeavy|ArmorLight|Stillsuit>_01`, **même pack pour les
+    trois classes**. 51 teintures de vêtements proposées (38 maisons et factions, 13 autres), dédupliquées par pack, nom en jeu
+    (« Skin de la Maison Atréides » → « Maison Atréides »). Les fichiers montrent un PNJ `Landsraad_CosmVendor_Arrakeen`
+    (marchand de cosmétiques du Landsraad à Arrakeen) : prix et conditions de vente non cherchés.
+  - Rendu : `build_colored_models.js` ajoute à chaque couche `k` (catégorie) et `l` (luminance moyenne de sa texture).
+    `planner_mesh.js` garde sur le matériau `userData.couches` + `userData.teintes` (les Vector3 de l'uniform), et
+    `Cabine.teindre(pack)` remplace la teinte par `couleur / l`, comme les surcharges : le grain de la texture reste.
+    Choix « ∅ Origine » = la teinture par défaut de chaque objet. Les armes ne sont pas teintes. Choix mémorisé dans
+    `localStorage.optim_cab_teinte`.
+- **Limites** :
+  - Mesh masculin seulement.
+  - Certaines textures de couche manquent à l'extraction (`T_MLS_Neut_Ceramic_Glazed_01_D`) : couleur moyenne à la place.
+  - Les objets dont le mesh n'existe que dans un pak de DLC non monté resteraient en silhouette : aucun pour l'instant.
 
 ---
 
@@ -2202,9 +2248,8 @@ Passe « Modèles 3D » en fin de `build_apercu_polarcap.js` :
     par classe d'armure (37 maisons).
   - Teinture par défaut d'un objet : `CDT_BaseItems.DefaultCustomization.DyePack`.
     Exemples : `DA_DyePack_PolarGuards` pour la version de base, `Kenola` / `Tsei` / `Maask`… pour les uniques.
-  - **Ce qui manque** : quelle couleur (1 à 5) va sur quelle couche de l'armure. Le lien passe par Mutable (`MutableRowName`), compilé,
-    et les matériaux ne marquent « Tintable » que 2 couches de plastique.
-    Pour un rendu fidèle, il faudra caler la correspondance armure par armure contre les icônes teintes du jeu.
+  - ~~Ce qui manque : quelle couleur va sur quelle couche~~ **Trouvé le 2026-12-14** : `LayerCategories` des matériaux
+    (voir « Toutes les tenues et teintures » dans la section Optimiseur / cabine d'essayage).
   - `T_UI_Crafting_Icon_Modifier_Default_D`, `T_UI_PlaceholderIcon_D`, badge WIP.
   - L'icône de petite citerne sur les brevets `MTX_`/`Event_`/`Console_`.
   - 36 fiches concernées : la page rend leur vignette depuis le modèle 3D.

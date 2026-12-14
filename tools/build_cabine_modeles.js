@@ -102,9 +102,15 @@ const tousJson = {};
 const vetements = (Object.values(tousJson).find(o => o.Name === 'CDT_Items_Wearables') || {}).Rows || {};
 // objet (identifiant en minuscules, comme stuff_data.json) → ligne Mutable
 const objets = {};
+// Emplacements occupés en jeu : EquipLocation est un masque de bits (1 tête, 2 torse, 4 jambes, 8 mains,
+// 16 pieds). Une combinaison de distille vaut 6 (torse + jambes), une antiradiations 31 (les cinq) : en jeu,
+// les équiper retire les pièces de ces emplacements. Seuls les objets à plusieurs emplacements sont gardés.
+const emplacements = {};
 for (const [id, r] of Object.entries(vetements)) {
   const mr = r.EquipableStats && r.EquipableStats.MutableRowName;
   if (mr && mr !== 'None') objets[id.toLowerCase()] = mr;
+  const loc = r.EquipableStats && r.EquipableStats.EquipLocation;
+  if (loc & 31 && (loc & 31) & ((loc & 31) - 1)) emplacements[id.toLowerCase()] = loc & 31;
 }
 // Teinture par défaut de chaque vêtement (null pour les objets « de base » : couleurs du matériau).
 const nomObjet = p => p && String(p.ObjectName || '').split("'")[1];
@@ -229,5 +235,5 @@ const faits = aColorer.filter(n => fs.existsSync(path.join(SORTIE, n + '.glb')))
 for (const id of Object.keys(armes)) if (!fs.existsSync(path.join(SORTIE, armes[id] + '.glb'))) delete armes[id];
 fs.writeFileSync(path.join(RACINE, 'tools', 'cabine_modeles.json'), JSON.stringify({
   _note: 'Écrit par tools/build_cabine_modeles.js : set Mutable → modèle de chaque emplacement (cabine/models/). Ne pas éditer.',
-  lod: +LOD, tenues: index, objets, armes, teinteDefaut, packs, teintures }, null, 1));
+  lod: +LOD, tenues: index, objets, emplacements, armes, teinteDefaut, packs, teintures }, null, 1));
 console.log(`\n${Object.keys(armes).length} arme(s) en 3D. ${faits.length}/${aColorer.length} modèle(s) dans ${path.relative(RACINE, SORTIE)}`);

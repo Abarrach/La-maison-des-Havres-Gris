@@ -9,7 +9,9 @@
 //            monter()), d (teinture à appliquer, [[r,g,b] ×5] : choix du joueur pour cet emplacement,
 //            sinon la teinture par défaut de l'objet ; null = couleurs du matériau), fm (modèle
 //            fantôme d'une arme sans modèle : une arme de sa classe), sil ('lourde'|'eclaireur'|'distille'),
-//            col (couleur de rareté), icone (url), ligne }
+//            col (couleur de rareté), icone (url), ligne, couvre (autres emplacements que la pièce
+//            occupe en jeu : ['legs'] pour une combinaison de distille, les quatre autres pour une antiradiations) }
+// Un emplacement couvert par une autre pièce n'a pas de modèle : sa carte dit par quelle pièce.
 // Changer la teinture = rappeler equiper()/essayer() avec un autre d : la pièce n'est pas rechargée.
 //
 // Teintures (2026-12-14) : chaque couche de matériau d'une tenue porte sa catégorie k (1..4, lue dans
@@ -311,10 +313,16 @@ function brancherSouris() {
 function cleAffichage(slot, e, fantomeSil) {
   return e ? `${e.id}|${e.b || ''}${e.m || ''}|${e.col || ''}|${e.essai ? 1 : 0}` : `vide|${fantomeSil}`;
 }
-// Ce qui est montré : le build, recouvert par l'essai en cours.
+// Ce qui est montré : le build, recouvert par l'essai en cours. Puis les emplacements occupés par une
+// autre pièce (EquipLocation du jeu) : vides, avec le nom de la pièce qui les couvre dans v.couvert.
+// Une pièce essayée l'emporte sur celle du build qui la chevaucherait, comme en jeu où la dernière équipée reste.
 function voulu() {
-  const v = {};
+  const v = {}, couvert = {};
   for (const k of [...ARMURE, ...ARMES]) v[k] = (S.essai && k in S.essai) ? S.essai[k] : (S.base[k] || null);
+  const couvre = e => (e && e.couvre) || [];
+  for (const k of ARMURE) if (v[k] && !v[k].essai && couvre(v[k]).some(c => v[c] && v[c].essai)) v[k] = null;
+  for (const k of ARMURE) for (const c of couvre(v[k])) { couvert[c] = v[k].nom; v[c] = null; }
+  v.couvert = couvert;
   return v;
 }
 
@@ -366,11 +374,10 @@ async function majAffichage() {
     const v = voulu();
     // Silhouette des fantômes : celle du torse montré (sinon légère), pour que les vides épousent la tenue.
     S.silFantome = (v.chest && v.chest.sil) || 'eclaireur';
-    const torseCombi = v.chest && v.chest.sil === 'distille';
     const travaux = [];
     for (const slot of [...ARMURE, ...ARMES]) {
       let e = v[slot];
-      const cle = (slot === 'legs' && !e && torseCombi) ? 'masque' : cleAffichage(slot, e, S.silFantome);
+      const cle = v.couvert[slot] ? 'masque' : cleAffichage(slot, e, S.silFantome);
       const cur = S.affiche[slot];
       if (cur && cur.cle === cle) {
         // Même objet : seule la teinture a pu changer.
@@ -379,7 +386,7 @@ async function majAffichage() {
       }
       const jeton = (S.jetons[slot] || 0) + 1; S.jetons[slot] = jeton;
       travaux.push((async () => {
-        // Combinaison de distille : elle couvre les jambes, pas de fantôme de pantalon par-dessus.
+        // Emplacement couvert (combinaison de distille sur les jambes…) : rien, pas même un fantôme.
         // Arme vide : socle seul, pas de fusil fantôme.
         const res = (cle === 'masque' || (ARMES.includes(slot) && !e)) ? null : await objetPour(slot, e);
         if (S.jetons[slot] !== jeton) return;               // un autre essai est passé entre-temps
@@ -453,7 +460,8 @@ function majEtiquettes(dt = 0) {
   const vues = new Set();
   const items = [];
   for (const slot of [...ARMURE, ...ARMES]) {
-    const e = v[slot]; if (!e || !montrer) continue;
+    // Emplacement couvert par une autre pièce : une carte qui le dit, sans objet.
+    const e = v[slot] || (v.couvert[slot] ? { couvert: v.couvert[slot] } : null); if (!e || !montrer) continue;
     ancreMonde(slot, _v).project(S.camera);
     if (_v.z > 1) continue;
     items.push({ slot, e, ax: (_v.x + 1) / 2 * w, ay: (1 - _v.y) / 2 * h });
@@ -508,7 +516,7 @@ function majEtiquettes(dt = 0) {
   for (const i of items) {
     vues.add(i.slot);
     let el = S.etiq.querySelector(`[data-slot="${i.slot}"]`);
-    const sig = `${i.e.id}|${i.e.essai ? 1 : 0}|${i.e.ligne || ''}|${i.e.m ? 1 : 0}|${compact ? 1 : 0}`;
+    const sig = i.e.couvert ? `couvert|${i.e.couvert}|${compact ? 1 : 0}` : `${i.e.id}|${i.e.essai ? 1 : 0}|${i.e.ligne || ''}|${i.e.m ? 1 : 0}|${compact ? 1 : 0}`;
     if (!el) { el = document.createElement('button'); el.type = 'button'; el.className = 'cab-et'; el.dataset.slot = i.slot; S.etiq.appendChild(el);
       el.addEventListener('click', () => { zoomSur(i.slot); if (S.cb.surClic) S.cb.surClic(el.dataset.slot); });
       el.addEventListener('mouseenter', () => { S.survol = el.dataset.slot; });
@@ -516,10 +524,19 @@ function majEtiquettes(dt = 0) {
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig;
       el.style.setProperty('--rc', i.e.col || 'var(--hg-accent)');
-      el.classList.toggle('essai', !!i.e.essai); el.classList.toggle('compact', compact); el.classList.toggle('sans3d', !i.e.m);
+      el.classList.toggle('essai', !!i.e.essai); el.classList.toggle('compact', compact); el.classList.toggle('sans3d', !i.e.m && !i.e.couvert);
+      el.classList.toggle('couvert', !!i.e.couvert);
+      if (i.e.couvert) {
+        delete el.dataset.item;
+        el.innerHTML = `<span class="ic">—</span>` + (compact ? '' :
+          `<span class="tx"><span class="sl">${LIBELLE[i.slot]} · <i>couvert par</i></span><span class="nm">${esc(i.e.couvert)}</span></span>`);
+        el.dataset.tip = `${LIBELLE[i.slot]} : emplacement occupé par ${i.e.couvert}, comme en jeu`;
+      } else {
+      delete el.dataset.tip;
       el.dataset.item = i.e.id;
       el.innerHTML = `<span class="ic">${i.e.icone ? `<img src="${i.e.icone}" alt="" onerror="this.remove()">` : ''}</span>` + (compact ? '' :
         `<span class="tx"><span class="sl">${i.e.essai ? '<b>ESSAI</b> · ' : ''}${LIBELLE[i.slot]}${i.e.m ? '' : ' · <i>sans 3D</i>'}</span><span class="nm">${esc(i.e.nom)}</span>${i.e.ligne ? `<span class="li">${esc(i.e.ligne)}</span>` : ''}</span>`);
+      }
     }
     el.style.transform = `translate(${Math.round(i.x)}px, ${Math.round(i.y)}px)`;
     el.classList.toggle('vise', S.survol === i.slot);

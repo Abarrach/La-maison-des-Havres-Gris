@@ -74,6 +74,7 @@ const setMutable = (mr, slot) => {
   const s = mr.replace(/^(Top|Hands|Helmet|Bottom|Feet)_/, '');
   return [s, s.replace(/_[^_]+$/, '')].find(k => CM.tenues[k] && CM.tenues[k].pieces[slot]) || s.replace(/_[^_]+$/, '');
 };
+const BIT_EMPL = { head: 1, chest: 2, legs: 4, hands: 8, feet: 16 };   // EquipLocation du jeu (masque de bits)
 const sansModele = {}, packsUtiles = new Set();
 for (const it of stuff.items) {
   if (it.group !== 'garment') continue;
@@ -82,6 +83,9 @@ for (const it of stuff.items) {
   const t = mr && CM.tenues[setMutable(mr, slot)], m = t && t.pieces[slot];
   if (!m) { const k = mr ? setMutable(mr, slot) : '(pas de ligne Mutable)'; (sansModele[k] = sansModele[k] || []).push(it.id); continue; }
   const o = { m, b: MODELES_TENUES, slot, nom: it.name, rar: it.rarity || null, palier: it.tier || null, sil: t.sil };
+  // Autres emplacements occupés en jeu (combinaison de distille : les jambes ; antiradiations : tout).
+  const loc = (CM.emplacements || {})[id];
+  if (loc) { const c = Object.entries(BIT_EMPL).filter(([k, b]) => k !== slot && (loc & b)).map(([k]) => k); if (c.length) o.couvre = c; }
   // Teinture par défaut de l'objet (son aspect en jeu sans nuancier appliqué) : un nom de pack.
   if (CM.teinteDefaut[id] && CM.packs[CM.teinteDefaut[id]]) { o.tz = CM.teinteDefaut[id]; packsUtiles.add(o.tz); }
   const x = extrasTenue[id];

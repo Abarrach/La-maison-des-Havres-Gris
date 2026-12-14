@@ -529,6 +529,11 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
 .cab-et.essai{border-style:dashed;border-color:var(--hg-accent-hi);animation:cabPulse 1.6s ease-in-out infinite;}
 .cab-et.compact{width:44px;height:44px;padding:4px;justify-content:center;}
 .cab-et.compact::before{display:none;}
+/* Emplacement occupé par une autre pièce (combinaison de distille sur les jambes…) : carte en retrait. */
+.cab-et.couvert{opacity:.62;border-style:dashed;background:rgba(10,7,4,.55);}
+.cab-et.couvert .ic{color:var(--hg-text-3);font-size:1.1rem;}
+.cab-et.couvert .nm{font-weight:500;font-style:italic;color:var(--hg-text-2);}
+.cab-et.couvert .li{color:var(--hg-text-3);font-family:inherit;}
 @keyframes cabPulse{50%{box-shadow:0 0 0 1px var(--hg-accent-hi),0 0 24px var(--hg-accent-glow);}}
 .cab-charge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font-size:.85rem;color:var(--hg-text-2);letter-spacing:.06em;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.45);}
 .cab-vide{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:4;text-align:center;pointer-events:none;width:min(400px,86%);padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.62);border:1px solid var(--hg-line-strong);backdrop-filter:blur(4px);}
@@ -1064,9 +1069,11 @@ function buildToParam(){try{return btoa(unescape(encodeURIComponent(JSON.stringi
 function paramToBuild(s){try{s=s.replace(/-/g,'+').replace(/_/g,'/');const b=JSON.parse(decodeURIComponent(escape(atob(s))));return (b&&typeof b==='object')?b:null;}catch(e){return null;}}
 function loadBuild(){
   const m=(location.hash||'').match(/[#&]b=([^&]+)/);
-  if(m){const b=paramToBuild(m[1]);if(b){BUILD=b;if(!BUILD.skills)BUILD.skills=[];saveBuild();return;}}
+  if(m){const b=paramToBuild(m[1]);if(b){BUILD=b;if(!BUILD.skills)BUILD.skills=[];appliquerCouverture(BUILD);saveBuild();return;}}
   try{BUILD=JSON.parse(localStorage.getItem('stuffBuild')||'{}')||{};}catch(e){BUILD={};}
   if(!BUILD.skills)BUILD.skills=[];
+  // Build enregistré avant la règle des emplacements : combinaison + pantalon → on garde la combinaison.
+  if(appliquerCouverture(BUILD).length)saveBuild();
 }
 function shareBuild(){
   const url=location.origin+location.pathname+'#b='+buildToParam();
@@ -2321,7 +2328,9 @@ function equip(id){
   if(!pkSlot)return;const slotKey=pkSlot.key;
   // Une AUTRE pièce arrive sans augment : ceux de l'emplacement appartenaient à l'objet remplacé (ils ne suivent pas).
   if(BUILD[slotKey]!==id&&BUILD.augments)delete BUILD.augments[slotKey];
-  BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];saveBuild();const it=itemById(id);closePicker();renderAll();flashSlot(slotKey);
+  BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];const retires=appliquerCouverture(BUILD,slotKey);
+  saveBuild();const it=itemById(id);closePicker();renderAll();flashSlot(slotKey);
+  if(retires.length&&it)cabToast(`Retiré : ${retires.join(', ')} — en jeu, ne se porte pas avec ${it.name}`);
   if(it&&(it.group==='weapons'||it.group==='garment')){const sel=document.getElementById('recipe-select');if(sel)sel.value=slotKey;showRecipe(id,slotKey);}}
 function unequip(slotKey){delete BUILD[slotKey];if(BUILD.augments)delete BUILD.augments[slotKey];saveBuild();renderAll();}
 // Limite du jeu : 3 capacités + 3 techniques équipées (les attributs passifs ne sont pas limités).
@@ -2459,6 +2468,7 @@ function loadBT(id){
   for(const [sk,v] of Object.entries(bt.equip)){if(isWeaponSlot(sk))btSetWeapon(nb,sk,v);else nb[sk]=v;}
   for(const sk of ARMOR_SLOTS)if(nb[sk])btArmorAugs(nb,sk,bt.armorAugs||[]);
   nb.skills=bt.skills.map(sid=>{const s=skillById(sid);return s?{id:sid,lvl:s.maxLevel||1}:null;}).filter(Boolean);
+  appliquerCouverture(nb);
   const snap=btClone(nb);delete snap.opts;
   nb.ref={id:bt.id,snap};
   BUILD=nb;dockSlot=heroKey=nb.weapon1?'weapon1':'weapon2';
@@ -2493,6 +2503,16 @@ function btApplyVar(bi,vi,oi){
     const i=BUILD.skills.findIndex(x=>v.options.includes(x.id));const s=skillById(o);
     const e={id:o,lvl:(s&&s.maxLevel)||1};
     if(i>=0)BUILD.skills[i]=e;else BUILD.skills.push(e);
+  }
+  if(v.type==='piece'||v.type==='set'){
+    // Une combinaison antiradiations occupe les cinq emplacements : la quitter rend les pièces de la référence.
+    const snap=(BUILD.ref||{}).snap;
+    if(snap)for(const sk of ARMOR_SLOTS)if(!BUILD[sk]&&snap[sk]&&!ARMOR_SLOTS.some(o=>BUILD[o]&&couvreDe(BUILD[o]).includes(sk))){
+      BUILD[sk]=snap[sk];
+      if(snap.augments&&snap.augments[sk]){if(!BUILD.augments)BUILD.augments={};BUILD.augments[sk]=btClone(snap.augments[sk]);}
+      if(snap.grades&&snap.grades[sk]!=null){if(!BUILD.grades)BUILD.grades={};BUILD.grades[sk]=snap.grades[sk];}
+    }
+    appliquerCouverture(BUILD,v.type==='piece'?v.slot:'chest');
   }
   saveBuild();renderAll();
   if(v.slot&&!isWeaponSlot(v.slot))flashSlot(v.slot);
@@ -2654,6 +2674,21 @@ const cabLieu=l=>CAB_LIEU_FR[l]||l;
 const cabN=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 function cabItem(idLower){return CAB_ITEMS.get(String(idLower||'').toLowerCase())||null;}
 function cabObj(it){return (CAB&&it)?CAB.objets[(it.id||'').toLowerCase()]||null:null;}
+// Emplacements occupés en jeu (EquipLocation, masque de bits lu dans les fichiers du jeu) : une combinaison
+// de distille prend le torse ET les jambes, une antiradiations les cinq. Le jeu retire les pièces qui se
+// chevauchent ; l'optimiseur fait de même, sinon l'armure du pantalon s'ajoutait à celle de la combinaison
+// (et la cabine montrait un pantalon par-dessus). La pièce de l'emplacement prioritaire reste.
+function couvreDe(id){const o=(id&&CAB)?CAB.objets[String(id).toLowerCase()]:null;return (o&&o.couvre)||[];}
+function appliquerCouverture(b,prio){
+  const retires=[], p=ARMOR_SLOTS.includes(prio)?prio:'chest', ordre=[p,...ARMOR_SLOTS.filter(k=>k!==p)];
+  const retirer=k=>{const it=itemById(b[k]);retires.push(it?it.name:b[k]);delete b[k];if(b.augments)delete b.augments[k];if(b.grades)delete b.grades[k];};
+  for(const k of ordre){
+    if(!b[k])continue;
+    for(const c of couvreDe(b[k]))if(b[c])retirer(c);
+    for(const o of ARMOR_SLOTS)if(o!==k&&b[o]&&couvreDe(b[o]).includes(k))retirer(o);
+  }
+  return retires;
+}
 function cabLigne(it,slotKey,essai){
   if(!it)return '';
   const g=essai?maxGrade(it):getGrade(slotKey,it);
@@ -2665,13 +2700,15 @@ function cabEntree(it,slotKey,essai){
   if(!it)return null;
   const o=cabObj(it);
   const tz=o&&o.tz&&CAB.packs?CAB.packs[o.tz]||null:null, t=cabTeinture(cabTeinteId(slotKey));
-  return {id:it.id,nom:it.name,m:o?o.m:null,b:o?o.b:null,fm:o?o.fm||null:null,d:t?t.d:tz,sil:(o&&o.sil)||CAB_SIL_CAT[subOf(it)]||'eclaireur',col:rarCol(it),icone:iconUrl(it.icon),ligne:cabLigne(it,slotKey,essai),essai:!!essai};
+  return {id:it.id,nom:it.name,m:o?o.m:null,b:o?o.b:null,fm:o?o.fm||null:null,couvre:(o&&o.couvre)||null,d:t?t.d:tz,sil:(o&&o.sil)||CAB_SIL_CAT[subOf(it)]||'eclaireur',col:rarCol(it),icone:iconUrl(it.icon),ligne:cabLigne(it,slotKey,essai),essai:!!essai};
 }
 // Calcul « et si » : le build avec l'essai à la place (grade max, sans les augments de l'objet remplacé).
 function cabAvecEssai(map,fn){
   const sv={}, g=BUILD.grades, a=BUILD.augments;
   BUILD.grades=Object.assign({},g); BUILD.augments=Object.assign({},a);
-  for(const [k,id] of Object.entries(map)){sv[k]=BUILD[k];if(BUILD[k]!==id){BUILD[k]=id;delete BUILD.grades[k];delete BUILD.augments[k];}}
+  for(const k of new Set([...Object.keys(map),...ARMOR_SLOTS]))sv[k]=BUILD[k];
+  for(const [k,id] of Object.entries(map)){if(BUILD[k]!==id){BUILD[k]=id;delete BUILD.grades[k];delete BUILD.augments[k];}}
+  appliquerCouverture(BUILD,map.chest?'chest':Object.keys(map).find(k=>ARMOR_SLOTS.includes(k)));
   try{return fn();}
   finally{for(const k of Object.keys(sv)){if(sv[k]===undefined)delete BUILD[k];else BUILD[k]=sv[k];}
     if(g===undefined)delete BUILD.grades;else BUILD.grades=g; if(a===undefined)delete BUILD.augments;else BUILD.augments=a;}
@@ -2822,6 +2859,8 @@ function cabToast(txt,annuler){
 function cabEquiper(map,txt){
   const avant=JSON.stringify(BUILD);
   for(const [k,id] of Object.entries(map)){if(BUILD[k]!==id){BUILD[k]=id;if(BUILD.augments)delete BUILD.augments[k];if(BUILD.grades)delete BUILD.grades[k];}}
+  const retires=appliquerCouverture(BUILD,map.chest?'chest':Object.keys(map).find(k=>ARMOR_SLOTS.includes(k)));
+  if(retires.length)txt+=` · retiré : ${retires.join(', ')}`;
   saveBuild(); renderAll();
   cabToast(txt,()=>{BUILD=JSON.parse(avant);if(!BUILD.skills)BUILD.skills=[];saveBuild();renderAll();});
 }
@@ -2985,6 +3024,6 @@ function lootCopier(){
   }
 })();
 </script>
-<script type="module" src="optimiseur-cabine.js?v=5"></script>
+<script type="module" src="optimiseur-cabine.js?v=6"></script>
 </body>
 </html>

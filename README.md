@@ -844,7 +844,7 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=5">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=6">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
@@ -999,6 +999,36 @@ l'a laissée** (`CAB_OPTS.repliee`, `localStorage.optim_cab`). On la déplie ave
 3D n'est pas montée** (`cabMonter()` attend, appelé depuis `cabReplier()` au premier dépliage) : aucun modèle `.glb` téléchargé
 pour qui la garde repliée ; le message « La 3D n'a pas pu se charger » part lui aussi du dépliage. Vérifié : première visite
 dépliée (7 étiquettes) ; repliée puis rechargée = repliée, 0 modèle chargé ; dépliée puis rechargée = dépliée ; aucune erreur.
+
+##### Combinaisons qui occupent plusieurs emplacements (2026-12-14, suite)
+
+Retour joueur : « sur les distilles, j'ai l'impression que c'est souvent le même pantalon ». C'était le pantalon du build,
+resté sous la combinaison : un set de distille n'a que 4 pièces (pas de jambes), l'essai laissait donc celles du build.
+
+- **La règle du jeu** : `CDT_Items_Wearables.EquipableStats.EquipLocation` est un **masque de bits** (1 tête, 2 torse,
+  4 jambes, 8 mains, 16 pieds). Toutes les combinaisons de distille valent **6 = torse + jambes** (24 objets), les
+  combinaisons antiradiations **31 = les cinq** (4 objets) ; tous les autres vêtements n'occupent que leur emplacement.
+  `build_cabine_modeles.js` exporte ces masques (`emplacements` de `tools/cabine_modeles.json`), `build_cabine.js` les
+  écrit en `couvre` (autres emplacements occupés) sur les objets de `optimiseur_cabine.json`.
+- **Cabine** : un emplacement couvert n'a plus de modèle ; sa carte, en retrait, dit « couvert par » et le nom de
+  la pièce qui le couvre. Une pièce essayée l'emporte sur celle du build qu'elle chevauche (essayer un pantalon sur une
+  distille équipée montre le pantalon sans la combinaison), comme en jeu où la dernière pièce équipée reste.
+- **Optimiseur** (`appliquerCouverture()`) : l'armure du pantalon s'ajoutait à celle de la combinaison, impossible en jeu.
+  Équiper une combinaison retire désormais les pièces qu'elle couvre, équiper une de ces pièces retire la combinaison
+  (message « Retiré : … »), au sélecteur comme depuis la cabine (essai « et si » compris). Un build enregistré ou partagé
+  qui avait les deux garde la combinaison. Dans les builds de la guilde, la variante combinaison antiradiations de
+  « Labos & donjons » vide donc les quatre autres emplacements ; revenir à un autre torse rend les pièces de la référence.
+- **Audit des 55 tenues affichées contre le jeu** : chaque pièce vient de la ligne Mutable que le jeu donne à l'objet. Les
+  sets qui partagent un mesh (Auditeur, Rik et Convoyeurs d'eau ; Exécuteur et CHOM…) le partagent **en jeu** : ce sont des
+  uniques sur le modèle d'un set de base, distingués par leur teinture par défaut. Les 313 vêtements ont un modèle ; les
+  seuls matériaux de mesh non attribués sont des variantes qu'aucun objet n'utilise (paliers 1-2 de Mentat, Ginaz et
+  Sœurs, variante Maas Kharet du mercenaire lourd, morceaux « _Slot » du pilleur d'épaves).
+- **Vérifié** (Claude in Chrome, copie locale) : essai de la Distille de Saturnin sur un CHOM lourd = jambes « couvert par »,
+  écart d'armure annoncé (−1 204) égal à l'écart réel une fois équipée (2 529 → 1 325, grèves retirées avec message) ;
+  pantalon essayé puis équipé sur la distille = combinaison retirée (1 325 → 1 168, comme annoncé) ; variante
+  antiradiations de « Labos & donjons » = quatre emplacements couverts (2 897 → 2 877), retour = référence et augments
+  rendus ; ancien build combinaison + pantalon rechargé = pantalon retiré ; Distille isolé montre ses propres jambes ; aucune
+  erreur console.
 
 ---
 

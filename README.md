@@ -992,6 +992,15 @@ colonne d'un coup, échangeaient leurs places et sautaient de plus de 20 px en u
 - **Vérifié** : plus aucun saut ni échange en zoom sur chaque pièce, en rotation (14 s, colonnes à 3/4) et en zoom molette ;
   la bulle garde le même contenu sur le même objet et se reconstruit sur un autre ; aucune erreur console.
 
+##### Cabine repliée à l'arrivée (2026-12-14, suite)
+
+Demande : « la cabine d'essayage repliée de base ». Elle arrive **repliée à chaque visite** : l'état replié/déplié n'est plus
+repris de l'appareil (`CAB_OPTS.repliee` forcé à vrai au chargement ; rotation et étiquettes restent mémorisées). On la déplie
+avec ▸ ou en cliquant son titre. **La scène 3D n'est montée qu'au premier dépliage** (`cabMonter()` attend, appelé depuis
+`cabReplier()`) : les modèles `.glb` ne sont plus téléchargés pour qui ne l'ouvre pas ; le message « La 3D n'a pas pu se
+charger » part lui aussi de ce dépliage. Vérifié : 0 modèle chargé avant, 7 étiquettes et les modèles après dépliage, le
+survol de l'arsenal cabine repliée ne lève aucune erreur.
+
 ---
 
 ### Retours de Soirée — Épice (`epice/debrief.html`)

@@ -500,6 +500,7 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
 .cab-o svg{width:16px;height:16px;fill:currentColor;}
 .cabine.repliee .cab-corps{display:none;}
 .cabine.repliee .cab-head{border-bottom:0;}
+.cabine.repliee .cab-titre{cursor:pointer;}
 .cab-scene{position:relative;height:clamp(400px,58vh,580px);--cab-fond-1:color-mix(in srgb,var(--hg-accent) 16%,var(--hg-bg-1));--cab-fond-2:var(--hg-bg-0);
   background:radial-gradient(ellipse 70% 62% at 50% 46%,var(--cab-fond-1),var(--cab-fond-2) 78%);overflow:hidden;user-select:none;}
 .cab-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 18%,transparent 82%,rgba(0,0,0,.35));}
@@ -750,7 +751,7 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
         <!-- Cabine d'essayage 3D (2026-12-14) : le build en 3D, essai au survol de l'arsenal, sets en un clic -->
         <div class="hg-panel cabine" id="cabine">
           <div class="cab-head">
-            <div class="cab-titre"><span class="hg-eyebrow">Cabine d'essayage</span><h2 class="hg-h2">Votre tenue en 3D</h2></div>
+            <div class="cab-titre" onclick="if(CAB_OPTS.repliee)cabReplier(false)"><span class="hg-eyebrow">Cabine d'essayage</span><h2 class="hg-h2">Votre tenue en 3D</h2></div>
             <div class="cab-bilan" id="cab-bilan"></div>
             <div class="cab-outils">
               <button type="button" class="cab-o" id="cab-o-rot" aria-pressed="true" onclick="cabOption('rotation')" data-tip="Rotation automatique">⟳</button>
@@ -2640,7 +2641,9 @@ let cabFiltre=localStorage.getItem('optim_cab_filtre')||'tout', cabFiltreArme=lo
 const cabTeinte=(()=>{try{const j=JSON.parse(localStorage.getItem('optim_cab_teintes')||'null');if(j&&typeof j==='object')return {tout:j.tout||'',slots:j.slots||{}};}catch(e){}
   return {tout:localStorage.getItem('optim_cab_teinte')||'',slots:{}};})();
 let cabCible='tout';
-const CAB_OPTS=(()=>{const d={rotation:true,etiquettes:true,repliee:false};try{return Object.assign(d,JSON.parse(localStorage.getItem('optim_cab')||'{}'));}catch(e){return d;}})();
+// La cabine arrive REPLIÉE à chaque visite (demande de la guilde, 2026-12-14) : l'état replié/déplié n'est pas repris
+// de l'appareil, et la scène 3D n'est montée (modèles .glb téléchargés) qu'au premier dépliage.
+const CAB_OPTS=(()=>{const d={rotation:true,etiquettes:true};try{Object.assign(d,JSON.parse(localStorage.getItem('optim_cab')||'{}'));}catch(e){}d.repliee=true;return d;})();
 const CAB_SIL_CAT={heavyarmor:'lourde',lightarmor:'eclaireur',stillsuits:'distille'};
 const CAB_SIL_FR={lourde:'Armure lourde',eclaireur:'Armure légère',distille:'Distille'};
 const CAB_RAR_COFFRE=['','','coffre rare','★ coffre ultra-rare'];   // 1 = coffre courant : rien à signaler
@@ -2848,6 +2851,10 @@ function cabReplier(force){
   localStorage.setItem('optim_cab',JSON.stringify(CAB_OPTS));
   document.getElementById('cabine').classList.toggle('repliee',CAB_OPTS.repliee);
   const b=document.getElementById('cab-o-rep'); if(b){b.setAttribute('aria-pressed',String(CAB_OPTS.repliee));b.textContent=CAB_OPTS.repliee?'▸':'▾';b.dataset.tip=CAB_OPTS.repliee?'Déplier la cabine':'Replier la cabine';}
+  if(!CAB_OPTS.repliee&&!cabMonte&&DB){
+    cabMonter();
+    setTimeout(()=>{if(!cabMonte){const sc=document.getElementById('cab-scene');if(sc&&!sc.querySelector('.cab-charge'))sc.insertAdjacentHTML('beforeend','<div class="cab-charge">La 3D n\'a pas pu se charger (Three.js indisponible ?). Le reste de l\'optimiseur fonctionne.</div>');}},15000);
+  }
 }
 function cabPleinEcran(){const s=document.getElementById('cab-scene');if(document.fullscreenElement)document.exitFullscreen();else if(s.requestFullscreen)s.requestFullscreen();}
 async function cabPhoto(){
@@ -2864,7 +2871,7 @@ async function cabPhoto(){
   }catch(e){telecharger();cabToast('Photo téléchargée : tenue-havres-gris.png');}
 }
 function cabMonter(){
-  if(cabMonte||!window.Cabine||!DB)return;
+  if(cabMonte||CAB_OPTS.repliee||!window.Cabine||!DB)return;   // repliée : on attend le premier dépliage
   const scene=document.getElementById('cab-scene'); if(!scene)return;
   try{
     Cabine.monter(scene,{modeles:CAB?CAB.modeles:'/polarcap/models/',
@@ -2959,8 +2966,6 @@ function lootCopier(){
     for(const k of ['rotation','etiquettes']){const b=document.getElementById(k==='rotation'?'cab-o-rot':'cab-o-et');if(b)b.setAttribute('aria-pressed',String(CAB_OPTS[k]));}
     renderAll();
     openPicker(dockSlot,'close');
-    cabMonter();
-    setTimeout(()=>{if(!cabMonte){const sc=document.getElementById('cab-scene');if(sc&&!sc.querySelector('.cab-charge'))sc.insertAdjacentHTML('beforeend','<div class="cab-charge">La 3D n\'a pas pu se charger (Three.js indisponible ?). Le reste de l\'optimiseur fonctionne.</div>');}},15000);
     loadBuildsTypes();
     const wKey=BUILD.weapon1?'weapon1':(BUILD.weapon2?'weapon2':null);
     if(wKey){const sel=document.getElementById('recipe-select');if(sel)sel.value=wKey;showRecipe(BUILD[wKey],wKey);}

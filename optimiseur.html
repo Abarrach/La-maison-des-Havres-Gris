@@ -2772,7 +2772,7 @@ function cabMonter(){
   if(cabMonte||!window.Cabine||!DB)return;
   const scene=document.getElementById('cab-scene'); if(!scene)return;
   try{
-    Cabine.monter(scene,{modeles:CAB?CAB.modeles:'polarcap/models/',
+    Cabine.monter(scene,{modeles:CAB?CAB.modeles:'/polarcap/models/',
       surClic:s=>{openPicker(s,'show');},
       surSurvol:s=>{document.querySelectorAll('.tn-card.cab-vise').forEach(x=>x.classList.remove('cab-vise'));if(s){const c=document.querySelector('.tn-card[data-slot="'+s+'"]');if(c)c.classList.add('cab-vise');}}});
   }catch(e){scene.insertAdjacentHTML('beforeend','<div class="cab-charge">La 3D n\'a pas pu démarrer sur ce navigateur (WebGL).</div>');return;}
@@ -2885,6 +2885,6 @@ function lootCopier(){
   }
 })();
 </script>
-<script type="module" src="optimiseur-cabine.js?v=1"></script>
+<script type="module" src="optimiseur-cabine.js?v=2"></script>
 </body>
 </html>

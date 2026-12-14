@@ -101,8 +101,10 @@ const sortie = {
   _note: 'Généré par tools/build_cabine.js depuis polarcap/data.json — ne pas éditer à la main.',
   genere: new Date().toISOString().slice(0, 10),
   source: { page: 'polarcap.html', build_live: data.build_live, build_test: data.build_test },
-  modeles: 'polarcap/models/',
-  carte: { fond: 'polarcap/' + data.carte.fond, nom: 'Fosse Polaire' },
+  // Chemins ABSOLUS : la page tourne aussi en /v2/, où il n'y a pas de dossier polarcap/ (modèles et carte
+  // ne sont déployés qu'à la racine). Un chemin relatif y donnait des 404 et une cabine vide.
+  modeles: '/polarcap/models/',
+  carte: { fond: '/polarcap/' + data.carte.fond, nom: 'Fosse Polaire' },
   silhouettes: { lourde: 'Armure lourde', eclaireur: 'Armure légère', distille: 'Distille isolé' },
   sets, objets, lieux,
 };

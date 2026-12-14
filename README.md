@@ -886,6 +886,9 @@ Fosse Polaire d'abord, **sans teintures** pour cette première version.
     une arme sans catégorie, `classLabel(null)`) bloquait sinon TOUT l'optimiseur, et l'onglet mémorisé la rejouait à chaque visite.
   - Les gardes d'accès empêchent le test en local : copie jetable sans `auth-guard.js` ni `page-guard.js`, servie par `php -S`,
     et vue dans Claude in Chrome (le canvas y rend vraiment). Une console `Cabine._etat` donne l'état de la scène.
+  - **Chemins absolus obligatoires** (`/polarcap/models/`, `/polarcap/img/…`) : en `/v2/` il n'y a pas de dossier `polarcap/`, un chemin
+    relatif donnait des 404 sur tous les `.glb` et un socle vide (vu au premier déploiement /v2). Si les modèles ne répondent pas,
+    la scène affiche maintenant « Modèles 3D introuvables » au lieu de rester muette.
 - **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json` (les modèles et `planner_mesh.js` sont déjà en prod).
 
 ---

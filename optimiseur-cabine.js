@@ -189,7 +189,8 @@ function monter(conteneur, cb = {}) {
   Object.assign(S.ctrl, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 1.3, maxDistance: 7.5,
     minPolarAngle: 0.3, maxPolarAngle: 1.68, autoRotateSpeed: 0.9, rotateSpeed: 0.7 });
   S.racine = new THREE.Group(); S.scene.add(S.racine);
-  S.fabrique = createMeshFactory({ getPiece: () => null, modelsBase: (cb.modeles || 'polarcap/models/') });
+  S.fabrique = createMeshFactory({ getPiece: () => null, modelsBase: (cb.modeles || '/polarcap/models/') });
+  S.modeles = cb.modeles || '/polarcap/models/';
   lireCouleurs();
   construireDecor();
   lireCouleurs();
@@ -357,7 +358,13 @@ async function majAffichage() {
       })());
     }
     await Promise.all(travaux);
-    S.chargement.hidden = true;
+    // Rien d'affichable alors qu'on attendait des pièces : les .glb ne répondent pas (mauvais chemin, dossier
+    // non déployé). Le dire plutôt que laisser un socle vide sans explication.
+    const rien = [...ARMURE, ...ARMES].every(k => !S.affiche[k] || !S.affiche[k].obj);
+    if (rien && travaux.length) {
+      S.chargement.textContent = `Modèles 3D introuvables (${S.modeles}) : le dossier des modèles n'est pas joignable depuis cette page.`;
+      S.chargement.hidden = false;
+    } else S.chargement.hidden = true;
   } finally {
     majEnCours = false;
     if (majRedemandee) { majRedemandee = false; majAffichage(); }

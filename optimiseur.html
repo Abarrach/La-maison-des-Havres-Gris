@@ -2641,9 +2641,9 @@ let cabFiltre=localStorage.getItem('optim_cab_filtre')||'tout', cabFiltreArme=lo
 const cabTeinte=(()=>{try{const j=JSON.parse(localStorage.getItem('optim_cab_teintes')||'null');if(j&&typeof j==='object')return {tout:j.tout||'',slots:j.slots||{}};}catch(e){}
   return {tout:localStorage.getItem('optim_cab_teinte')||'',slots:{}};})();
 let cabCible='tout';
-// La cabine arrive REPLIÉE à chaque visite (demande de la guilde, 2026-12-14) : l'état replié/déplié n'est pas repris
-// de l'appareil, et la scène 3D n'est montée (modèles .glb téléchargés) qu'au premier dépliage.
-const CAB_OPTS=(()=>{const d={rotation:true,etiquettes:true};try{Object.assign(d,JSON.parse(localStorage.getItem('optim_cab')||'{}'));}catch(e){}d.repliee=true;return d;})();
+// Cabine dépliée à la première visite, puis dans l'état où le joueur l'a laissée (mémorisé sur l'appareil).
+// Repliée, la scène 3D n'est pas montée (aucun modèle .glb téléchargé) : elle l'est au premier dépliage.
+const CAB_OPTS=(()=>{const d={rotation:true,etiquettes:true,repliee:false};try{return Object.assign(d,JSON.parse(localStorage.getItem('optim_cab')||'{}'));}catch(e){return d;}})();
 const CAB_SIL_CAT={heavyarmor:'lourde',lightarmor:'eclaireur',stillsuits:'distille'};
 const CAB_SIL_FR={lourde:'Armure lourde',eclaireur:'Armure légère',distille:'Distille'};
 const CAB_RAR_COFFRE=['','','coffre rare','★ coffre ultra-rare'];   // 1 = coffre courant : rien à signaler

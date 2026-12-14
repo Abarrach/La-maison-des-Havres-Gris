@@ -2771,8 +2771,19 @@ function renderCabBilan(){
     +(w!=null?`<span class="cab-k" data-tip="Arme principale">DPS <b>${w.toLocaleString('fr-FR')}</b></span>`:'');
 }
 function cabOnglet(o){cabOngletCourant=o;localStorage.setItem('optim_cab_onglet',o);renderCabStrip();}
+// Le sélecteur est redessiné à chaque changement du build (équiper une tenue → renderAll) : sans ça, sa liste
+// défilante revenait au début. On garde la position de chaque vue (onglet + filtre) et on la rend après rendu.
+const CAB_DEFIL={};
+function cabVueCle(){return cabOngletCourant==='armes'?'armes|'+cabFiltreArme:'sets|'+cabFiltre;}
 function renderCabStrip(){
   const el=document.getElementById('cab-strip'); if(!el)return;
+  const liste=()=>el.querySelector('.cab-sets,.cab-armes');
+  const avant=liste(); if(avant&&el.dataset.vue)CAB_DEFIL[el.dataset.vue]=[avant.scrollLeft,avant.scrollTop];
+  renderCabStripNu(el);
+  const cle=cabVueCle(), apres=liste(); el.dataset.vue=cle;
+  if(apres&&CAB_DEFIL[cle]){apres.scrollLeft=CAB_DEFIL[cle][0];apres.scrollTop=CAB_DEFIL[cle][1];}
+}
+function renderCabStripNu(el){
   for(const o of ['sets','armes']){const b=document.getElementById('cab-t-'+o);if(b)b.classList.toggle('active',cabOngletCourant===o);}
   const note=document.getElementById('cab-note');
   if(!CAB){el.innerHTML='<div class="loot-vide">Données de la cabine indisponibles (optimiseur_cabine.json).</div>';if(note)note.textContent='';return;}
@@ -2831,6 +2842,11 @@ function cabRepeindre(){
 }
 function renderCabTeintes(){
   const el=document.getElementById('cab-teintes'); if(!el)return;
+  const p=el.querySelector('.cab-tzs'), x=p?p.scrollLeft:0;
+  renderCabTeintesNu(el);
+  const q=el.querySelector('.cab-tzs'); if(q)q.scrollLeft=x;   // même raison : choisir une teinture redessine la palette
+}
+function renderCabTeintesNu(el){
   const ts=(CAB&&CAB.teintures)||[]; if(!ts.length){el.innerHTML='';return;}
   const idCur=cabCible==='tout'?cabTeinte.tout:cabTeinteId(cabCible), cur=cabTeinture(idCur);
   const mini=t=>`<span class="mini">${t?t.hex.slice(0,4).map(h=>`<span style="background:#${esc(h)}"></span>`).join(''):''}</span>`;

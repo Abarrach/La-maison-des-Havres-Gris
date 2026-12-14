@@ -1030,6 +1030,14 @@ resté sous la combinaison : un set de distille n'a que 4 pièces (pas de jambes
   rendus ; ancien build combinaison + pantalon rechargé = pantalon retiré ; Distille isolé montre ses propres jambes ; aucune
   erreur console.
 
+##### Le sélecteur garde sa place (2026-12-14, suite)
+
+Retour joueur : « quand on met une tenue complète, le sélecteur revient tout au début ». Équiper redessine le sélecteur
+(`renderAll` → `renderCabStrip`), et sa liste défilante repartait de zéro. `renderCabStrip()` mémorise maintenant la
+position de chaque vue (onglet + filtre, `CAB_DEFIL`) et la rend après rendu ; un autre filtre a sa propre position. Même
+chose pour la palette de teintures (`renderCabTeintes`). Vérifié : tenue équipée à 1 504 px de défilement = toujours 1 504 ;
+liste des armes à 600 px après une arme équipée = 600 ; palette à 400 px après une teinture = 400 ; aucune erreur.
+
 ---
 
 ### Retours de Soirée — Épice (`epice/debrief.html`)

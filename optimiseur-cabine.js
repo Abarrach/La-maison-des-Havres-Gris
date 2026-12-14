@@ -436,10 +436,17 @@ function materialiser(slot, obj, reel) {
 // ── Étiquettes : une carte par pièce, reliée à la pièce par un trait, rangées en colonnes ──────
 const _v = new THREE.Vector3();
 function ancreMonde(slot, out) {
-  if (ARMES.includes(slot)) { const s = S.socles[slot]; return out.set(SOCLE_X[slot], s.porte.position.y + 0.18, SOCLE_Z); }
+  // Hauteur FIXE du support, pas celle de l'arme qui flotte : sinon l'étiquette suit le flottement (±2 px)
+  // et pousse ses voisines de colonne → tremblement permanent.
+  if (ARMES.includes(slot)) return out.set(SOCLE_X[slot], ARME_Y + 0.18, SOCLE_Z);
   const a = ANCRE[slot]; return out.set(a[0], a[1], a[2]);
 }
-function majEtiquettes() {
+// Placement mémorisé d'une image à l'autre : côté, rang dans la colonne, position affichée.
+// Recalculer tout à neuf à chaque image faisait trembler les cartes (retour de la guilde, 2026-12-14) :
+// une ancre pile au milieu de l'écran (tête, torse) basculait de colonne à chaque image pendant un zoom,
+// et deux ancres à la même hauteur échangeaient leurs places en boucle quand les cartes se chevauchaient.
+const PLACE = {};
+function majEtiquettes(dt = 0) {
   const w = S.conteneur.clientWidth, h = S.conteneur.clientHeight;
   const v = voulu();
   const montrer = S.options.etiquettes;
@@ -453,15 +460,50 @@ function majEtiquettes() {
   }
   const compact = w < 620;
   const largeur = compact ? 44 : 178, hauteur = compact ? 44 : 50, marge = 10, haut = 52;   // haut : place du bandeau d'essai
+  // 1) Côté, avec hystérésis : une carte ne change de colonne que si son ancre a franchement passé le
+  //    milieu. Une ancre nouvelle dans la zone neutre va dans la colonne la moins remplie.
+  const seuil = Math.max(40, w * 0.08), nb = { g: 0, d: 0 }, neutres = [];
+  for (const i of items) {
+    const d = i.ax - w / 2, p = PLACE[i.slot];
+    if (p) i.cote = p.cote === 'g' ? (d > seuil ? 'd' : 'g') : (d < -seuil ? 'g' : 'd');
+    else if (Math.abs(d) > seuil) i.cote = d < 0 ? 'g' : 'd';
+    else { neutres.push(i); continue; }
+    nb[i.cote]++;
+  }
+  for (const i of neutres) { i.cote = nb.g < nb.d ? 'g' : nb.d < nb.g ? 'd' : (i.ax < w / 2 ? 'g' : 'd'); nb[i.cote]++; }
+  // Rééquilibrage : après un demi-tour, les ancres du milieu restent d'un côté et une colonne déborde.
+  // Une carte de la zone neutre passe dans l'autre colonne si l'écart atteint 3 (il retombe à 1 : pas de va-et-vient).
+  for (const i of items) {
+    const autre = i.cote === 'g' ? 'd' : 'g';
+    if (Math.abs(i.ax - w / 2) <= seuil && nb[i.cote] - nb[autre] >= 3) { nb[i.cote]--; nb[autre]++; i.cote = autre; }
+  }
   for (const cote of ['g', 'd']) {
-    const col = items.filter(i => (i.ax < w / 2) === (cote === 'g')).sort((a, b) => a.ay - b.ay);
-    // Répartition verticale sans chevauchement (descente puis remontée si on dépasse le bas).
+    // 2) Rang : l'ordre de l'image précédente, corrigé seulement si deux voisines sont nettement inversées.
+    const col = items.filter(i => i.cote === cote)
+      .sort((a, b) => ((PLACE[a.slot] || {}).rang ?? 99) - ((PLACE[b.slot] || {}).rang ?? 99) || a.ay - b.ay);
+    for (let passe = 0, change = true; change && passe < 8; passe++) {
+      change = false;
+      for (let k = 0; k + 1 < col.length; k++) if (col[k].ay > col[k + 1].ay + 14) { [col[k], col[k + 1]] = [col[k + 1], col[k]]; change = true; }
+    }
+    // 3) Répartition verticale sans chevauchement (descente puis remontée si on dépasse le bas).
     let y = haut;
     for (const i of col) { i.y = Math.max(y, i.ay - hauteur / 2); y = i.y + hauteur + 6; }
     let bas = h - marge;
     for (let k = col.length - 1; k >= 0; k--) { const i = col[k]; if (i.y + hauteur > bas) i.y = bas - hauteur; bas = i.y - 6; }
-    for (const i of col) i.x = cote === 'g' ? marge : w - marge - largeur;
+    col.forEach((i, k) => { i.rang = k; i.x = cote === 'g' ? marge : w - marge - largeur; });
   }
+  // 4) Position affichée : glisse vers la cible (≈ 70 ms) au lieu de sauter, et s'y pose net.
+  const lisse = dt > 0 ? 1 - Math.exp(-dt / 0.07) : 1;
+  for (const i of items) {
+    let p = PLACE[i.slot];
+    if (!p) p = PLACE[i.slot] = { x: i.x, y: i.y };
+    p.x += (i.x - p.x) * lisse; p.y += (i.y - p.y) * lisse;
+    if (Math.abs(i.x - p.x) < 0.5) p.x = i.x;
+    if (Math.abs(i.y - p.y) < 0.5) p.y = i.y;
+    p.cote = i.cote; p.rang = i.rang;
+    i.x = p.x; i.y = p.y;
+  }
+  for (const k of Object.keys(PLACE)) if (!items.some(i => i.slot === k)) delete PLACE[k];
   let traits = '';
   for (const i of items) {
     vues.add(i.slot);
@@ -481,8 +523,8 @@ function majEtiquettes() {
     }
     el.style.transform = `translate(${Math.round(i.x)}px, ${Math.round(i.y)}px)`;
     el.classList.toggle('vise', S.survol === i.slot);
-    const bx = i.x < w / 2 ? i.x + largeur : i.x, by = i.y + hauteur / 2;
-    const mx = bx + (i.x < w / 2 ? 18 : -18);
+    const g = i.cote === 'g', bx = g ? i.x + largeur : i.x, by = i.y + hauteur / 2;
+    const mx = bx + (g ? 18 : -18);
     traits += `<path d="M${bx},${by} L${mx},${by} L${i.ax},${i.ay}" class="${S.survol === i.slot ? 'vise' : ''}${i.e.essai ? ' essai' : ''}" style="--rc:${i.e.col || ''}"/><circle cx="${i.ax}" cy="${i.ay}" r="3.2" class="${i.e.essai ? 'essai' : ''}" style="--rc:${i.e.col || ''}"/>`;
   }
   for (const el of [...S.etiq.children]) if (!vues.has(el.dataset.slot)) el.remove();
@@ -539,7 +581,7 @@ function image(dt) {
     if (k >= 1) { fx.fin(); S.effets.splice(i, 1); }
   }
   S.rendu.render(S.scene, S.camera);
-  majEtiquettes();
+  majEtiquettes(dt);
 }
 
 // ── Photo (image à partager sur Discord) : la scène + les cartes redessinées sur une toile 2D ──

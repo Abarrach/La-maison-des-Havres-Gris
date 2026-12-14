@@ -844,7 +844,7 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=4">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=5">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
@@ -970,6 +970,27 @@ Fosse Polaire prenait le fantôme du fusil Harkonnen), et « affecter une teintu
 - **Vérifié** (Claude in Chrome, copie locale) : rapière réelle à la place du fusil fantôme ; torse Harkonnen + arme 2 Atréides,
   le reste d'origine ; deux rapières identiques de deux teintures (matériaux distincts) ; « Tout » Ordos qui efface les choix ;
   laser et lance-flammes (réservoir) bien assemblés ; aucune erreur console.
+
+##### Bulles qui tremblent (2026-12-14, suite)
+
+Retour joueur : « des tremblements sur les bulles d'information des objets, quand je zoome ou quand elles se chevauchent ».
+Mesuré image par image (Claude in Chrome) avant correction : en rotation et au zoom, les cartes de la cabine changeaient de
+colonne d'un coup, échangeaient leurs places et sautaient de plus de 20 px en une image.
+
+- **Côté avec hystérésis** (`majEtiquettes`, objet `PLACE` mémorisé d'une image à l'autre) : tête et torse sont ancrés pile au
+  milieu de l'écran, leur carte basculait de colonne à chaque image pendant un zoom. Une carte ne change plus de colonne que si
+  son ancre a passé le milieu de plus de 8 % de la largeur ; une ancre neuve dans la zone neutre va dans la colonne la moins
+  remplie, et une carte de la zone neutre change de colonne si l'écart atteint 3 (il retombe à 1, pas de va-et-vient).
+- **Rang avec hystérésis** : deux ancres à la même hauteur s'échangeaient la place en boucle quand les cartes se chevauchaient.
+  On garde l'ordre précédent ; deux voisines ne s'échangent que si leurs ancres sont inversées de plus de 14 px.
+- **Glissement** : la carte rejoint sa place en ~70 ms (`majEtiquettes(dt)`) au lieu d'y sauter.
+- **Ancre fixe des armes** : l'étiquette suivait le flottement de l'arme (±2 px) et poussait ses voisines ; elle vise maintenant
+  la hauteur du support.
+- **Bulle de stats** (`#tip`, page entière) : elle était reconstruite à chaque mouvement de souris, image comprise ; sa hauteur
+  passait par 0 le temps de l'image et elle sautait. Elle n'est refaite que si l'objet survolé change, se place à gauche ou
+  au-dessus du curseur faute de place, et se masque à la molette (l'objet bouge sans mouvement de souris).
+- **Vérifié** : plus aucun saut ni échange en zoom sur chaque pièce, en rotation (14 s, colonnes à 3/4) et en zoom molette ;
+  la bulle garde le même contenu sur le même objet et se reconstruit sur un autre ; aucune erreur console.
 
 ---
 

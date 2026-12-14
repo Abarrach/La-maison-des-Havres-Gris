@@ -2571,7 +2571,21 @@ function tipHeadItem(it){
   if(it.group==='weapons'&&it.icon)return `<img class="tt-img" src="${esc(iconUrl(it.icon))}" alt="" onerror="this.remove()">${name}${sub?`<div class="tt-sub" style="margin:-3px 0 6px">${esc(sub)}</div>`:''}${tipTier(it.id)}`;
   return `<div class="tt-head">${tipImg(iconUrl(it.icon))}<div>${name}${sub?`<div class="tt-sub">${esc(sub)}</div>`:''}</div></div>${tipTier(it.id)}`;
 }
+// L'infobulle n'est reconstruite que quand on change d'objet survolé : la refaire à chaque mouvement de souris
+// rechargeait son image, sa hauteur passait par 0 puis revenait, et la bulle sautait (surtout en bas d'écran).
+let tipEl=null, tipCle='', tipX=0, tipY=0;
+function placeTip(){
+  const w=tip.offsetWidth,h=tip.offsetHeight,m=8;
+  let left=tipX+14, top=tipY+14;
+  if(left+w>window.innerWidth-m)left=Math.max(m,tipX-w-14);   // pas la place à droite : à gauche du curseur
+  if(top+h>window.innerHeight-m)top=Math.max(m,tipY-h-14);     // pas la place en dessous : au-dessus
+  tip.style.left=Math.round(left)+'px'; tip.style.top=Math.round(top)+'px';
+}
 function showTipFor(el,x,y){
+  tipX=x; tipY=y;
+  // Même élément mais autre objet (une carte de la cabine est réutilisée d'un objet à l'autre) : on reconstruit.
+  const cle=[el.dataset.item,el.dataset.skill,el.dataset.lvl,el.dataset.note].join('|');
+  if(el===tipEl&&cle===tipCle&&tip.style.display==='block'){placeTip();return;}
   let html='';
   if(el.dataset.item){const it=itemById(el.dataset.item);if(!it)return;
     const augA=AUGMENTS[it.id];
@@ -2597,16 +2611,19 @@ function showTipFor(el,x,y){
     html=`<div class="tt-name">Comment lire l'arbre ?</div>${CONTRIB_NOTE_TOPICS.map(t=>`<div class="tt-note-line">${t}</div>`).join('')}`;}
   else return;
   tip.classList.toggle('tip-wide',el.dataset.note==='stats'||el.dataset.note==='profile'||el.dataset.note==='contrib');
-  tip.innerHTML=html; tip.style.display='block';
-  const w=tip.offsetWidth,h=tip.offsetHeight;
-  tip.style.left=Math.min(x+14,window.innerWidth-w-8)+'px';
-  tip.style.top=Math.min(y+14,window.innerHeight-h-8)+'px';
+  tip.innerHTML=html; tip.style.display='block'; tipEl=el; tipCle=cle;
+  for(const im of tip.querySelectorAll('img'))if(!im.complete)im.addEventListener('load',()=>{if(tipEl===el)placeTip();},{once:true});
+  placeTip();
 }
-function hideTip(){tip.style.display='none';}
+function hideTip(){tip.style.display='none';tipEl=null;}
 document.addEventListener('mousemove',e=>{
   const el=e.target.closest('[data-item],[data-skill],[data-note]');
   if(el){showTipFor(el,e.clientX,e.clientY);}else hideTip();
 });
+// Molette (zoom de la cabine, défilement) : l'objet sous le curseur bouge sans mousemove → la bulle resterait
+// en place, décalée de son objet. On la masque ; elle revient au prochain mouvement de souris.
+document.addEventListener('wheel',hideTip,{passive:true,capture:true});
+window.addEventListener('scroll',hideTip,{passive:true,capture:true});
 
 // ── Cabine d'essayage 3D (2026-12-14) ─────────────────────────────────────────────
 // Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et armes en set ou pièce
@@ -2963,6 +2980,6 @@ function lootCopier(){
   }
 })();
 </script>
-<script type="module" src="optimiseur-cabine.js?v=4"></script>
+<script type="module" src="optimiseur-cabine.js?v=5"></script>
 </body>
 </html>

@@ -844,7 +844,7 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   et panneau « Liste de loot » sous « Dégâts / Recette ».
 - **Fichiers** :
   - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
-    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=8">` :
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=9">` :
     **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
   - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
     `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
@@ -872,6 +872,10 @@ Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Tout
   de détail sont donc déplacés dans la cabine à l'entrée et rendus à la page à la sortie (`fullscreenchange`). Non
   testable en vrai plein écran par le navigateur piloté (Chrome refuse le plein écran sans geste de l'utilisateur) :
   vérifié en simulant l'état.
+  Place laissée au personnage (retour joueur, « trop réduit ») : en plein écran les cartes de tenue se réduisent à
+  icônes + nom, le bas entier se masque (« ▾ Masquer », mémorisé dans `optim_cab.basCache`), et la caméra se rapproche
+  (`Cabine.option('plein', true)` : personnage + socle sur la hauteur, recul seulement si la largeur manque pour les
+  socles d'armes) ; cadrage normal rétabli à la sortie.
   La photo est un PNG : la scène plus les étiquettes redessinées sur une toile 2D, sans les icônes (gaming.tools est un autre domaine :
   elles « saliraient » la toile). Elle part dans le presse-papiers pour un Ctrl+V sur Discord, sinon en téléchargement.
 - **Liste de loot** : une ligne par objet équipé, avec :

@@ -272,10 +272,17 @@ function viser(cible, distance, immediat) {
 }
 function recentrer(immediat) {
   const etroit = S.conteneur && S.conteneur.clientWidth / Math.max(1, S.conteneur.clientHeight) < 1;
-  if (immediat) { S.camera.position.set(0.9, 1.45, etroit ? 7.2 : 5.6); S.ctrl.target.set(0, 0.95, 0); S.ctrl.update(); S.vue = null; return; }
+  let d = etroit ? 7.2 : 5.75;
+  // Plein écran (option « plein ») : cadrage serré, le personnage et son socle remplissent la hauteur ;
+  // on ne recule que si la largeur ne suffit plus pour les deux socles d'armes.
+  if (S.options.plein && S.camera) {
+    const t = Math.tan(S.camera.fov * Math.PI / 360);
+    d = Math.min(d, Math.max(1.12 / t, 1.25 / (t * S.camera.aspect)));
+  }
+  if (immediat) { S.camera.position.set(0.9 * d / 5.6, 1.45, d * 0.98); S.ctrl.target.set(0, 0.95, 0); S.ctrl.update(); S.vue = null; return; }
   const dir = new THREE.Vector3(0.16, 0.08, 1).normalize();
   S.vue = { t: 0, de: { cible: S.ctrl.target.clone(), pos: S.camera.position.clone() },
-    fin: { cible: new THREE.Vector3(0, 0.95, 0), pos: new THREE.Vector3(0, 0.95, 0).addScaledVector(dir, etroit ? 7.2 : 5.75) } };
+    fin: { cible: new THREE.Vector3(0, 0.95, 0), pos: new THREE.Vector3(0, 0.95, 0).addScaledVector(dir, d) } };
 }
 function zoomSur(slot) {
   if (ARMES.includes(slot)) return viser([SOCLE_X[slot], ARME_Y, SOCLE_Z], 2.0);
@@ -661,7 +668,7 @@ window.Cabine = {
   monter,
   equiper(loadout) { S.base = loadout || {}; majAffichage(); },
   essayer(e) { S.essai = e && Object.keys(e).length ? e : null; majAffichage(); },
-  option(k, v) { S.options[k] = v; if (k === 'etiquettes' && S.etiq) S.etiq.hidden = S.svg.hidden = !v; demarrer(); },
+  option(k, v) { S.options[k] = v; if (k === 'etiquettes' && S.etiq) S.etiq.hidden = S.svg.hidden = !v; if (k === 'plein' && S.camera) { taille(); recentrer(); } demarrer(); },
   recentrer: () => recentrer(),
   zoomSur,
   photo,

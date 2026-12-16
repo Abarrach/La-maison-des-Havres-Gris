@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Désert profond — Havres Gris</title>
+<!--
+  Activité Discord (essai) : la carte du Désert profond de la semaine, ouverte DANS
+  Discord. Servie par le proxy de Discord (https://<app_id>.discordsays.com/) avec
+  ce dossier pour racine : tout ce que la page charge est donc ici, en chemins
+  relatifs (police, SDK, données). Hors Discord, la même page s'ouvre en aperçu
+  dans un navigateur, sans identification. Voir README.md, « Activité Discord ».
+-->
+<style>
+@font-face { font-family: 'Syncopate'; font-weight: 700; font-display: swap; src: url(fonts/syncopate-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400 700; font-display: swap; src: url(fonts/inter-latin.woff2) format('woff2'); }
+:root {
+  /* Palette Sable du site (hg-design.css), reprise telle quelle */
+  --bg-0: #0b0705; --bg-1: #140c06; --bg-2: #1b1008;
+  --surface: rgba(30, 19, 10, .58); --surface-hover: rgba(48, 30, 14, .7);
+  --line: rgba(240, 196, 128, .13); --line-strong: rgba(240, 196, 128, .32);
+  --text: #f4e7cf; --text-2: #c4ab84; --text-3: #8c7653;
+  --accent: #eba443; --accent-hi: #ffd98a; --accent-ink: #1d1006;
+  --signal: #4fb4ff; --unique: #c58bff;
+  --r: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg-0); color: var(--text);
+  font: 14px/1.5 Inter, system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* ---- Carte ---- */
+.vue { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #2a1a0c, var(--bg-0) 70%);
+  touch-action: none; cursor: grab; user-select: none; }
+.vue.glisse { cursor: grabbing; }
+.plan { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.plan img { display: block; width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 10px 40px #000a; pointer-events: none; }
+.plan svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.case-vue { fill: rgba(79, 180, 255, .16); stroke: var(--signal); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.case-vue.choisie { fill: rgba(255, 217, 138, .14); stroke: var(--accent-hi); stroke-width: 2.5px; }
+
+.outils { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.outils button { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line-strong);
+  background: rgba(20, 12, 6, .85); font-size: 18px; cursor: pointer; backdrop-filter: blur(6px); }
+.outils button:hover { background: var(--surface-hover); }
+
+.bandeau { position: absolute; left: 12px; top: 12px; right: 60px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+.pastille { pointer-events: auto; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(20, 12, 6, .85); border: 1px solid var(--line-strong); backdrop-filter: blur(6px); }
+.pastille.alerte { border-color: #f2b84b; color: #f2b84b; }
+
+/* ---- Panneau ---- */
+.panneau { display: flex; flex-direction: column; min-height: 0; background: var(--bg-1); border-left: 1px solid var(--line); }
+.tete { padding: 16px 16px 10px; border-bottom: 1px solid var(--line); }
+.surtitre { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.semaine { color: var(--text-2); font-size: 13px; }
+.presents { display: flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 28px; }
+.presents .lib { font-size: 12px; color: var(--text-3); margin-right: 2px; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg-1); margin-left: -8px; object-fit: cover;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg-2); color: var(--accent); }
+.avatar:first-of-type { margin-left: 0; }
+.presents [data-tip] { position: relative; }
+.bulle { position: fixed; z-index: 5; padding: 4px 8px; border-radius: 6px; background: var(--bg-2); border: 1px solid var(--line-strong);
+  color: var(--text); font-size: 12px; pointer-events: none; white-space: nowrap; }
+
+.onglets { display: flex; gap: 4px; padding: 10px 12px 0; }
+.onglets button { flex: 1; padding: 8px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0;
+  background: transparent; color: var(--text-2); font-weight: 600; cursor: pointer; }
+.onglets button[aria-selected="true"] { background: var(--bg-2); color: var(--accent-hi); border-color: var(--line-strong); }
+.corps { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: var(--bg-2); border-top: 1px solid var(--line-strong); }
+.corps::-webkit-scrollbar { width: 8px; } .corps::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+
+.bloc { margin-bottom: 14px; }
+.bloc h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; }
+.bloc h2:hover { color: var(--accent-hi); }
+.cases { display: flex; flex-wrap: wrap; gap: 5px; }
+.case { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface);
+  font-size: 12px; font-weight: 600; cursor: pointer; }
+.case:hover, .case.actif { border-color: var(--signal); color: #fff; background: rgba(79, 180, 255, .14); }
+.case small { color: var(--text-3); font-weight: 500; margin-left: 3px; }
+
+.recherche { width: 100%; padding: 9px 11px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--line-strong);
+  background: var(--bg-1); color: var(--text); font: inherit; }
+.recherche:focus { outline: none; border-color: var(--accent); }
+.plan-l { border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 6px; background: var(--surface); }
+.plan-l > button { display: flex; width: 100%; gap: 8px; align-items: baseline; padding: 8px 10px; border: 0; background: none;
+  text-align: left; cursor: pointer; }
+.plan-l > button:hover { background: var(--surface-hover); border-radius: var(--r); }
+.plan-l .nom { flex: 1; color: var(--unique); font-weight: 600; }
+.plan-l .pct { color: var(--text-2); font-size: 12px; white-space: nowrap; }
+.plan-l.ouvert { border-color: var(--line-strong); }
+.sites { padding: 0 10px 8px; display: none; }
+.plan-l.ouvert .sites { display: block; }
+.site { display: flex; gap: 8px; padding: 4px 0; font-size: 12.5px; color: var(--text-2); border-top: 1px solid var(--line); cursor: pointer; }
+.site:hover { color: var(--text); }
+.site b { color: var(--text); min-width: 24px; }
+.site .pct { margin-left: auto; white-space: nowrap; }
+.vide { color: var(--text-3); font-style: italic; }
+.note { color: var(--text-3); font-size: 12px; margin-top: 12px; }
+
+.fiche h3 { margin: 0 0 8px; font: 700 15px Syncopate, Inter, sans-serif; color: var(--accent-hi); }
+.fiche .ligne { padding: 4px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.fiche ul { margin: 4px 0 6px; padding-left: 18px; color: var(--text-2); font-size: 12.5px; }
+.fiche li span { color: var(--unique); }
+
+.attente { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg-0); color: var(--text-2); z-index: 9; text-align: center; padding: 20px; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
+  .panneau { border-left: 0; border-top: 1px solid var(--line-strong); }
+  .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="attente" id="attente">Chargement de la carte…</div>
+
+<div class="app">
+  <div class="vue" id="vue">
+    <div class="plan" id="plan">
+      <img id="img" alt="Carte du Désert profond de la semaine">
+      <svg id="calque" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="bandeau" id="bandeau"></div>
+    <div class="outils">
+      <button id="z-plus" aria-label="Zoomer">+</button>
+      <button id="z-moins" aria-label="Dézoomer">−</button>
+      <button id="z-tout" aria-label="Voir toute la carte">⤢</button>
+    </div>
+  </div>
+
+  <aside class="panneau">
+    <div class="tete">
+      <div class="surtitre">Havres Gris · Deep Desert</div>
+      <h1>Désert profond</h1>
+      <div class="semaine" id="semaine"></div>
+      <div class="presents" id="presents"></div>
+    </div>
+    <div class="onglets" role="tablist">
+      <button role="tab" data-onglet="ressources" aria-selected="true">Ressources</button>
+      <button role="tab" data-onglet="schemas" aria-selected="false">Schémas</button>
+      <button role="tab" data-onglet="case" aria-selected="false">Case</button>
+    </div>
+    <div class="corps" id="corps"></div>
+  </aside>
+</div>
+
+<script type="module">
+const LIGNES = 'ABCDEFGHI';
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+let D = null;            // relevé servi par releve.php
+let onglet = 'ressources';
+let caseChoisie = null;  // case ouverte dans l'onglet « Case »
+let enAvant = [];        // cases surlignées sur la carte
+
+// ---------------------------------------------------------------- Pourcentages
+// Mêmes règles que /carte plan (dd_pct / dd_pct_site dans dd_discord.php).
+const pct = (p) => p >= 0.01 ? Math.round(p * 100) + ' %' : '< 1 %';
+const pctSite = (s) => (s.p || 0) <= 0 && s.pp != null ? 'PvP ' + pct(s.pp) : pct(s.p || 0) + (s.pp != null ? ' · PvP ' + pct(s.pp) : '');
+const fort = (s) => Math.max(s.p || 0, s.pp || 0);
+
+// ---------------------------------------------------------------- Carte : zoom et déplacement
+const vue = $('vue'), plan = $('plan');
+const V = { s: 1, x: 0, y: 0, base: 0 };
+function taille() {
+  const r = vue.getBoundingClientRect();
+  V.base = Math.min(r.width, r.height) - 24;
+  plan.style.width = plan.style.height = V.base + 'px';
+}
+function borner() {
+  const r = vue.getBoundingClientRect(), w = V.base * V.s, m = 60;
+  V.x = Math.min(r.width - m, Math.max(m - w, V.x));
+  V.y = Math.min(r.height - m, Math.max(m - w, V.y));
+}
+function appliquer() { borner(); plan.style.transform = `translate(${V.x}px, ${V.y}px) scale(${V.s})`; }
+function toutVoir() {
+  const r = vue.getBoundingClientRect();
+  V.s = 1; V.x = (r.width - V.base) / 2; V.y = (r.height - V.base) / 2; appliquer();
+}
+function zoomer(f, px, py) {
+  const r = vue.getBoundingClientRect();
+  if (px == null) { px = r.width / 2; py = r.height / 2; }
+  const s = Math.min(8, Math.max(1, V.s * f));
+  V.x = px - (px - V.x) * (s / V.s); V.y = py - (py - V.y) * (s / V.s); V.s = s; appliquer();
+}
+function centrerSur(cases) {
+  if (!cases.length) return;
+  const pts = cases.map(xy).filter(Boolean);
+  const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])) + 1;
+  const y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1])) + 1;
+  const r = vue.getBoundingClientRect();
+  const etendue = Math.max(x1 - x0, y1 - y0);
+  V.s = Math.min(4, Math.max(1, 9 / (etendue + 1.2)));
+  // Cases aux deux bouts de la carte : on la montre entière plutôt que décentrée.
+  if (V.s < 1.3) { toutVoir(); return; }
+  const c = V.base * V.s / 9;
+  V.x = r.width / 2 - (x0 + x1) / 2 * c; V.y = r.height / 2 - (y0 + y1) / 2 * c; appliquer();
+}
+const xy = (cell) => { const r = LIGNES.indexOf(cell[0]), c = +cell.slice(1) - 1; return r < 0 || !(c >= 0 && c < 9) ? null : [c, 8 - r]; };
+
+// Souris, doigt, pincement. Un appui sans glissement = clic sur une case.
+const appuis = new Map();
+let depart = null, pince = null;
+vue.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.outils, .pastille')) return;
+  vue.setPointerCapture(e.pointerId);
+  appuis.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (appuis.size === 1) depart = { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y, bouge: false };
+  if (appuis.size === 2) {
+    const [a, b] = [...appuis.values()];
+    pince = { d: Math.hypot(a.x - b.x, a.y - b.y), s: V.s };
+    depart = null;
+  }
+});
+vue.addEventListener('pointermove', (e) => {
+  if (!appuis.has(e.pointerId)) return;
+  appuis.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pince && appuis.size === 2) {
+    const [a, b] = [...appuis.values()], r = vue.getBoundingClientRect();
+    const f = (pince.s * Math.hypot(a.x - b.x, a.y - b.y) / pince.d) / V.s;
+    zoomer(f, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+  } else if (depart) {
+    const dx = e.clientX - depart.x, dy = e.clientY - depart.y;
+    if (Math.hypot(dx, dy) > 5) { depart.bouge = true; vue.classList.add('glisse'); }
+    if (depart.bouge) { V.x = depart.vx + dx; V.y = depart.vy + dy; appliquer(); }
+  }
+});
+function relacher(e) {
+  if (!appuis.has(e.pointerId)) return;
+  appuis.delete(e.pointerId);
+  vue.classList.remove('glisse');
+  if (depart && !depart.bouge && e.type === 'pointerup') cliquerCarte(e);
+  if (appuis.size < 2) pince = null;
+  depart = null;
+}
+vue.addEventListener('pointerup', relacher);
+vue.addEventListener('pointercancel', relacher);
+vue.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = vue.getBoundingClientRect();
+  zoomer(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+$('z-plus').onclick = () => zoomer(1.4);
+$('z-moins').onclick = () => zoomer(1 / 1.4);
+$('z-tout').onclick = toutVoir;
+window.addEventListener('resize', () => { taille(); toutVoir(); });
+
+function cliquerCarte(e) {
+  const r = plan.getBoundingClientRect();
+  const c = Math.floor((e.clientX - r.left) / r.width * 9), l = Math.floor((e.clientY - r.top) / r.height * 9);
+  if (c < 0 || c > 8 || l < 0 || l > 8) return;
+  ouvrirCase(LIGNES[8 - l] + (c + 1));
+}
+
+// ---------------------------------------------------------------- Surlignage
+function surligner(cases, choisie) {
+  enAvant = [...new Set(cases)];
+  const svg = $('calque');
+  svg.replaceChildren();
+  for (const cell of enAvant) {
+    const p = xy(cell); if (!p) continue;
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', p[0]); rect.setAttribute('y', p[1]); rect.setAttribute('width', 1); rect.setAttribute('height', 1);
+    rect.setAttribute('class', 'case-vue' + (cell === choisie ? ' choisie' : ''));
+    svg.append(rect);
+  }
+}
+
+// ---------------------------------------------------------------- Panneau
+function changerOnglet(o) {
+  onglet = o;
+  document.querySelectorAll('.onglets button').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === o));
+  dessiner();
+}
+document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => changerOnglet(b.dataset.onglet));
+
+function puceCase(cell, extra) {
+  const b = el('button', 'case', cell);
+  if (extra) b.append(el('small', null, extra));
+  b.onclick = () => ouvrirCase(cell);
+  b.onmouseenter = () => surligner([cell], cell);
+  return b;
+}
+
+function dessiner() {
+  const corps = $('corps');
+  corps.replaceChildren();
+  if (onglet === 'ressources') dessinerRessources(corps);
+  else if (onglet === 'schemas') dessinerSchemas(corps);
+  else dessinerCase(corps);
+}
+
+function dessinerRessources(corps) {
+  if (!D.couches.length) { corps.append(el('p', 'vide', 'Rien de relevé sur cette carte.')); return; }
+  for (const c of D.couches) {
+    const bloc = el('div', 'bloc');
+    const h = el('h2', null, c.nom);
+    const cases = c.items.map(i => i.cell);
+    h.onclick = () => { surligner(cases); centrerSur(cases); };
+    const liste = el('div', 'cases');
+    for (const i of c.items) liste.append(puceCase(i.cell, i.count ? i.count : null));
+    bloc.append(h, liste);
+    corps.append(bloc);
+  }
+  corps.append(el('p', 'note', 'Clique un titre pour tout montrer sur la carte, une case pour son détail. Les nombres sont la taille des filons.'));
+}
+
+let filtre = '';
+function dessinerSchemas(corps) {
+  const champ = el('input', 'recherche');
+  champ.type = 'search'; champ.placeholder = 'Chercher un schéma (ex. : extracteur, Mk 6)…'; champ.value = filtre;
+  const liste = el('div');
+  const remplir = () => {
+    liste.replaceChildren();
+    const q = filtre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const plans = D.plans.filter(p => !q || p.nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
+    if (!plans.length) { liste.append(el('p', 'vide', q ? 'Aucun schéma unique de ce nom cette semaine.' : 'Aucun schéma unique relevé.')); return; }
+    for (const p of plans) {
+      const l = el('div', 'plan-l');
+      const tete = el('button');
+      tete.append(el('span', 'nom', p.nom), el('span', 'pct', 'jusqu\'à ' + pct(fort(p.sites[0]))));
+      const sites = el('div', 'sites');
+      for (const s of p.sites) {
+        const ligne = el('div', 'site');
+        ligne.append(el('b', null, s.cell), el('span', null, (D.types[s.type] || 'Site') + (s.name ? ' · ' + s.name : '')), el('span', 'pct', pctSite(s)));
+        ligne.onclick = () => ouvrirCase(s.cell);
+        sites.append(ligne);
+      }
+      tete.onclick = () => {
+        const ouvert = l.classList.toggle('ouvert');
+        if (ouvert) { const cs = p.sites.map(s => s.cell); surligner(cs, cs[0]); centrerSur(cs); }
+      };
+      l.append(tete, sites);
+      liste.append(l);
+    }
+  };
+  champ.oninput = () => { filtre = champ.value; remplir(); };
+  remplir();
+  corps.append(champ, liste, el('p', 'note', 'Chance par coffre, en PvE puis en PvP quand elle diffère. Même source que /carte plan.'));
+}
+
+function ouvrirCase(cell) {
+  caseChoisie = cell;
+  surligner([cell], cell);
+  if (onglet !== 'case') changerOnglet('case'); else dessiner();
+}
+
+function dessinerCase(corps) {
+  if (!caseChoisie) { corps.append(el('p', 'vide', 'Touche une case de la carte pour voir ce qu\'elle contient.')); return; }
+  const f = el('div', 'fiche');
+  f.append(el('h3', null, 'Case ' + caseChoisie));
+  let rien = true;
+  for (const c of D.couches) {
+    const ici = c.items.filter(i => i.cell === caseChoisie);
+    if (!ici.length) continue;
+    rien = false;
+    f.append(el('div', 'ligne', c.nom + (ici[0].count ? ' — ' + ici.map(i => i.count).join(', ') : '') + (ici[0].name ? ' — ' + ici.map(i => i.name).join(', ') : '')));
+  }
+  // Sites à schémas uniques de la case
+  const sites = new Map();
+  for (const p of D.plans) for (const s of p.sites) if (s.cell === caseChoisie) {
+    const k = s.type + '|' + s.name;
+    if (!sites.has(k)) sites.set(k, { s, plans: [] });
+    sites.get(k).plans.push({ nom: p.nom, s });
+  }
+  for (const { s, plans } of sites.values()) {
+    rien = false;
+    f.append(el('div', 'ligne', (D.types[s.type] || 'Site') + (s.name ? ' « ' + s.name + ' »' : '')));
+    const ul = el('ul');
+    plans.sort((a, b) => fort(b.s) - fort(a.s));
+    for (const p of plans) { const li = el('li'); li.append(el('span', null, p.nom), document.createTextNode(' — ' + pctSite(p.s))); ul.append(li); }
+    f.append(ul);
+  }
+  if (rien) f.append(el('p', 'vide', 'Rien de relevé dans cette case.'));
+  corps.append(f);
+}
+
+// ---------------------------------------------------------------- Bandeau et présents
+function bandeau(txt, alerte) { const p = el('span', 'pastille' + (alerte ? ' alerte' : ''), txt); $('bandeau').append(p); return p; }
+
+function dessinerPresents(liste) {
+  const box = $('presents');
+  box.replaceChildren();
+  if (!liste) return;
+  box.append(el('span', 'lib', liste.length > 1 ? liste.length + ' sur la carte' : 'Sur la carte'));
+  for (const u of liste.slice(0, 8)) {
+    const nom = u.nickname || u.global_name || u.username || '?';
+    let a;
+    if (u.avatar) {
+      a = el('img', 'avatar');
+      a.src = `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`;
+      a.alt = nom;
+    } else a = el('span', 'avatar', nom.charAt(0).toUpperCase());
+    a.dataset.tip = nom;
+    a.onmouseenter = () => { const r = a.getBoundingClientRect(), b = el('div', 'bulle', nom); b.style.left = r.left + 'px'; b.style.top = (r.bottom + 6) + 'px'; document.body.append(b); a.onmouseleave = () => b.remove(); };
+    box.append(a);
+  }
+}
+
+// ---------------------------------------------------------------- Discord
+// Hors Discord (pas de frame_id dans l'adresse), la page tourne en aperçu.
+async function brancherDiscord() {
+  if (!new URLSearchParams(location.search).has('frame_id')) { bandeau('Aperçu hors Discord'); return; }
+  const { DiscordSDK } = await import('./discord-sdk.js');
+  const { client_id } = await (await fetch('token.php')).json();
+  if (!client_id) throw new Error('client_id absent');
+  const sdk = new DiscordSDK(client_id);
+  await sdk.ready();
+  try {
+    const { code } = await sdk.commands.authorize({ client_id, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
+    const rep = await (await fetch('token.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).json();
+    if (!rep.access_token) throw new Error(rep.error || 'pas de jeton');
+    await sdk.commands.authenticate({ access_token: rep.access_token });
+    const { participants } = await sdk.commands.getActivityInstanceConnectedParticipants();
+    dessinerPresents(participants);
+    sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (e) => dessinerPresents(e.participants));
+  } catch (err) {
+    // La carte reste utilisable sans identification : on le dit, sans bloquer.
+    console.warn('Identification Discord :', err);
+    bandeau('Non identifié : ' + (err.message || err), true);
+  }
+}
+
+// ---------------------------------------------------------------- Démarrage
+(async () => {
+  try {
+    D = await (await fetch('releve.php')).json();
+  } catch (e) { D = { ok: false, error: 'Données injoignables.' }; }
+  if (!D.ok) { $('attente').textContent = D.error || 'Carte indisponible.'; return; }
+  $('semaine').textContent = 'Semaine du ' + D.semaine + (D.par ? ' · envoyée par ' + D.par : '');
+  if (!D.a_jour) bandeau('Carte de la semaine passée : la nouvelle n\'a pas encore été envoyée', true);
+  const img = $('img');
+  img.onload = () => { $('attente').remove(); taille(); toutVoir(); };
+  img.onerror = () => { $('attente').textContent = 'Image de la carte introuvable.'; };
+  img.src = D.image;
+  dessiner();
+  brancherDiscord().catch(err => { console.warn(err); bandeau('Discord injoignable : aperçu seul', true); });
+})();
+</script>
+</body>
+</html>

@@ -2718,6 +2718,55 @@ L'accès au portail se fait en **« Se connecter avec Discord »** : pas de mot 
 
 ---
 
+## Activité Discord — la carte du Désert profond DANS Discord (essai, 2026-12-16)
+
+Une **Activité** Discord est une page web que Discord ouvre dans un salon (panneau ou plein écran,
+ordinateur comme téléphone), le membre étant reconnu par son compte. Premier essai : la carte de la
+semaine, telle qu'envoyée par le bouton « Envoyer la carte sur Discord ».
+
+**Ce que fait la page** (`activite/index.html`) :
+- carte de la semaine zoomable (molette, glisser, pincer au doigt) ;
+- onglet **Ressources** : épice, titane, stravidium, labos, grottes, par case ; un titre surligne toutes ses cases ;
+- onglet **Schémas** : recherche d'un schéma unique, sites et chances PvE/PvP (mêmes règles que `/carte plan`) ;
+- onglet **Case** : toucher une case de la carte affiche tout ce qu'elle contient ;
+- les avatars des membres présents dans l'Activité, mis à jour en direct.
+
+**Données** : uniquement le dernier relevé publié (`dd_cartes/releve.json` + son image), relu par
+`activite/releve.php`. Rien n'est écrit, rien ne passe par gaming.tools (Cloudflare bloquerait le
+proxy de Discord comme il bloque le serveur). Tant que la carte de la semaine n'est pas envoyée,
+l'Activité montre la précédente avec un bandeau d'avertissement.
+
+**Fichiers** (dossier `activite/`, autonome) :
+- `index.html` : la page ;
+- `releve.php` : le relevé en JSON, `?img=1` pour l'image ;
+- `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
+- `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
+- `fonts/` : Syncopate et Inter, copies de `fonts/`.
+
+**Pourquoi tout est dans `activite/`** : Discord sert la page par son proxy
+(`https://<app_id>.discordsays.com/`) avec ce dossier pour racine ; la page ne voit rien au-dessus
+et la politique de sécurité de Discord interdit tout autre site (sauf les avatars de cdn.discordapp.com).
+D'où les polices copiées et le SDK local au lieu d'un CDN.
+
+**Hors Discord**, la même adresse (`/v2/activite/`) s'ouvre dans un navigateur en « Aperçu hors
+Discord », sans identification : c'est la façon de la vérifier.
+
+**Mise en route (portail développeur, application du bot, une seule fois)** :
+1. *Activities → Settings* : cocher **Enable Activities**. Discord crée tout seul la commande d'entrée « Lancer ».
+2. *Activities → URL Mappings* : **Root Mapping** `/` → `havresgris.ddns.net/v2/activite` (sans `https://`).
+   Pour la racine plus tard : `havresgris.ddns.net/activite`.
+3. *OAuth2* : une Redirect doit exister (celle de la connexion au site suffit).
+4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent
+   la lancer : depuis un salon vocal ou textuel, icône Activités (fusée), ou commande « Lancer ».
+
+**Pièges** :
+- si l'identification échoue (Activités non activées, client_secret absent), la carte reste
+  utilisable et un bandeau orange dit pourquoi ;
+- le SDK se régénère par `npm install @discord/embedded-app-sdk esbuild` dans un dossier jetable, puis
+  `npx esbuild entree.js --bundle --format=esm --minify --target=es2020 --outfile=activite/discord-sdk.js`
+  avec `entree.js` = `export { DiscordSDK } from '@discord/embedded-app-sdk';` (remettre l'en-tête de licence) ;
+- Phoenix, le nouveau client Discord en Rust (accès anticipé Nitro, décembre 2026) : support des Activités non vérifié.
+
 ## Stack Technique
 
 | Couche | Technologies |

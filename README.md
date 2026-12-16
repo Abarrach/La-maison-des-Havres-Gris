@@ -2761,10 +2761,9 @@ Discord », sans identification : c'est la façon de la vérifier.
    Activité sur une **autre application** que le bot (ex. appli de test « DuneMap Dev ») : renseigner
    `activite_client_id` et `activite_client_secret` dans `discord_oauth_config.php` (serveur), et
    l'**installer sur le serveur Discord** de test.
-   ⚠ L'application doit avoir **UNE SEULE** Redirect OAuth2 (n'importe laquelle, `https://127.0.0.1` si
-   elle n'en a aucune). Avec deux ou plus, Discord ne sait pas laquelle prendre et refuse l'autorisation :
-   « OAuth2 Error: invalid_request: Missing "redirect_uri" in request » (vécu le 2026-12-16 sur DuneMap Dev,
-   après l'ajout de `https://127.0.0.1` à côté de la Redirect existante). Le SDK n'accepte pas de redirect_uri.
+   ⚠ L'application doit avoir **au moins une** Redirect OAuth2 (`https://127.0.0.1` suffit, elle ne sert
+   jamais). Sans aucune, Discord refuse l'autorisation : « OAuth2 Error: invalid_request: Missing
+   "redirect_uri" in request » (vécu le 2026-12-16 sur DuneMap Dev, qui n'en avait aucune).
    L'ordre compte : le Root Mapping d'abord, sinon « Activer les Activités » reste grisé (« Condition manquante »).
    Cocher aussi iOS et Android dans *Plateformes prises en charge* pour le téléphone.
 4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent

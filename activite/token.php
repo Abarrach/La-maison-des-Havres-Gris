@@ -10,6 +10,7 @@
 //
 //  L'Activité doit être activée sur CETTE application (portail Discord →
 //  Activities), sans quoi authorize() échoue et la page reste en mode anonyme.
+//  Application différente du bot : voir activite_client_id ci-dessous.
 // ============================================================
 
 header('Content-Type: application/json; charset=utf-8');
@@ -23,8 +24,15 @@ function tk_out(int $code, array $d) {
 
 $path = __DIR__ . '/../discord_oauth_config.php';
 $cfg = file_exists($path) ? @include $path : null;
-$id = is_array($cfg) ? trim((string)($cfg['client_id'] ?? '')) : '';
-$secret = is_array($cfg) ? trim((string)($cfg['client_secret'] ?? '')) : '';
+// L'Activité peut vivre sur une AUTRE application que le bot (ex. une appli de test
+// « DuneMap Dev ») : activite_client_id / activite_client_secret, facultatifs, priment.
+$id = '';
+$secret = '';
+if (is_array($cfg)) {
+    $aid = trim((string)($cfg['activite_client_id'] ?? ''));
+    $id = $aid !== '' ? $aid : trim((string)($cfg['client_id'] ?? ''));
+    $secret = trim((string)($cfg[$aid !== '' ? 'activite_client_secret' : 'client_secret'] ?? ''));
+}
 if ($id === '') tk_out(503, ['error' => 'configuration Discord absente sur le serveur']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') tk_out(200, ['client_id' => $id]);

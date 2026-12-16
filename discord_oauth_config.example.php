@@ -29,6 +29,13 @@ return [
     //   RACINE finale, enlever « v2/ » ici ET dans le portail Discord.
     'redirect_uri'  => 'https://havresgris.ddns.net/v2/discord_callback.php',
 
+    // --- Activité Discord (activite/), FACULTATIF ---
+    // Seulement si l'Activité vit sur une AUTRE application que le bot (ex. appli de
+    // test « DuneMap Dev ») : son identifiant (public) et son secret (SECRET, portail
+    // → OAuth2 → Reset Secret). Vides = l'Activité utilise client_id/client_secret.
+    'activite_client_id'     => '',
+    'activite_client_secret' => '',
+
     // --- Guilde (serveur Discord de la guilde) ---
     'guild_id'      => '1470057863257919663',  // Maison des Havres Gris
 

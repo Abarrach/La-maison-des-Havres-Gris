@@ -2756,6 +2756,11 @@ Discord », sans identification : c'est la façon de la vérifier.
 2. *Activities → URL Mappings* : **Root Mapping** `/` → `havresgris.ddns.net/v2/activite` (sans `https://`).
    Pour la racine plus tard : `havresgris.ddns.net/activite`.
 3. *OAuth2* : une Redirect doit exister (celle de la connexion au site suffit).
+   Activité sur une **autre application** que le bot (ex. appli de test « DuneMap Dev ») : renseigner
+    et  dans  (serveur), ajouter une
+   Redirect quelconque () à cette application et l'**installer sur le serveur Discord** de test.
+   L'ordre compte : le Root Mapping d'abord, sinon « Activer les Activités » reste grisé (« Condition manquante »).
+   Cocher aussi iOS et Android dans *Plateformes prises en charge* pour le téléphone.
 4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent
    la lancer : depuis un salon vocal ou textuel, icône Activités (fusée), ou commande « Lancer ».
 

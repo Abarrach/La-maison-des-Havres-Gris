@@ -46,9 +46,9 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 
 /* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
    pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
-body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=7) center / cover no-repeat fixed, var(--bg-0); }
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=8) center / cover no-repeat fixed, var(--bg-0); }
 @media (max-aspect-ratio: 3/4) {
-  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=7) center / cover no-repeat fixed, var(--bg-0); }
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=8) center / cover no-repeat fixed, var(--bg-0); }
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
@@ -140,8 +140,8 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=7">
-<link rel="stylesheet" href="fiche.css?v=7">
+<link rel="stylesheet" href="sortie.css?v=8">
+<link rel="stylesheet" href="fiche.css?v=8">
 </head>
 <body>
 <header class="barre">
@@ -194,10 +194,10 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=7';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=7';
-import { demarrerSortie, majContexte } from './sortie.js?v=7';
-import { demarrerFiche } from './fiche.js?v=7';
+import { connecter, dansDiscord, api } from './discord.js?v=8';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=8';
+import { demarrerSortie, majContexte } from './sortie.js?v=8';
+import { demarrerFiche } from './fiche.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

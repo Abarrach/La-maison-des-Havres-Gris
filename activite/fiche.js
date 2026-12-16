@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=7';
+import { api } from './discord.js?v=8';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -147,11 +147,18 @@ async function chargerModules() {
 }
 
 // ---------------------------------------------------------------- Rendu général
+// La page est redessinée à chaque changement : on garde la position de défilement (page
+// et réserve), sinon chaque nom posé renverrait en haut.
 function dessiner() {
+  const avant = $('.f-page', racine), res = $('.f-reserve', racine);
+  const haut = avant ? avant.scrollTop : 0, resH = res ? res.scrollTop : 0, resG = res ? res.scrollLeft : 0;
   const page = el('div', 'f-page');
   page.append(entete(), reponse(), inscrits());
   if (D.sortie.site) page.append(D.peut_composer ? editeur() : organisationLue());
   racine.replaceChildren(page);
+  page.scrollTop = haut;
+  const r2 = $('.f-reserve', racine);
+  if (r2) { r2.scrollTop = resH; r2.scrollLeft = resG; }
 }
 
 const fmtJour = (iso) => {

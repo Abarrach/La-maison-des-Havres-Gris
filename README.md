@@ -2802,6 +2802,15 @@ rend `/sortie creer` à l'ancien sélecteur.
 
 Test : `php tools/test_sortie_activite.php` (mode bibliothèque, bannières, encart).
 
+**Fond d'écran** : `activite/fond.webp` (paysage, ~2560×1440) et `activite/fond_mobile.webp` (portrait,
+~1080×1920, pris quand l'écran est plus haut que large), sous un voile sombre. Absents = fond uni.
+WebP en qualité 88 au moins (règle des images du site).
+
+**Identification** : en cas d'échec, la barre du haut affiche l'étape fautive : « autorisation »
+(portail Discord : Activités, Redirect OAuth2), « jeton » (token.php : `activite_client_secret`,
+mauvaise application), « authentification ». Sans identité, l'Activité ne sait ni qu'elle a été
+lancée par `/sortie` (elle ouvre alors la carte) ni publier.
+
 **Pièges** :
 - si l'identification échoue (Activités non activées, client_secret absent), la carte reste
   utilisable et un bandeau orange dit pourquoi ;

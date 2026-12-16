@@ -311,7 +311,13 @@ function majPublier() {
   const b = $('#s-publier', racine);
   if (!b) return;
   if (!ctx) { b.disabled = true; b.textContent = 'Publication possible depuis Discord seulement'; return; }
-  if (!ctx.jeton) { b.disabled = true; b.textContent = 'Identification Discord en cours…'; return; }
+  if (!ctx.jeton) {
+    b.disabled = true;
+    b.textContent = ctx.erreur ? 'Identification Discord impossible' : 'Identification Discord en cours…';
+    const err = $('#s-erreur', racine);
+    if (err && ctx.erreur) err.textContent = 'Identification : ' + ctx.erreur;
+    return;
+  }
   const salon = ctx.salon && ctx.salon.nom ? ' dans #' + ctx.salon.nom : '';
   b.disabled = !(F.type && F.titre.trim() && F.jour && F.heure);
   b.textContent = 'Publier' + salon;

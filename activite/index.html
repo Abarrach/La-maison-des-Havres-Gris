@@ -40,6 +40,17 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 .vues button:hover { color: var(--text); background: var(--surface); }
 .vues button[aria-current="page"] { color: var(--accent-ink); background: var(--accent); }
 .barre .presents { margin: 0 0 0 auto; }
+.etat { margin-left: auto; padding: 4px 10px; border-radius: 10px; border: 1px solid #f2b84b; color: #f2b84b; font-size: 12px; font-weight: 600;
+  line-height: 1.3; max-width: 55vw; user-select: text; }
+.etat + .presents { margin-left: 10px; }
+
+/* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
+   pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .55), rgba(11, 7, 5, .8)), url(fond.webp) center / cover no-repeat fixed, var(--bg-0); }
+@media (max-aspect-ratio: 3/4) {
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .55), rgba(11, 7, 5, .8)), url(fond_mobile.webp) center / cover no-repeat fixed, var(--bg-0); }
+}
+.barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
 @media (max-width: 560px) { .marque { display: none; } .vues button { padding: 6px 9px; font-size: 13px; } }
 button { font: inherit; color: inherit; }
@@ -138,6 +149,7 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
     <button type="button" data-vue="carte">🗺️ Carte DD</button>
     <button type="button" data-vue="sortie">＋ Nouvelle activité</button>
   </nav>
+  <div class="etat" id="etat" hidden></div>
   <div class="presents" id="presents"></div>
 </header>
 
@@ -233,8 +245,9 @@ function dessinerPresents(liste) {
     ctx = null;
   }
   montrer(vue);
-  if (ctx && ctx.erreur) bandeau('Non identifié : ' + ctx.erreur, true);
-  if (!ctx) bandeau('Discord injoignable : aperçu seul', true);
+  const etat = (txt) => { const e = $('etat'); e.textContent = txt; e.hidden = false; };
+  if (ctx && ctx.erreur) { bandeau('Non identifié : ' + ctx.erreur, true); etat('Non identifié : ' + ctx.erreur); }
+  if (!ctx) { bandeau('Discord injoignable : aperçu seul', true); etat('Discord injoignable'); }
   majContexte(ctx);
 })();
 </script>

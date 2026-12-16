@@ -21,17 +21,28 @@ export async function connecter(surPresents) {
   const sdk = new DiscordSDK(client_id);
   await sdk.ready();
   const base = { sdk, jeton: '', user: null, channelId: sdk.channelId || '', guildId: sdk.guildId || '' };
+  // Chaque étape dit son nom en cas d'échec : « autorisation » (Discord, côté portail),
+  // « jeton » (token.php : secret, application), « authentification » (Discord).
+  const etape = async (nom, f) => {
+    try { return await f(); } catch (e) { throw new Error(nom + ' — ' + (e && (e.message || e.code) || e)); }
+  };
   try {
-    const { code } = await sdk.commands.authorize({ client_id, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
-    const rep = await (await fetch('token.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).json();
-    if (!rep.access_token) throw new Error(rep.error || 'pas de jeton');
-    const auth = await sdk.commands.authenticate({ access_token: rep.access_token });
+    const { code } = await etape('autorisation', () => sdk.commands.authorize({ client_id, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] }));
+    const rep = await etape('jeton', async () => {
+      const r = await (await fetch('token.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).json();
+      if (!r.access_token) throw new Error(r.error || 'pas de jeton');
+      return r;
+    });
+    const auth = await etape('authentification', () => sdk.commands.authenticate({ access_token: rep.access_token }));
     base.jeton = rep.access_token;
     base.user = auth.user;
+    // Les avatars des présents sont un plus : leur échec ne vaut pas « non identifié ».
     if (surPresents) {
-      const { participants } = await sdk.commands.getActivityInstanceConnectedParticipants();
-      surPresents(participants);
-      sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (e) => surPresents(e.participants));
+      try {
+        const { participants } = await sdk.commands.getActivityInstanceConnectedParticipants();
+        surPresents(participants);
+        sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (e) => surPresents(e.participants));
+      } catch (e) { console.warn('Présents :', e); }
     }
   } catch (err) {
     // On reste dans Discord, sans identité : la carte marche, la création non.

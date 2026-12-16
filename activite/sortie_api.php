@@ -24,8 +24,12 @@ const API_FUSEAU = 'Europe/Paris';
 const API_JOURS_MAX = 60;          // jours proposés au calendrier
 const API_DUREE_JETON = 600;       // secondes de confiance accordées à un jeton vérifié
 
+// ⚠ Jamais de code 5xx vers la page : le proxy de Discord remplace le corps d'une
+// réponse 5xx par SA page d'erreur HTML, et la page ne lit plus que « <!DOCTYPE… is not
+// valid JSON » au lieu de notre message (vécu le 2026-12-16). Les pannes côté serveur
+// partent donc en 424, avec le message en JSON.
 function api_out(int $code, array $d) {
-    http_response_code($code);
+    http_response_code($code >= 500 ? 424 : $code);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo json_encode($d, JSON_UNESCAPED_UNICODE);

@@ -2813,6 +2813,10 @@ WebP en qualité 88 au moins (règle des images du site).
 (portail Discord : Activités, Redirect OAuth2), « jeton » (token.php : `activite_client_secret`,
 mauvaise application), « authentification ». Sans identité, l'Activité ne sait ni qu'elle a été
 lancée par `/sortie` (elle ouvre alors la carte) ni publier.
+⚠ `token.php` et `sortie_api.php` ne renvoient jamais de 5xx : le proxy de Discord remplace le corps
+d'une réponse 5xx par sa page HTML (« Unexpected token '<', "<!DOCTYPE"… is not valid JSON »).
+Les pannes partent en 424 avec le message en JSON. « secret refusé » (401 de Discord) = le
+`activite_client_secret` ne va pas avec `activite_client_id`.
 
 **Pièges** :
 - si l'identification échoue (Activités non activées, client_secret absent), la carte reste

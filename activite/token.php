@@ -16,8 +16,12 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+// ⚠ Jamais de code 5xx vers la page : le proxy de Discord remplace le corps d'une
+// réponse 5xx par SA page d'erreur HTML, et la page ne lit plus que « <!DOCTYPE… is not
+// valid JSON » au lieu de notre message (vécu le 2026-12-16). Les pannes côté serveur
+// partent donc en 424, avec le message en JSON.
 function tk_out(int $code, array $d) {
-    http_response_code($code);
+    http_response_code($code >= 500 ? 424 : $code);
     echo json_encode($d, JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -61,8 +65,12 @@ $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 $j = is_string($rep) ? json_decode($rep, true) : null;
+if ($http === 401) {
+    // invalid_client : identifiant et secret ne vont pas ensemble.
+    tk_out(502, ['error' => 'secret refusé par Discord : vérifier activite_client_secret (celui de l\'application ' . $id . ') dans discord_oauth_config.php']);
+}
 if ($http !== 200 || !is_array($j) || empty($j['access_token'])) {
-    tk_out(502, ['error' => 'Discord a refusé le code (' . $http . ')']);
+    tk_out(502, ['error' => 'Discord a refusé le code (' . $http . ($j['error'] ?? '' ? ' ' . $j['error'] : '') . ')']);
 }
 // On ne renvoie QUE le jeton d'accès : le refresh_token n'a rien à faire côté page.
 tk_out(200, ['access_token' => (string)$j['access_token']]);

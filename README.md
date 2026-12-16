@@ -2813,7 +2813,8 @@ sombres). Absents = fond uni. WebP en qualité 88 au moins (règle des images du
 autre activité » l'en empêchent).
 
 Catalogue : catégories **repliées**, avec le nombre d'activités entre parenthèses ; une recherche
-ouvre celles qui correspondent, celle de l'activité choisie reste ouverte.
+ouvre celles qui correspondent, celle de l'activité choisie reste ouverte. Fermées, elles ont toutes la
+largeur de la plus longue ; ouverte, une catégorie prend toute la largeur pour ses tuiles.
 
 ⚠ **Cache de Discord** : Discord garde les fichiers de l'Activité en mémoire, un déploiement ne se
 voit pas sans changer leur adresse. `index.html` les appelle avec `?v=N` (scripts, `sortie.css`,

@@ -15,8 +15,12 @@
   background: var(--bg-1); color: var(--text); font: inherit; }
 .s-recherche:focus, .s-input:focus { outline: none; border-color: var(--accent); }
 
-.s-bloc { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(20, 12, 6, .55); }
-.s-bloc summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--text); user-select: none; }
+/* Catégories fermées : toutes de la largeur de la plus longue (colonne 1, max-content, jamais
+   plus large que l'écran) ; une catégorie ouverte prend toute la largeur pour ses tuiles. */
+.s-grille { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 8px; align-items: start; }
+.s-bloc[open], .s-vide { grid-column: 1 / -1; }
+.s-bloc { grid-column: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(20, 12, 6, .55); }
+.s-bloc summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 28px 10px 12px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--text); user-select: none; }
 .s-bloc summary::-webkit-details-marker { display: none; }
 .s-bloc summary::before { content: '▸'; color: var(--text-3); transition: transform .15s; }
 .s-bloc[open] summary::before { transform: rotate(90deg); }

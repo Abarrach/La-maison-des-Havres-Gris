@@ -7,7 +7,7 @@
 // La création passe par sortie_api.php, qui réutilise le bot : même stockage, même
 // encart posté dans le salon, inscriptions par les boutons habituels.
 
-import { api } from './discord.js?v=8';
+import { api } from './discord.js?v=9';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -116,8 +116,8 @@ function tuile(t) {
   if (t.image) b.style.setProperty('--img', `url("${t.image}")`);
   const haut = el('span', 's-tuile-haut');
   haut.append(el('span', 's-ico', t.icon));
-  if (t.postes) haut.append(el('span', 's-badge', 'Postes'));
-  if (t.site) haut.append(el('span', 's-badge s-badge-site', 'Lié au site'));
+  if (t.postes) { const x = el('span', 's-badge', 'Postes'); x.dataset.tip = 'Inscription par poste : chacun choisit son rôle sur l\'encart.'; haut.append(x); }
+  if (t.site) { const x = el('span', 's-badge s-badge-site', 'Lié au site'); x.dataset.tip = 'Suivie aussi sur le site : composition, retours des joueurs.\nDevient la sortie « vedette » du site.'; haut.append(x); }
   const bas = el('span', 's-tuile-bas');
   bas.append(el('span', 's-nom', t.label), el('span', 's-desc', t.desc));
   b.append(haut, bas);

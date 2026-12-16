@@ -46,9 +46,9 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 
 /* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
    pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
-body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=8) center / cover no-repeat fixed, var(--bg-0); }
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=9) center / cover no-repeat fixed, var(--bg-0); }
 @media (max-aspect-ratio: 3/4) {
-  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=8) center / cover no-repeat fixed, var(--bg-0); }
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=9) center / cover no-repeat fixed, var(--bg-0); }
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
@@ -89,8 +89,11 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
   display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg-2); color: var(--accent); }
 .avatar:first-of-type { margin-left: 0; }
 .presents [data-tip] { position: relative; }
-.bulle { position: fixed; z-index: 5; padding: 4px 8px; border-radius: 6px; background: var(--bg-2); border: 1px solid var(--line-strong);
-  color: var(--text); font-size: 12px; pointer-events: none; white-space: nowrap; }
+/* Infobulles (infobulle.js) : tout élément [data-tip], texte sur plusieurs lignes. */
+.bulle { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 12px)); padding: 6px 10px; border-radius: 8px; background: var(--bg-2);
+  border: 1px solid var(--line-strong); color: var(--text); font-size: 12.5px; line-height: 1.45; pointer-events: none; white-space: pre-line;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55); }
+span[data-tip], div[data-tip] { cursor: help; }
 
 .onglets { display: flex; gap: 4px; padding: 10px 12px 0; }
 .onglets button { flex: 1; padding: 8px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0;
@@ -140,8 +143,8 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=8">
-<link rel="stylesheet" href="fiche.css?v=8">
+<link rel="stylesheet" href="sortie.css?v=9">
+<link rel="stylesheet" href="fiche.css?v=9">
 </head>
 <body>
 <header class="barre">
@@ -194,10 +197,11 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=8';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=8';
-import { demarrerSortie, majContexte } from './sortie.js?v=8';
-import { demarrerFiche } from './fiche.js?v=8';
+import { connecter, dansDiscord, api } from './discord.js?v=9';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=9';
+import { demarrerSortie, majContexte } from './sortie.js?v=9';
+import { demarrerFiche } from './fiche.js?v=9';
+import './infobulle.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -232,7 +236,6 @@ function dessinerPresents(liste) {
       a.alt = nom;
     } else a = el('span', 'avatar', nom.charAt(0).toUpperCase());
     a.dataset.tip = nom;
-    a.onmouseenter = () => { const r = a.getBoundingClientRect(), b = el('div', 'bulle', nom); b.style.left = r.left + 'px'; b.style.top = (r.bottom + 6) + 'px'; document.body.append(b); a.onmouseleave = () => b.remove(); };
     box.append(a);
   }
 }

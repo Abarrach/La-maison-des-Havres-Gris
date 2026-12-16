@@ -2852,6 +2852,11 @@ dans `users_SECURE_9x.json` (lié par discord_id) — mêmes règles que `dco_co
 inclure `discord_oauth.php` (il ouvre une session). Les fenêtres `confirm()` étant bloquées dans
 Discord, les confirmations sont des fenêtres maison.
 
+**Infobulles** (`activite/infobulle.js`, chargé par `index.html`) : la version courte de dune-tip.js pour
+l'Activité (qui ne voit pas `/js`) — tout `[data-tip]`, plusieurs lignes, appui long au doigt, nom
+accessible prêté aux boutons qui n'affichent qu'une icône. Textes d'aide des rôles, groupes et postes
+dans `fiche.js` (AIDE_ROLE, AIDE_GROUPE, AIDE_POSTE), repris du site et du bot, rien d'inventé.
+
 Fichiers : `activite/fiche.js`, `activite/fiche.css` (+ `index.html`, `sortie_api.php`,
 `epice/discord_sortie.php`). Banc d'essai local : `?vue=fiche&id=<sortie>&essai_jeton=<jeton>`,
 accepté seulement sur localhost (le jeton doit figurer dans `activite_jetons.json`).

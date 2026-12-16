@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=8';
+import { api } from './discord.js?v=9';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -103,6 +103,43 @@ function ecrire(c, chemin, val) {
   o[der] = val;
 }
 const commandement = (chemin) => chemin.startsWith('commandement.');
+
+// ---------------------------------------------------------------- Textes d'aide (infobulles)
+// Repris du site (debrief.html, raid-groups.js, manuel de la base avancée) et du bot :
+// rien d'inventé sur le jeu, seulement ce que la guilde a déjà écrit.
+const AIDE_ROLE = {
+  'Chef de sortie': 'CS — dirige la sortie.\nIl garde aussi son rôle : le même nom peut tenir une case ailleurs.',
+  'Chef défense': 'CDR — commande la Défense rapprochée : les quatre cardinaux et les assauts.',
+  'Chef patrouille': 'CP — commande la patrouille aérienne.',
+  'Chef de base': 'CB — conduit la base avancée.\nDoit faire partie du groupe Base avancée.',
+  'Transporteur': 'Pilote le transporteur qui ramène l\'épice.\nGroupé en jeu avec le moissonneur, un scout et un assaut cardinal.',
+  'Moissonneur': 'Conduit la moissonneuse sur le champ.\nGroupé en jeu avec le transporteur.',
+  'Nord': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
+  'Sud': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
+  'Est': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
+  'Ouest': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
+  'Assaut': 'Pilote d\'assaut de défense du transporteur, sous les ordres du CDR.\nRôle de confiance, attribué par l\'organisateur.',
+  'Pilote': 'Pilote de la patrouille aérienne : éloigne les ornis ennemis de la récolte.',
+  'Scout': 'Repérage : pousse plus loin que la patrouille pour trouver ou tromper l\'ennemi.\nLe premier scout est groupé avec le transporteur.',
+  'Constructeur / pilote': 'Construit le point d\'appui près du champ (sous-fief disponible requis), pilote un buggy roquettes et démonte en fin d\'opération.',
+  '2e pilote buggy': 'Second pilote de buggy roquettes de la base avancée.',
+  'Patrouilleur': 'Un des deux pilotes de la patrouille groupés avec la base : ils gardent leur mission aérienne et attirent les ornis ennemis vers l\'appui des buggys.',
+};
+const aideRole = (lib) => AIDE_ROLE[lib] || AIDE_ROLE[String(lib).replace(/\s+\d+$/, '')] || '';
+const AIDE_GROUPE = {
+  'Commandement': 'Les chefs gardent leur rôle : un nom posé ici est COPIÉ, il ne quitte pas sa case.',
+  'Récolte': 'Transporteur + moissonneur.\nDeux groupes récolte débloquent une seconde escouade de défense.',
+  'Défense rapprochée': 'Quatre ornis cardinaux autour du champ, sous les ordres du CDR.\nAu moins un cardinal en 🛡 Assaut.',
+  'Patrouille': 'Pilotes d\'ornithoptère en patrouille aérienne autour de la récolte.\n⚔ = pilote qui combat aussi au corps à corps.',
+  'Repérage': 'Scouts : ils poussent plus loin que la patrouille.',
+  'Base avancée': 'Optionnelle, sous la conduite du Chef de base : point d\'appui près du champ, stock intermédiaire, appui des buggys roquettes.\nGroupe en jeu : les deux équipiers de base + deux patrouilleurs.',
+};
+const AIDE_POSTE = {
+  base_avancee: '1 constructeur pilote de buggy + 1 pilote de buggy (buggys roquettes à fournir).\nSous-fief disponible requis pour le constructeur.',
+  pilote_orni_cac: 'Pilote d\'ornithoptère qui combat aussi au corps à corps (CaC).',
+  orni_scout: 'Repérage : pousse plus loin que la patrouille pour trouver ou tromper l\'ennemi.',
+  present: 'Tu viens sans poste précis : l\'organisateur te place.',
+};
 
 // ---------------------------------------------------------------- Montage
 export async function demarrerFiche(conteneur, contexte, id) {
@@ -209,6 +246,7 @@ function reponse() {
     for (const p of postes) {
       const x = el('button', 's-chip', p.icon + ' ' + p.label);
       x.type = 'button';
+      if (AIDE_POSTE[p.id]) x.dataset.tip = AIDE_POSTE[p.id];
       x.setAttribute('aria-pressed', brouillon.poste === p.id);
       x.onclick = () => { brouillon.poste = p.id; ligne.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
       ligne.append(x);
@@ -267,8 +305,21 @@ const plage = (su) => {
   return su.creneaux.map(i => (D.creneaux.find(c => c.i === i) || {}).court).filter(Boolean).join(', ');
 };
 
+function fichePersonne(su, n) {
+  const poste = D.postes.find(p => p.id === su.poste);
+  const l = [su.name];
+  if (poste) l.push('Poste : ' + poste.label);
+  if (su.statut === 'maybe') l.push('Peut-être');
+  if (su.chef) l.push('🎖️ candidat Chef de section');
+  const pl = plage(su);
+  if (pl) l.push('Créneaux : ' + pl);
+  if (n) l.push('Placé dans ' + n + ' rôle' + (n > 1 ? 's' : ''));
+  return l.join('\n');
+}
+
 function personne(su, extra) {
   const p = el('span', 'f-pers');
+  p.dataset.tip = fichePersonne(su);
   p.append(avatar(su.name, su.id), el('span', 'f-nom', su.name + (su.chef ? ' 🎖️' : '')));
   const pl = plage(su);
   if (pl) p.append(el('small', null, pl));
@@ -417,6 +468,7 @@ function reserve() {
     if (su.statut === 'maybe') x.classList.add('peutetre');
     if (choix && !choix.slot && cle(choix.nom) === cle(su.name)) x.classList.add('choisi');
     x.append(avatar(su.name, su.id), el('span', 'f-nom', su.name));
+    x.dataset.tip = fichePersonne(su, n);
     const info = (postes.get(su.poste) || '') + (su.statut === 'maybe' ? '❓' : '') + (n ? ' ×' + n : '');
     if (info.trim()) x.append(el('small', null, info.trim()));
     activer(x, su.name, null);
@@ -431,7 +483,7 @@ function caseRole(lib, chemin, opts = {}) {
   const v = String(lire(compo, chemin) || '');
   const c = el('div', 'f-case-role');
   c.dataset.slot = chemin;
-  if (lib) c.append(el('span', 'f-lib', lib));
+  if (lib) { const l = el('span', 'f-lib', lib); const a = aideRole(lib); if (a) l.dataset.tip = a; c.append(l); }
   const contenu = el('button', 'f-place' + (v ? ' pleine' : ''));
   contenu.type = 'button';
   if (v) {
@@ -461,9 +513,13 @@ function bascule(lib, obj, cleBool, tip) {
   return x;
 }
 
-function groupe(titre, contenu, actions) {
+function groupe(titre, contenu, actions, aide) {
   const g = el('div', 'f-groupe f-groupe-ed');
-  const t = el('div', 'f-groupe-titre', titre);
+  const t = el('div', 'f-groupe-titre');
+  const lib = el('span', null, titre);
+  const nu = titre.replace(/^\S+\s/, '').replace(/\s+\d+$/, '');
+  if (aide || AIDE_GROUPE[nu]) lib.dataset.tip = aide || AIDE_GROUPE[nu];
+  t.append(lib);
   if (actions) actions.forEach(a => t.append(a));
   g.append(t, ...contenu);
   return g;
@@ -487,8 +543,8 @@ function plateau() {
 
   c.defense.forEach((sq, si) => {
     const cases = DIRS.map(([k, lib]) => caseRole(lib, `defense.${si}.${k}.nom`, { extra: [
-      bascule('🛡', sq[k], 'assaut', 'Assaut : s\'interpose entre les tirs et le transporteur au repli'),
-      bascule('⚔', sq[k], 'cac', 'Pilote ornithoptère + CaC'),
+      bascule('🛡', sq[k], 'assaut', '🛡 Assaut : au repli après une attaque, s\'interpose entre les tirs et le transporteur.\nAu moins un cardinal en Assaut ; cumulable avec CaC.'),
+      bascule('⚔', sq[k], 'cac', '⚔ CaC : pilote d\'ornithoptère qui combat aussi au corps à corps.'),
     ] }));
     sq.assauts.forEach((a, ai) => cases.push(caseRole('Assaut ' + (ai + 1), `defense.${si}.assauts.${ai}.nom`, { extra: [petit('−', () => sq.assauts.splice(ai, 1), 'Retirer')] })));
     p.append(groupe('🔵 Défense rapprochée' + (c.defense.length > 1 ? ' ' + (si + 1) : ''), cases, [
@@ -518,11 +574,14 @@ function plateau() {
   // Groupes en jeu : par quatre, ce que chacun voit dans le jeu.
   const gj = c.ingame.map((g, gi) => {
     while ((g.membres || (g.membres = [])).length < 4) g.membres.push('');
-    return groupe(String(g.label || 'Groupe ' + (gi + 1)).split(' · ')[0], g.membres.slice(0, 4).map((_, mi) => caseRole('', `ingame.${gi}.membres.${mi}`)),
-      [petit('✕', () => c.ingame.splice(gi, 1), 'Retirer ce groupe')]);
+    const lab = String(g.label || 'Groupe ' + (gi + 1));
+    return groupe(lab.split(' · ')[0], g.membres.slice(0, 4).map((_, mi) => caseRole('', `ingame.${gi}.membres.${mi}`)),
+      [petit('✕', () => c.ingame.splice(gi, 1), 'Retirer ce groupe')], lab.includes(' · ') ? 'Doit réunir : ' + lab.split(' · ')[1] : '');
   });
   const ig = el('div', 'f-ingame');
-  ig.append(el('div', 'f-sous-titre', '👥 Groupes en jeu (par 4)'));
+  const tig = el('div', 'f-sous-titre', '👥 Groupes en jeu (par 4)');
+  tig.dataset.tip = 'Les groupes tels qu\'ils seront formés dans le jeu, quatre joueurs au plus.\n« Former les groupes » les déduit des rôles ; ajustables à la main.';
+  ig.append(tig);
   const gg = el('div', 'f-groupes'); gj.forEach(x => gg.append(x));
   ig.append(gg, petit('+ Groupe', () => c.ingame.push({ label: 'Groupe ' + (c.ingame.length + 1), membres: ['', '', '', ''] })));
   p.append(ig);

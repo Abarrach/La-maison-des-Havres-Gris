@@ -11,6 +11,12 @@
 //                                      ne voit que ce dossier-ci
 //  POST ?action=contexte  {jeton}      qui je suis, d'où je viens (salon, mode)
 //  POST ?action=creer     {jeton, …}   crée la sortie et poste l'encart
+//  POST ?action=voir      {jeton, id}  une sortie : inscrits (avatars), ma réponse,
+//                                      composition (épice), droit de la modifier
+//  POST ?action=inscrire  {jeton, id, statut, poste, creneaux, chef}
+//  POST ?action=compo     {jeton, id, creneau, assignation}   épice, créateur ou admin
+//  GET  ?action=module&m=raid-auto|raid-groups   les modules de composition du site
+//                                      (epice/), relayés : une seule source
 //
 //  Identification : le jeton d'accès Discord obtenu par l'Activité (token.php),
 //  vérifié auprès de Discord (users/@me), puis l'appartenance à la guilde vérifiée
@@ -89,15 +95,108 @@ function api_utilisateur(array $in): array {
     $guilde = trim((string)($CFG['guild_id'] ?? ''));
     if ($guilde !== '') {
         if (empty($CFG['bot_token'])) api_out(503, ['error' => 'Bot non configuré sur le serveur.']);
-        [$c2] = api_discord('/guilds/' . $guilde . '/members/' . $moi['id'], 'Bot ' . $CFG['bot_token']);
+        [$c2, $membre] = api_discord('/guilds/' . $guilde . '/members/' . $moi['id'], 'Bot ' . $CFG['bot_token']);
         if ($c2 !== 200) api_out(403, ['error' => 'Réservé aux membres de la guilde.']);
     }
 
-    $u = ['id' => (string)$moi['id'], 'name' => $nom];
+    $u = ['id' => (string)$moi['id'], 'name' => $nom,
+          'admin' => api_est_admin((string)$moi['id'], $membre['roles'] ?? [])];
     $cache = array_filter($cache, function ($e) { return (int)($e['exp'] ?? 0) > time(); });
     $cache[$cle] = ['u' => $u, 'exp' => time() + API_DUREE_JETON];
     @file_put_contents($f, json_encode($cache), LOCK_EX);
     return $u;
+}
+
+// Admin du site, mêmes règles que discord_oauth.php (dco_compute_role) : un rôle Discord
+// de admin_role_ids, ou un compte promu admin (users_SECURE_9x.json, lié par discord_id).
+// On ne charge pas discord_oauth.php : il ouvre une session PHP à l'inclusion.
+function api_est_admin(string $id, array $roles): bool {
+    $oc = __DIR__ . '/../discord_oauth_config.php';
+    $cfg = is_file($oc) ? @include $oc : null;
+    foreach ((is_array($cfg) ? ($cfg['admin_role_ids'] ?? []) : []) as $rid) {
+        if (in_array((string)$rid, array_map('strval', $roles), true)) return true;
+    }
+    $uf = __DIR__ . '/../users_SECURE_9x.json';
+    $users = is_file($uf) ? (json_decode((string)@file_get_contents($uf), true) ?: []) : [];
+    foreach ($users as $x) {
+        if ((string)($x['discord_id'] ?? '') !== $id) continue;
+        return ($x['role'] ?? '') === 'admin' || strcasecmp((string)($x['user'] ?? ''), 'Abarrach') === 0;
+    }
+    return false;
+}
+
+// Avatars des inscrits, par le bot (une requête par membre, en parallèle) ; gardés 6 h.
+function api_avatars(array $ids): array {
+    global $CFG;
+    $f = __DIR__ . '/../epice/data/activite_avatars.json';
+    $cache = is_file($f) ? (json_decode((string)@file_get_contents($f), true) ?: []) : [];
+    $out = []; $manque = [];
+    foreach (array_unique($ids) as $id) {
+        if (!preg_match('/^\d{15,25}$/', (string)$id)) continue;
+        if (isset($cache[$id]) && (int)$cache[$id]['t'] > time() - 21600) $out[$id] = $cache[$id]['url'];
+        else $manque[] = $id;
+    }
+    $guilde = trim((string)($CFG['guild_id'] ?? ''));
+    if ($manque && $guilde !== '' && !empty($CFG['bot_token']) && function_exists('curl_multi_init')) {
+        $mh = curl_multi_init(); $hs = [];
+        foreach (array_slice($manque, 0, 40) as $id) {
+            $h = curl_init('https://discord.com/api/v10/guilds/' . $guilde . '/members/' . $id);
+            curl_setopt_array($h, [CURLOPT_HTTPHEADER => ['Authorization: Bot ' . $CFG['bot_token']],
+                CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6]);
+            curl_multi_add_handle($mh, $h); $hs[$id] = $h;
+        }
+        do { $st = curl_multi_exec($mh, $actifs); if ($actifs) curl_multi_select($mh, 0.5); } while ($actifs && $st === CURLM_OK);
+        foreach ($hs as $id => $h) {
+            $m = json_decode((string)curl_multi_getcontent($h), true);
+            $code = (int)curl_getinfo($h, CURLINFO_HTTP_CODE);
+            curl_multi_remove_handle($mh, $h); curl_close($h);
+            if ($code !== 200 || !is_array($m)) continue;
+            $url = '';
+            if (!empty($m['avatar'])) $url = 'https://cdn.discordapp.com/guilds/' . $guilde . '/users/' . $id . '/avatars/' . $m['avatar'] . '.png?size=64';
+            elseif (!empty($m['user']['avatar'])) $url = 'https://cdn.discordapp.com/avatars/' . $id . '/' . $m['user']['avatar'] . '.png?size=64';
+            $cache[$id] = ['url' => $url, 't' => time()];
+            $out[$id] = $url;
+        }
+        curl_multi_close($mh);
+        $cache = array_filter($cache, function ($e) { return (int)($e['t'] ?? 0) > time() - 86400; });
+        @file_put_contents($f, json_encode($cache), LOCK_EX);
+    }
+    return $out;
+}
+
+// Une sortie ouverte et ce que l'appelant peut en faire.
+function api_sortie(array $in, array $u): array {
+    $id = (string)($in['id'] ?? '');
+    if ($id === '') { $lan = api_lancement($u['id']); $id = (string)($lan['sortie_id'] ?? ''); }
+    if (!preg_match('/^sortie_\d+$/', $id)) api_out(404, ['error' => 'Aucune activité choisie : ouvre l\'interface avec le bouton « Ouvrir » d\'un encart.']);
+    $s = find_sortie($id);
+    if (!$s) api_out(404, ['error' => 'Cette activité n\'existe plus.']);
+    return $s;
+}
+
+function api_peut_composer(array $s, array $u): bool {
+    return !empty($u['admin']) || (string)($s['discord']['user_id'] ?? '') === $u['id'];
+}
+
+// Nettoyage d'une compo reçue : même forme que celle du site (debrief.html la normalise
+// à la lecture), chaînes coupées, profondeur et taille bornées. Rien d'autre n'est jugé :
+// les règles de composition (rôles en double, groupes de quatre) sont des AVERTISSEMENTS
+// côté page, comme sur le site, pas des refus.
+function api_compo_propre($v, int $prof = 0) {
+    if ($prof > 6) return null;
+    if (is_array($v)) {
+        $o = [];
+        $n = 0;
+        foreach ($v as $k => $x) {
+            if (++$n > 60) break;
+            if (!is_int($k) && !preg_match('/^[a-z_]{1,30}$/', (string)$k)) continue;
+            $o[$k] = api_compo_propre($x, $prof + 1);
+        }
+        return $o;
+    }
+    if (is_bool($v) || is_int($v)) return $v;
+    if (is_string($v)) return api_txt($v, 2000, true);
+    return null;
 }
 
 // Le lancement par /sortie, s'il date de moins d'une heure (cf. activite_lancer()).
@@ -176,6 +275,16 @@ if ($action === 'image') {
     exit;
 }
 
+if ($action === 'module') {
+    $m = (string)($_GET['m'] ?? '');
+    $f = __DIR__ . '/../epice/' . $m . '.js';
+    if (!in_array($m, ['raid-auto', 'raid-groups'], true) || !is_file($f)) { http_response_code(404); exit; }
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: no-cache');
+    readfile($f);
+    exit;
+}
+
 if ($action === 'catalogue') {
     $types = [];
     foreach (SORTIE_TYPES as $id => $t) {
@@ -211,6 +320,7 @@ if ($action === 'contexte') {
     api_out(200, [
         'user'  => $u,
         'mode'  => $lan ? (string)$lan['mode'] : '',
+        'sortie_id' => $lan ? (string)($lan['sortie_id'] ?? '') : '',
         'salon' => api_salon($u, $in['channel_id'] ?? ''),
     ]);
 }
@@ -296,6 +406,106 @@ if ($action === 'creer') {
         'salon' => $salon,
         'lien' => 'https://discord.com/channels/' . ($sortie['discord']['guild_id'] ?: '@me') . '/' . $salon['id'] . '/' . $mid,
     ]);
+}
+
+if ($action === 'voir') {
+    $u = api_utilisateur($in);
+    $s = api_sortie($in, $u);
+    $stype = (string)($s['type'] ?? 'epice');
+    $t = sortie_type($stype);
+    $signups = [];
+    foreach ($s['signups'] ?? [] as $su) {
+        $signups[] = ['id' => (string)($su['id'] ?? ''), 'name' => (string)($su['name'] ?? ''), 'poste' => (string)($su['poste'] ?? ''),
+                      'statut' => (string)($su['statut'] ?? 'present'), 'chef' => !empty($su['chef_section']),
+                      // null = pas de créneaux déclarés = disponible partout (cf. creneau_couverture)
+                      'creneaux' => isset($su['creneaux']) && is_array($su['creneaux']) ? array_values(array_map('intval', $su['creneaux'])) : null];
+    }
+    $postes = [];
+    if ($t['postes']) {
+        $choix = postes_selectable($stype);
+        foreach (postes_all($stype) as $pid => $lib) $postes[] = ['id' => $pid, 'label' => $lib, 'icon' => POSTE_ICON[$pid] ?? '•', 'choix' => array_key_exists($pid, $choix)];
+    }
+    $compos = null;
+    if (!empty($t['site'])) {
+        $compos = ['0' => $s['assignation'] ?? null];
+        foreach (($s['assignations'] ?? []) as $k => $v) $compos[(string)$k] = $v;
+    }
+    api_out(200, [
+        'sortie' => ['id' => $s['id'], 'type' => $stype, 'label' => $t['label'], 'icon' => $t['icon'], 'titre' => (string)($s['titre'] ?? ''),
+                     'date' => (string)($s['date'] ?? ''), 'heure' => (string)($s['heure'] ?? ''), 'duree' => fmt_duree($s['duree'] ?? ''),
+                     'zone' => (string)($s['zone'] ?? ''), 'description' => (string)($s['description'] ?? ''), 'statut' => (string)($s['statut'] ?? ''),
+                     'createur' => (string)($s['createur'] ?? ''), 'image' => api_banniere($stype), 'site' => !empty($t['site'])],
+        'signups'  => $signups,
+        'avatars'  => api_avatars(array_column($signups, 'id')),
+        'postes'   => $postes,
+        'creneaux' => creneaux_sortie($s),
+        'compos'   => $compos,
+        'peut_composer' => !empty($t['site']) && api_peut_composer($s, $u),
+        'moi'      => $u,
+    ]);
+}
+
+if ($action === 'inscrire') {
+    $u = api_utilisateur($in);
+    $s = api_sortie($in, $u);
+    if (($s['statut'] ?? '') !== 'ouverte') api_out(409, ['error' => 'Cette activité est close.']);
+    $stype = (string)($s['type'] ?? 'epice');
+    $statut = (string)($in['statut'] ?? '');
+    $poste = '';
+    $crens = null;
+    if ($statut === 'retirer') {
+        $fn = function (&$x) use ($u) { $x['signups'] = array_values(array_filter($x['signups'], function ($su) use ($u) { return ($su['id'] ?? '') !== $u['id']; })); };
+    } else {
+        if (!in_array($statut, ['present', 'maybe', 'absent'], true)) api_out(400, ['error' => 'Réponse inconnue.']);
+        if ($statut === 'present' && sortie_type($stype)['postes']) {
+            $poste = (string)($in['poste'] ?? '');
+            if (!array_key_exists($poste, postes_selectable($stype))) api_out(400, ['error' => 'Choisis ton poste.', 'champ' => 'poste']);
+            $blocs = creneaux_sortie($s);
+            if ($blocs) {
+                $permis = array_column($blocs, 'i');
+                $crens = array_values(array_unique(array_filter(array_map('intval', (array)($in['creneaux'] ?? [])), function ($i) use ($permis) { return in_array($i, $permis, true); })));
+                sort($crens);
+                if (!$crens) api_out(400, ['error' => 'Coche au moins un créneau où tu es là.', 'champ' => 'creneaux']);
+            }
+        }
+        $chef = !empty($in['chef']);
+        $fn = function (&$x) use ($u, $poste, $statut, $crens, $chef) {
+            upsert_signup($x, $u, $poste, $statut);
+            foreach ($x['signups'] as &$su) {
+                if (($su['id'] ?? '') !== $u['id']) continue;
+                if ($crens !== null) $su['creneaux'] = $crens;
+                if ($poste !== '') $su['chef_section'] = $chef; else unset($su['chef_section']);
+            }
+            unset($su);
+        };
+    }
+    $maj = mutate_sortie($s['id'], $fn);
+    if (!$maj) api_out(404, ['error' => 'Cette activité n\'existe plus.']);
+    $encart = sortie_maj_encart($maj);
+    api_out(200, ['ok' => true, 'encart' => $encart]);
+}
+
+if ($action === 'compo') {
+    $u = api_utilisateur($in);
+    $s = api_sortie($in, $u);
+    if (empty(sortie_type($s['type'] ?? '')['site'])) api_out(400, ['error' => 'La composition ne concerne que l\'épice.']);
+    if (!api_peut_composer($s, $u)) api_out(403, ['error' => 'Seuls l\'organisateur et les admins composent les groupes.']);
+    if (($s['statut'] ?? '') !== 'ouverte') api_out(409, ['error' => 'Cette activité est close.']);
+    $k = (int)($in['creneau'] ?? 0);
+    $crens = creneaux_sortie($s);
+    if ($k < 0 || ($k > 0 && !in_array($k, array_column($crens, 'i'), true))) api_out(400, ['error' => 'Créneau inconnu.']);
+    if (!is_array($in['assignation'] ?? null) || strlen(json_encode($in['assignation'])) > 100000) api_out(400, ['error' => 'Composition illisible.']);
+    $compo = api_compo_propre($in['assignation']);
+    // Même écriture que save_assign du site (apply_compos, ancien client) : le créneau 0
+    // est `assignation`, les relèves d'un rally sont dans `assignations`.
+    $maj = mutate_sortie($s['id'], function (&$x) use ($k, $compo) {
+        if ($k === 0) $x['assignation'] = $compo;
+        else { $a = is_array($x['assignations'] ?? null) ? $x['assignations'] : []; $a[$k] = $compo; $x['assignations'] = $a; }
+    });
+    if (!$maj) api_out(404, ['error' => 'Cette activité n\'existe plus.']);
+    $encart = sortie_maj_encart($maj);
+    dlog('activite: compo ' . $s['id'] . ' créneau ' . $k . ' par ' . $u['name']);
+    api_out(200, ['ok' => true, 'encart' => $encart]);
 }
 
 api_out(400, ['error' => 'action inconnue']);

@@ -1,0 +1,640 @@
+// Activité Discord — vue « Sortie » : une sortie existante, ouverte par le bouton
+// « Ouvrir » de son encart.
+//
+//  - les inscrits, avec leurs avatars, par poste ;
+//  - sa propre réponse (présent à un poste, créneaux d'un rally, peut-être, absent) ;
+//  - pour l'épice, la COMPOSITION : la même que la page Débrief du site (même fichier,
+//    même format), mais par glisser-déposer. L'organisateur et les admins la modifient,
+//    les autres la lisent. Chaque enregistrement réécrit l'encart du salon.
+//
+// La proposition automatique et les groupes en jeu viennent des modules du site
+// (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
+// source, la proposition faite ici est celle que ferait le site.
+
+import { api } from './discord.js?v=7';
+
+const $ = (sel, racine = document) => racine.querySelector(sel);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const cle = (n) => String(n || '').trim().toLocaleLowerCase('fr');
+
+let racine = null;
+let ctx = null;
+let sortieId = '';
+let D = null;              // réponse de « voir »
+let compos = {};           // créneau → compo (épice)
+let cren = 0;              // créneau affiché
+const sales = new Set();   // créneaux modifiés, pas encore enregistrés
+let choix = null;          // sélection en cours : { nom, slot } (slot = chemin d'origine, ou null pour la réserve)
+let brouillon = { poste: '', creneaux: null, chef: false };
+let modules = null;
+
+// confirm() est bloqué dans le cadre de Discord : petite fenêtre maison.
+function confirmer(texte, oui = 'Continuer') {
+  return new Promise((ok) => {
+    const fond = el('div', 'f-modal');
+    const boite = el('div', 'f-modal-boite');
+    const non = el('button', 's-chip', 'Annuler'); non.type = 'button';
+    const go = el('button', 's-publier', oui); go.type = 'button';
+    const fin = (v) => { fond.remove(); ok(v); };
+    non.onclick = () => fin(false); go.onclick = () => fin(true);
+    fond.onclick = (e) => { if (e.target === fond) fin(false); };
+    const act = el('div', 'f-actions'); act.append(non, go);
+    boite.append(el('p', null, texte), act);
+    fond.append(boite);
+    document.body.append(fond);
+    go.focus();
+  });
+}
+
+// ---------------------------------------------------------------- Compo : forme du site
+const DIRS = [['nord', 'Nord'], ['sud', 'Sud'], ['est', 'Est'], ['ouest', 'Ouest']];
+const cardinal = () => ({ nom: '', faucon: false, passager: '', cac: false });
+const escouade = () => ({ nord: cardinal(), sud: cardinal(), est: cardinal(), ouest: cardinal(), assauts: [] });
+function compoVide() {
+  return {
+    tactical_version: 2,
+    commandement: { cs: '', cdr: '', cp: '', cb: '' },
+    base_avancee: { active: false, constructeur: '', buggy: '', sous_fief: false, patrouilleurs: ['', ''] },
+    briefing_notes: '',
+    recolte: [{ transporteur: '', moissonneur: '' }],
+    defense: [escouade()],
+    distance: { pilotes: [{ nom: '', faucon: false, passager: '', cac: false }] },
+    recon: { scouts: [] },
+    ingame: [],
+  };
+}
+// Reprise de normalizeCompo() de debrief.html, pour les champs que cette vue touche.
+function normaliser(c) {
+  const v = compoVide();
+  c = (c && typeof c === 'object') ? JSON.parse(JSON.stringify(c)) : {};
+  c.tactical_version = c.tactical_version || 2;
+  c.commandement = Object.assign(v.commandement, c.commandement || {});
+  c.base_avancee = Object.assign(v.base_avancee, c.base_avancee || {});
+  const pa = Array.isArray(c.base_avancee.patrouilleurs) ? c.base_avancee.patrouilleurs : [];
+  c.base_avancee.patrouilleurs = [pa[0] || '', pa[1] || ''];
+  c.briefing_notes = typeof c.briefing_notes === 'string' ? c.briefing_notes : '';
+  c.recolte = (Array.isArray(c.recolte) && c.recolte.length) ? c.recolte : v.recolte;
+  if (!Array.isArray(c.defense)) c.defense = (c.defense && typeof c.defense === 'object') ? [c.defense] : [];
+  c.defense = c.defense.map(sq => {
+    sq = (sq && typeof sq === 'object') ? sq : {};
+    const o = {};
+    DIRS.forEach(([k]) => {
+      const x = sq[k];
+      o[k] = typeof x === 'string' ? Object.assign(cardinal(), { nom: x })
+        : Object.assign(cardinal(), (x && typeof x === 'object') ? x : {});
+    });
+    o.assauts = Array.isArray(sq.assauts) ? sq.assauts.map(p => typeof p === 'string' ? { nom: p } : { nom: (p && p.nom) || '' }) : [];
+    return o;
+  });
+  if (!c.defense.length) c.defense = [escouade()];
+  c.recon = (c.recon && Array.isArray(c.recon.scouts)) ? c.recon : { scouts: [] };
+  c.recon.scouts = c.recon.scouts.map(p => typeof p === 'string' ? { nom: p } : { nom: (p && p.nom) || '' });
+  c.distance = (c.distance && Array.isArray(c.distance.pilotes)) ? c.distance : v.distance;
+  if (!c.distance.pilotes.length) c.distance.pilotes = v.distance.pilotes;
+  if (!Array.isArray(c.ingame)) c.ingame = [];
+  return c;
+}
+
+// Accès par chemin « distance.pilotes.2.nom ».
+function lire(c, chemin) { return chemin.split('.').reduce((o, k) => (o == null ? o : o[k]), c); }
+function ecrire(c, chemin, val) {
+  const p = chemin.split('.'), der = p.pop();
+  const o = p.reduce((x, k) => x[k], c);
+  o[der] = val;
+}
+const commandement = (chemin) => chemin.startsWith('commandement.');
+
+// ---------------------------------------------------------------- Montage
+export async function demarrerFiche(conteneur, contexte, id) {
+  racine = conteneur;
+  ctx = contexte;
+  sortieId = id || '';
+  await charger();
+}
+
+async function charger(garderCompo) {
+  if (!ctx || !ctx.jeton) {
+    racine.replaceChildren(el('div', 'attente', ctx && ctx.erreur ? 'Identification Discord impossible : ' + ctx.erreur : 'Ouvre cette vue depuis le bouton « Ouvrir » d\'un encart de sortie, dans Discord.'));
+    return;
+  }
+  if (!D) racine.replaceChildren(el('div', 'attente', 'Chargement de la sortie…'));
+  const r = await api('voir', ctx.jeton, { id: sortieId });
+  if (r.error) { racine.replaceChildren(el('div', 'attente', r.error)); return; }
+  D = r;
+  sortieId = D.sortie.id;
+  const moi = D.signups.find(s => s.id === D.moi.id);
+  brouillon = { poste: moi && moi.statut === 'present' ? moi.poste : '', creneaux: moi && moi.creneaux ? moi.creneaux.slice() : null, chef: !!(moi && moi.chef) };
+  if (D.sortie.site && !garderCompo) {
+    compos = {};
+    for (const [k, v] of Object.entries(D.compos || {})) compos[k] = normaliser(v);
+    if (!compos[0]) compos[0] = normaliser(null);
+    sales.clear();
+  }
+  if (D.peut_composer && !modules) modules = await chargerModules();
+  dessiner();
+}
+
+// Les deux modules du site posent window.RaidAuto / window.RaidGroups.
+async function chargerModules() {
+  const un = (m) => new Promise((ok) => {
+    const s = document.createElement('script');
+    s.src = 'sortie_api.php?action=module&m=' + m;
+    s.onload = () => ok(true); s.onerror = () => ok(false);
+    document.head.append(s);
+  });
+  const [a, g] = await Promise.all([un('raid-auto'), un('raid-groups')]);
+  return { auto: a && window.RaidAuto, groupes: g && window.RaidGroups };
+}
+
+// ---------------------------------------------------------------- Rendu général
+function dessiner() {
+  const page = el('div', 'f-page');
+  page.append(entete(), reponse(), inscrits());
+  if (D.sortie.site) page.append(D.peut_composer ? editeur() : organisationLue());
+  racine.replaceChildren(page);
+}
+
+const fmtJour = (iso) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const [a, m, j] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(a, m - 1, j)));
+};
+
+function entete() {
+  const s = D.sortie;
+  const h = el('header', 'f-entete');
+  if (s.image) h.style.setProperty('--img', `url("${s.image}")`);
+  const t = el('div', 'f-entete-txt');
+  t.append(el('div', 'f-type', s.icon + ' ' + s.label), el('h2', null, s.titre));
+  const infos = [fmtJour(s.date) + (s.heure ? ' · ' + s.heure : '')];
+  if (s.duree) infos.push('⏱️ ' + s.duree);
+  if (s.zone) infos.push('📍 ' + s.zone);
+  t.append(el('p', 'f-infos', infos.join('   ')));
+  if (s.description) t.append(el('p', 'f-desc', s.description));
+  const actu = el('button', 'f-actu', '↻');
+  actu.type = 'button'; actu.dataset.tip = 'Actualiser les inscrits';
+  actu.onclick = async () => { if (sales.size && !(await confirmer('Des modifications de la composition ne sont pas enregistrées. Actualiser quand même ?', 'Actualiser'))) return; charger(); };
+  h.append(t, actu);
+  if (s.statut !== 'ouverte') h.append(el('div', 'f-close', 'Activité close'));
+  return h;
+}
+
+// ---------------------------------------------------------------- Ma réponse
+function reponse() {
+  const b = el('section', 'f-bloc f-reponse');
+  b.append(el('h3', null, 'Ma réponse'));
+  const moi = D.signups.find(s => s.id === D.moi.id);
+  const postes = D.postes.filter(p => p.choix);
+  const msg = el('p', 'f-msg');
+  const envoyer = async (statut) => {
+    msg.textContent = 'Envoi…'; msg.className = 'f-msg';
+    const r = await api('inscrire', ctx.jeton, { id: sortieId, statut, poste: brouillon.poste, creneaux: brouillon.creneaux || [], chef: brouillon.chef });
+    if (r.error) { msg.textContent = r.error; msg.className = 'f-msg f-err'; return; }
+    await charger(true);
+    const m2 = $('.f-reponse .f-msg', racine);
+    if (m2) m2.textContent = r.encart ? 'Enregistré, l\'encart du salon est à jour.' : 'Enregistré (l\'encart se mettra à jour au prochain clic).';
+  };
+  if (D.sortie.statut !== 'ouverte') { b.append(el('p', 'f-aide', 'L\'activité est close, les inscriptions aussi.')); return b; }
+
+  if (postes.length) {
+    b.append(el('div', 'f-etiq', 'Mon poste'));
+    const ligne = el('div', 'f-puces');
+    for (const p of postes) {
+      const x = el('button', 's-chip', p.icon + ' ' + p.label);
+      x.type = 'button';
+      x.setAttribute('aria-pressed', brouillon.poste === p.id);
+      x.onclick = () => { brouillon.poste = p.id; ligne.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+      ligne.append(x);
+    }
+    b.append(ligne);
+    if (D.creneaux.length) {
+      b.append(el('div', 'f-etiq', 'Mes créneaux (rally) — coche ceux où tu es là'));
+      const cr = el('div', 'f-puces');
+      if (!brouillon.creneaux) brouillon.creneaux = [];
+      for (const c of D.creneaux) {
+        const x = el('button', 's-chip', c.label);
+        x.type = 'button';
+        x.setAttribute('aria-pressed', brouillon.creneaux.includes(c.i));
+        x.onclick = () => {
+          const i = brouillon.creneaux.indexOf(c.i);
+          if (i >= 0) brouillon.creneaux.splice(i, 1); else brouillon.creneaux.push(c.i);
+          x.setAttribute('aria-pressed', i < 0);
+        };
+        cr.append(x);
+      }
+      b.append(cr);
+    }
+    if (D.sortie.site) {
+      const lab = el('label', 'f-case');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = brouillon.chef;
+      cb.onchange = () => { brouillon.chef = cb.checked; };
+      lab.append(cb, document.createTextNode(' 🎖️ Je candidate comme Chef de section'));
+      b.append(lab);
+    }
+  }
+  const act = el('div', 'f-actions');
+  const bouton = (txt, cls, statut, actif) => {
+    const x = el('button', cls, txt); x.type = 'button';
+    if (actif) x.setAttribute('aria-pressed', 'true');
+    x.onclick = () => envoyer(statut);
+    act.append(x);
+  };
+  const st = moi ? moi.statut : '';
+  bouton(postes.length ? (st === 'present' ? '✅ Mettre à jour' : '✅ M\'inscrire') : '✅ Présent', 's-publier f-oui', 'present', st === 'present');
+  bouton('❓ Peut-être', 's-chip', 'maybe', st === 'maybe');
+  bouton('✖️ Absent', 's-chip', 'absent', st === 'absent');
+  if (moi) bouton('Me désinscrire', 's-chip f-discret', 'retirer', false);
+  b.append(act, msg);
+  return b;
+}
+
+// ---------------------------------------------------------------- Inscrits
+function avatar(nom, id) {
+  const url = id && D.avatars[id];
+  if (url) { const i = el('img', 'f-av'); i.src = url; i.alt = ''; return i; }
+  return el('span', 'f-av', (String(nom || '?').trim().charAt(0) || '?').toUpperCase());
+}
+const parNom = () => { const m = new Map(); D.signups.forEach(s => m.set(cle(s.name), s)); return m; };
+const plage = (su) => {
+  if (!D.creneaux.length || !su.creneaux) return '';
+  return su.creneaux.map(i => (D.creneaux.find(c => c.i === i) || {}).court).filter(Boolean).join(', ');
+};
+
+function personne(su, extra) {
+  const p = el('span', 'f-pers');
+  p.append(avatar(su.name, su.id), el('span', 'f-nom', su.name + (su.chef ? ' 🎖️' : '')));
+  const pl = plage(su);
+  if (pl) p.append(el('small', null, pl));
+  if (extra) p.append(extra);
+  return p;
+}
+
+function inscrits() {
+  const b = el('section', 'f-bloc');
+  const pres = D.signups.filter(s => s.statut === 'present');
+  b.append(el('h3', null, `Inscrits — ${pres.length} présent${pres.length > 1 ? 's' : ''}`));
+  const grille = el('div', 'f-colonnes');
+  const colonne = (titre, liste) => {
+    const c = el('div', 'f-col');
+    c.append(el('div', 'f-col-titre', `${titre} (${liste.length})`));
+    if (!liste.length) c.append(el('div', 'f-vide', '—'));
+    liste.forEach(su => c.append(personne(su)));
+    grille.append(c);
+  };
+  if (D.postes.length) {
+    for (const p of D.postes) {
+      const l = pres.filter(s => (D.postes.some(x => x.id === s.poste) ? s.poste : 'present') === p.id);
+      if (!l.length && !p.choix) continue;
+      colonne(p.icon + ' ' + p.label, l);
+    }
+  } else colonne('✅ Présents', pres);
+  colonne('❓ Peut-être', D.signups.filter(s => s.statut === 'maybe'));
+  colonne('✖️ Absents', D.signups.filter(s => s.statut === 'absent'));
+  b.append(grille);
+  return b;
+}
+
+// ---------------------------------------------------------------- Organisation (lecture)
+function organisationLue() {
+  const b = el('section', 'f-bloc');
+  b.append(el('h3', null, '🧭 Organisation'));
+  const c = compos[cren] || compos[0];
+  const groupes = (c.ingame || []).filter(g => (g.membres || []).some(m => String(m || '').trim()));
+  const cmd = [['cs', 'Chef de sortie'], ['cdr', 'Chef défense'], ['cp', 'Chef patrouille'], ['cb', 'Chef de base']]
+    .filter(([k]) => String(c.commandement[k] || '').trim());
+  if (D.creneaux.length) b.append(selecteurCreneau(false));
+  if (!groupes.length && !cmd.length) { b.append(el('p', 'f-aide', 'La composition n\'est pas encore faite. L\'organisateur la prépare ici ou sur le site.')); return b; }
+  const m = parNom();
+  if (cmd.length) {
+    const l = el('div', 'f-cmd');
+    cmd.forEach(([k, lib]) => { const n = c.commandement[k]; const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n), el('small', null, lib)); l.append(x); });
+    b.append(l);
+  }
+  const g = el('div', 'f-groupes');
+  groupes.forEach((gr, i) => {
+    const carte = el('div', 'f-groupe');
+    carte.append(el('div', 'f-groupe-titre', (gr.label || 'Groupe ' + (i + 1)).split(' · ')[0]));
+    (gr.membres || []).filter(n => String(n || '').trim()).forEach(n => { const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n)); carte.append(x); });
+    g.append(carte);
+  });
+  b.append(g);
+  if (c.briefing_notes) b.append(el('p', 'f-desc', c.briefing_notes));
+  return b;
+}
+
+function selecteurCreneau(edition) {
+  const l = el('div', 'f-puces f-creneaux');
+  const tous = [{ i: 0, court: D.creneaux.length ? D.creneaux[0].court : 'Compo' }].concat(D.creneaux.slice(1));
+  for (const c of tous) {
+    const x = el('button', 's-chip', c.court + (sales.has(String(c.i)) ? ' •' : ''));
+    x.type = 'button';
+    x.setAttribute('aria-pressed', cren === c.i);
+    x.onclick = () => {
+      cren = c.i;
+      if (!compos[cren]) compos[cren] = edition ? normaliser(JSON.parse(JSON.stringify(compos[0]))) : normaliser(null);
+      choix = null;
+      dessiner();
+    };
+    l.append(x);
+  }
+  return l;
+}
+
+// ---------------------------------------------------------------- Organisation (édition)
+let compo = null;
+
+function candidats() {
+  return D.signups
+    .filter(s => s.statut !== 'absent')
+    .filter(s => !D.creneaux.length || !s.creneaux || s.creneaux.includes(cren))
+    .sort((a, b) => (a.statut === b.statut ? 0 : a.statut === 'present' ? -1 : 1) || a.name.localeCompare(b.name, 'fr'));
+}
+
+// Combien de fois chaque nom est placé (rôles tactiques, hors commandement et groupes en jeu).
+function placements() {
+  const n = new Map();
+  const add = (v) => { const k = cle(v); if (k) n.set(k, (n.get(k) || 0) + 1); };
+  compo.recolte.forEach(r => { add(r.transporteur); add(r.moissonneur); });
+  compo.defense.forEach(sq => { DIRS.forEach(([k]) => add(sq[k].nom)); sq.assauts.forEach(a => add(a.nom)); });
+  compo.distance.pilotes.forEach(p => add(p.nom));
+  compo.recon.scouts.forEach(p => add(p.nom));
+  if (compo.base_avancee.active) { add(compo.base_avancee.constructeur); add(compo.base_avancee.buggy); }
+  return n;
+}
+
+function marquer() { sales.add(String(cren)); }
+
+function editeur() {
+  compo = compos[cren] = compos[cren] || normaliser(null);
+  const b = el('section', 'f-bloc f-compo');
+  const tete = el('div', 'f-compo-tete');
+  tete.append(el('h3', null, '🧭 Composition'));
+  const outils = el('div', 'f-actions');
+  const bt = (txt, cls, fn, tip) => { const x = el('button', cls, txt); x.type = 'button'; x.onclick = fn; if (tip) x.dataset.tip = tip; outils.append(x); return x; };
+  if (modules && modules.auto && modules.groupes) bt('✨ Proposer', 's-chip', proposer, 'Place les inscrits selon le poste choisi (créneaux compris). Rien n\'est enregistré avant « Enregistrer ».');
+  if (modules && modules.groupes) bt('👥 Former les groupes', 's-chip', () => { compo.ingame = modules.groupes.build(compo); marquer(); dessiner(); }, 'Regroupe par quatre à partir des rôles : Récolte, Base, Défense, Patrouille…');
+  bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; marquer(); dessiner(); });
+  const enr = bt(sales.size ? '💾 Enregistrer' : '✓ Enregistré', 's-publier f-enr', enregistrer);
+  enr.disabled = !sales.size;
+  tete.append(outils);
+  b.append(tete);
+  const note = el('p', 'f-msg'); note.id = 'f-note';
+  b.append(note);
+  if (D.creneaux.length) b.append(selecteurCreneau(true));
+  b.append(el('p', 'f-aide', 'Glisse un nom (ou touche-le puis touche une case) depuis la réserve vers un rôle. D\'une case à une autre, il se déplace ; sur une case occupée, les deux s\'échangent. ✕ vide la case.'));
+
+  if (modules && modules.groupes) {
+    const alertes = modules.groupes.issues(compo, true);
+    if (alertes.length) { const u = el('ul', 'f-alertes'); alertes.forEach(a => u.append(el('li', null, a))); b.append(u); }
+  }
+
+  const corps = el('div', 'f-compo-corps');
+  corps.append(reserve(), plateau());
+  b.append(corps);
+  return b;
+}
+
+function reserve() {
+  const r = el('aside', 'f-reserve');
+  r.dataset.reserve = '1';
+  const pl = placements();
+  const liste = candidats();
+  r.append(el('div', 'f-col-titre', `Réserve (${liste.length})`));
+  const postes = new Map(D.postes.map(p => [p.id, p.icon]));
+  liste.forEach(su => {
+    const x = el('button', 'f-jeton');
+    x.type = 'button';
+    x.dataset.nom = su.name;
+    const n = pl.get(cle(su.name)) || 0;
+    if (n) x.classList.add('place');
+    if (su.statut === 'maybe') x.classList.add('peutetre');
+    if (choix && !choix.slot && cle(choix.nom) === cle(su.name)) x.classList.add('choisi');
+    x.append(avatar(su.name, su.id), el('span', 'f-nom', su.name));
+    const info = (postes.get(su.poste) || '') + (su.statut === 'maybe' ? '❓' : '') + (n ? ' ×' + n : '');
+    if (info.trim()) x.append(el('small', null, info.trim()));
+    activer(x, su.name, null);
+    r.append(x);
+  });
+  if (!liste.length) r.append(el('div', 'f-vide', 'Personne d\'inscrit sur ce créneau.'));
+  return r;
+}
+
+// Une case de rôle. `chemin` pointe sur la chaîne du nom dans la compo.
+function caseRole(lib, chemin, opts = {}) {
+  const v = String(lire(compo, chemin) || '');
+  const c = el('div', 'f-case-role');
+  c.dataset.slot = chemin;
+  if (lib) c.append(el('span', 'f-lib', lib));
+  const contenu = el('button', 'f-place' + (v ? ' pleine' : ''));
+  contenu.type = 'button';
+  if (v) {
+    const su = parNom().get(cle(v));
+    contenu.append(avatar(v, su && su.id), el('span', 'f-nom', v));
+    if (choix && choix.slot === chemin) contenu.classList.add('choisi');
+    activer(contenu, v, chemin);
+  } else {
+    contenu.append(el('span', 'f-vide', choix ? 'Placer ici' : '—'));
+    contenu.onclick = () => { if (choix) poser(chemin); };
+  }
+  c.append(contenu);
+  if (opts.extra) opts.extra.forEach(e => c.append(e));
+  if (v) {
+    const x = el('button', 'f-x', '✕'); x.type = 'button'; x.dataset.tip = 'Vider la case';
+    x.onclick = (e) => { e.stopPropagation(); ecrire(compo, chemin, ''); marquer(); choix = null; dessiner(); };
+    c.append(x);
+  }
+  return c;
+}
+
+function bascule(lib, obj, cleBool, tip) {
+  const x = el('button', 'f-bascule', lib); x.type = 'button';
+  x.setAttribute('aria-pressed', !!obj[cleBool]);
+  if (tip) x.dataset.tip = tip;
+  x.onclick = () => { obj[cleBool] = !obj[cleBool]; marquer(); dessiner(); };
+  return x;
+}
+
+function groupe(titre, contenu, actions) {
+  const g = el('div', 'f-groupe f-groupe-ed');
+  const t = el('div', 'f-groupe-titre', titre);
+  if (actions) actions.forEach(a => t.append(a));
+  g.append(t, ...contenu);
+  return g;
+}
+const petit = (txt, fn, tip) => { const x = el('button', 'f-mini', txt); x.type = 'button'; x.onclick = () => { fn(); marquer(); dessiner(); }; if (tip) x.dataset.tip = tip; return x; };
+
+function plateau() {
+  const p = el('div', 'f-plateau');
+  const c = compo;
+  // Commandement : le même nom tient AUSSI un rôle, on y COPIE (pas de déplacement).
+  const cmd = [caseRole('Chef de sortie', 'commandement.cs'), caseRole('Chef défense', 'commandement.cdr'), caseRole('Chef patrouille', 'commandement.cp')];
+  if (c.base_avancee.active) cmd.push(caseRole('Chef de base', 'commandement.cb'));
+  p.append(groupe('⭐ Commandement', cmd));
+
+  c.recolte.forEach((r, i) => p.append(groupe('🟡 Récolte' + (c.recolte.length > 1 ? ' ' + (i + 1) : ''), [
+    caseRole('Transporteur', `recolte.${i}.transporteur`), caseRole('Moissonneur', `recolte.${i}.moissonneur`),
+  ], [
+    ...(i === c.recolte.length - 1 ? [petit('+ Groupe', () => c.recolte.push({ transporteur: '', moissonneur: '' }), 'Ajouter un groupe récolte')] : []),
+    ...(c.recolte.length > 1 ? [petit('✕', () => c.recolte.splice(i, 1), 'Retirer ce groupe')] : []),
+  ])));
+
+  c.defense.forEach((sq, si) => {
+    const cases = DIRS.map(([k, lib]) => caseRole(lib, `defense.${si}.${k}.nom`, { extra: [
+      bascule('🛡', sq[k], 'assaut', 'Assaut : s\'interpose entre les tirs et le transporteur au repli'),
+      bascule('⚔', sq[k], 'cac', 'Pilote ornithoptère + CaC'),
+    ] }));
+    sq.assauts.forEach((a, ai) => cases.push(caseRole('Assaut ' + (ai + 1), `defense.${si}.assauts.${ai}.nom`, { extra: [petit('−', () => sq.assauts.splice(ai, 1), 'Retirer')] })));
+    p.append(groupe('🔵 Défense rapprochée' + (c.defense.length > 1 ? ' ' + (si + 1) : ''), cases, [
+      petit('+ Assaut', () => sq.assauts.push({ nom: '' }), 'Pilote d\'assaut de défense du transporteur'),
+      ...(si === c.defense.length - 1 && c.defense.length < 2 && c.recolte.length >= 2 ? [petit('+ Escouade', () => c.defense.push(escouade()), 'Seconde escouade : possible dès deux groupes récolte')] : []),
+      ...(c.defense.length > 1 ? [petit('✕', () => c.defense.splice(si, 1), 'Retirer l\'escouade')] : []),
+    ]));
+  });
+
+  p.append(groupe('🦅 Patrouille', c.distance.pilotes.map((pi, i) => caseRole('Pilote ' + (i + 1), `distance.pilotes.${i}.nom`, { extra: [
+    bascule('⚔', pi, 'cac', 'Pilote ornithoptère + CaC'),
+    ...(c.distance.pilotes.length > 1 ? [petit('−', () => c.distance.pilotes.splice(i, 1), 'Retirer')] : []),
+  ] })), [petit('+ Pilote', () => c.distance.pilotes.push({ nom: '', faucon: false, passager: '', cac: false }))]));
+
+  p.append(groupe('👁️ Repérage', c.recon.scouts.length ? c.recon.scouts.map((s, i) => caseRole('Scout ' + (i + 1), `recon.scouts.${i}.nom`, { extra: [petit('−', () => c.recon.scouts.splice(i, 1), 'Retirer')] })) : [el('div', 'f-vide', 'Aucun scout.')],
+    [petit('+ Scout', () => c.recon.scouts.push({ nom: '' }))]));
+
+  const ba = c.base_avancee;
+  const actif = bascule(ba.active ? 'Prévue' : 'Non prévue', ba, 'active', 'Base avancée ce soir ?');
+  const baseCases = ba.active ? [
+    caseRole('Constructeur / pilote', 'base_avancee.constructeur'), caseRole('2e pilote buggy', 'base_avancee.buggy'),
+    caseRole('Patrouilleur 1', 'base_avancee.patrouilleurs.0'), caseRole('Patrouilleur 2', 'base_avancee.patrouilleurs.1'),
+    (() => { const l = el('label', 'f-case'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!ba.sous_fief; cb.onchange = () => { ba.sous_fief = cb.checked; marquer(); dessiner(); }; l.append(cb, document.createTextNode(' Sous-fief disponible confirmé')); return l; })(),
+  ] : [];
+  p.append(groupe('🏗️ Base avancée', baseCases, [actif]));
+
+  // Groupes en jeu : par quatre, ce que chacun voit dans le jeu.
+  const gj = c.ingame.map((g, gi) => {
+    while ((g.membres || (g.membres = [])).length < 4) g.membres.push('');
+    return groupe(String(g.label || 'Groupe ' + (gi + 1)).split(' · ')[0], g.membres.slice(0, 4).map((_, mi) => caseRole('', `ingame.${gi}.membres.${mi}`)),
+      [petit('✕', () => c.ingame.splice(gi, 1), 'Retirer ce groupe')]);
+  });
+  const ig = el('div', 'f-ingame');
+  ig.append(el('div', 'f-sous-titre', '👥 Groupes en jeu (par 4)'));
+  const gg = el('div', 'f-groupes'); gj.forEach(x => gg.append(x));
+  ig.append(gg, petit('+ Groupe', () => c.ingame.push({ label: 'Groupe ' + (c.ingame.length + 1), membres: ['', '', '', ''] })));
+  p.append(ig);
+
+  const notes = el('textarea', 's-zone f-notes');
+  notes.placeholder = 'Consignes du soir (couleurs de groupe, point de rendez-vous…) — affichées aussi sur le site.';
+  notes.value = c.briefing_notes;
+  notes.oninput = () => { c.briefing_notes = notes.value; marquer(); majEnregistrer(); };
+  p.append(el('div', 'f-sous-titre', '📋 Consignes du soir'), notes);
+  return p;
+}
+
+function majEnregistrer() {
+  const b = $('.f-enr', racine);
+  if (b) { b.disabled = !sales.size; b.textContent = sales.size ? '💾 Enregistrer' : '✓ Enregistré'; }
+}
+
+// ---------------------------------------------------------------- Placer : toucher ou glisser
+function poser(cible) {
+  if (!choix) return;
+  const nom = choix.nom, src = choix.slot;
+  if (src === cible) { choix = null; dessiner(); return; }
+  const avant = String(lire(compo, cible) || '');
+  ecrire(compo, cible, nom);
+  // D'une case à une autre : déplacement (échange si la cible était occupée). Le
+  // commandement fait exception : on y copie, la personne garde son rôle.
+  if (src && !commandement(src) && !commandement(cible)) ecrire(compo, src, avant);
+  choix = null;
+  marquer();
+  dessiner();
+}
+
+function vers_reserve() {
+  if (choix && choix.slot) { ecrire(compo, choix.slot, ''); marquer(); }
+  choix = null;
+  dessiner();
+}
+
+function activer(elt, nom, slot) {
+  elt.onclick = () => {
+    if (choix && slot && choix.slot !== slot) { poser(slot); return; }
+    if (choix && cle(choix.nom) === cle(nom) && choix.slot === slot) { choix = null; dessiner(); return; }
+    choix = { nom, slot };
+    dessiner();
+  };
+  // Glisser à la souris seulement : au doigt, le geste sert à faire défiler.
+  elt.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let fantome = null;
+    const bouge = (m) => {
+      if (!fantome && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+      if (!fantome) {
+        fantome = el('div', 'f-fantome', nom);
+        document.body.append(fantome);
+        document.body.classList.add('f-glisse');
+      }
+      fantome.style.left = m.clientX + 12 + 'px';
+      fantome.style.top = m.clientY + 12 + 'px';
+      racine.querySelectorAll('.survol').forEach(z => z.classList.remove('survol'));
+      const sous = document.elementFromPoint(m.clientX, m.clientY);
+      const z = sous && (sous.closest('[data-slot]') || sous.closest('[data-reserve]'));
+      if (z) z.classList.add('survol');
+    };
+    const fin = (u) => {
+      document.removeEventListener('pointermove', bouge);
+      document.removeEventListener('pointerup', fin);
+      if (!fantome) return;
+      fantome.remove();
+      document.body.classList.remove('f-glisse');
+      const sous = document.elementFromPoint(u.clientX, u.clientY);
+      const z = sous && sous.closest('[data-slot]');
+      choix = { nom, slot };
+      if (z) poser(z.dataset.slot);
+      else if (sous && sous.closest('[data-reserve]')) vers_reserve();
+      else { choix = null; dessiner(); }
+      // Le clic qui suit le relâchement ne doit pas resélectionner.
+      elt.addEventListener('click', (c) => c.stopImmediatePropagation(), { capture: true, once: true });
+    };
+    document.addEventListener('pointermove', bouge);
+    document.addEventListener('pointerup', fin);
+  });
+}
+
+// ---------------------------------------------------------------- Proposer / enregistrer
+async function proposer() {
+  if (!(await confirmer('Proposer une organisation' + (D.creneaux.length ? ' pour tous les créneaux' : '') + ' ? Les rôles saisis seront remplacés ; rien n\'est enregistré avant « Enregistrer ».', 'Proposer'))) return;
+  const cibles = D.creneaux.length ? D.creneaux.map(c => c.i) : [0];
+  const bilan = [];
+  for (const i of cibles) {
+    const cands = D.signups.filter(s => s.statut !== 'absent')
+      .filter(s => !D.creneaux.length || !s.creneaux || s.creneaux.includes(i))
+      .map(s => ({ name: s.name, poste: s.poste || '', statut: s.statut || 'present' }));
+    const { compo: c, journal } = modules.auto.proposer(compoVide(), cands, {});
+    c.ingame = modules.groupes.build(c);
+    c.briefing_notes = (compos[i] && compos[i].briefing_notes) || '';
+    compos[i] = normaliser(c);
+    sales.add(String(i));
+    const nom = D.creneaux.length ? D.creneaux.find(x => x.i === i).court : 'Compo';
+    bilan.push(nom + (journal.manque.length ? ' ⚠ manque ' + journal.manque.join(', ') : ' ✓'));
+  }
+  dessiner();
+  const n = $('#f-note', racine);
+  if (n) n.textContent = '✨ ' + bilan.join(' · ') + ' — relis, corrige, puis enregistre.';
+}
+
+async function enregistrer() {
+  const n = $('#f-note', racine);
+  let encartRate = false;
+  for (const k of [...sales]) {
+    if (n) { n.textContent = 'Enregistrement…'; n.className = 'f-msg'; }
+    const r = await api('compo', ctx.jeton, { id: sortieId, creneau: Number(k), assignation: compos[k] });
+    if (r.error) { if (n) { n.textContent = r.error; n.className = 'f-msg f-err'; } return; }
+    sales.delete(k);
+    if (!r.encart) encartRate = true;
+  }
+  dessiner();
+  const n2 = $('#f-note', racine);
+  if (n2) n2.textContent = encartRate
+    ? 'Composition enregistrée (le site est à jour), mais l\'encart du salon n\'a pas pu être réécrit : il se mettra à jour au prochain clic dessus.'
+    : 'Composition enregistrée : l\'encart du salon et le site sont à jour.';
+}

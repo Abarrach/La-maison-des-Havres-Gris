@@ -1,0 +1,101 @@
+/* Activité Discord — vue « Sortie » (fiche.js) : inscrits, réponse, composition de l'épice. */
+.f-page { height: 100%; overflow: auto; padding: 0 18px 28px; max-width: 1400px; margin: 0 auto; }
+
+.f-entete { position: relative; display: flex; align-items: flex-end; gap: 12px; min-height: 150px; margin: 14px 0 12px; padding: 18px;
+  border-radius: 14px; border: 1px solid var(--line-strong); overflow: hidden;
+  background: linear-gradient(90deg, rgba(11, 7, 5, .95) 20%, rgba(11, 7, 5, .55)), var(--img, none) center / cover, var(--bg-1); }
+.f-entete-txt { flex: 1; min-width: 0; }
+.f-type { color: var(--accent-hi); font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.f-entete h2 { margin: 2px 0 4px; font-size: 24px; line-height: 1.2; }
+.f-infos { margin: 0; color: var(--text-2); white-space: pre-wrap; }
+.f-desc { margin: 8px 0 0; color: var(--text-2); white-space: pre-wrap; max-width: 720px; }
+.f-actu { align-self: flex-start; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-strong); background: rgba(11, 7, 5, .7); color: var(--text); font-size: 17px; cursor: pointer; }
+.f-actu:hover { border-color: var(--accent); }
+.f-close { position: absolute; top: 12px; right: 56px; padding: 3px 10px; border-radius: 999px; background: #5a1d12; color: #ffd0c2; font-size: 12px; font-weight: 700; }
+
+.f-bloc { margin-bottom: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(20, 12, 6, .78); backdrop-filter: blur(6px); }
+.f-bloc h3 { margin: 0 0 10px; font-size: 15px; }
+.f-etiq { margin: 8px 0 6px; color: var(--text-2); font-size: 12px; font-weight: 600; }
+.f-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.f-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.f-actions .s-publier { width: auto; padding: 8px 16px; }
+.f-actions .s-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.f-oui[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent-hi); }
+.f-discret { opacity: .75; }
+.f-case { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--text-2); cursor: pointer; }
+.f-msg { margin: 8px 0 0; min-height: 1.2em; color: var(--text-2); font-size: 13px; }
+.f-msg:empty { display: none; }
+.f-err { color: #ef6a4f; font-weight: 600; }
+.f-aide { margin: 4px 0 10px; color: var(--text-3); font-size: 12.5px; }
+.f-vide { color: var(--text-3); font-style: italic; font-size: 12.5px; }
+
+/* Personnes */
+.f-av { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center;
+  background: var(--surface-hover); color: var(--accent-hi); font-size: 11px; font-weight: 700; }
+.f-pers { display: flex; align-items: center; gap: 7px; padding: 3px 0; min-width: 0; }
+.f-pers .f-nom, .f-jeton .f-nom, .f-place .f-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-pers small, .f-jeton small { color: var(--text-3); font-size: 11px; white-space: nowrap; }
+.f-colonnes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 16px; }
+.f-col-titre { margin-bottom: 4px; color: var(--accent-hi); font-size: 12.5px; font-weight: 700; }
+.f-cmd { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; }
+.f-cmd small { margin-left: 2px; }
+
+/* Groupes (lecture et édition) */
+.f-groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.f-groupe { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(11, 7, 5, .55); min-width: 0; }
+.f-groupe-titre { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--accent-hi); font-size: 12.5px; font-weight: 700; }
+.f-groupe-titre .f-mini:first-of-type, .f-groupe-titre .f-bascule:first-of-type { margin-left: auto; }
+.f-sous-titre { margin: 14px 0 6px; color: var(--accent-hi); font-size: 13px; font-weight: 700; }
+
+/* Éditeur de composition */
+.f-compo-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.f-compo-tete h3 { margin: 0; }
+.f-compo-tete .f-actions { margin: 0; }
+.f-enr:disabled { background: var(--surface-hover); color: var(--text-3); }
+.f-creneaux { margin: 6px 0 8px; }
+.f-alertes { margin: 0 0 10px; padding: 8px 12px 8px 28px; border-radius: 8px; border: 1px solid rgba(242, 184, 75, .4); background: rgba(60, 38, 8, .45); color: #f2b84b; font-size: 12.5px; }
+.f-compo-corps { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; }
+.f-reserve { position: sticky; top: 0; max-height: calc(100vh - 120px); overflow: auto; display: flex; flex-direction: column; gap: 4px;
+  padding: 10px; border-radius: 10px; border: 1px dashed var(--line-strong); background: rgba(11, 7, 5, .6); }
+.f-jeton { display: flex; align-items: center; gap: 7px; width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: grab; user-select: none; }
+.f-jeton .f-nom { flex: 1; min-width: 0; }
+.f-jeton:hover { border-color: var(--accent); }
+.f-jeton.place { opacity: .6; }
+.f-jeton.peutetre { border-style: dashed; }
+.f-jeton.choisi, .f-place.choisi { outline: 2px solid var(--accent-hi); outline-offset: 1px; opacity: 1; }
+.f-plateau { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; align-items: start; min-width: 0; }
+.f-plateau > .f-mini { justify-self: start; }
+.f-plateau > .f-ingame, .f-plateau > .f-sous-titre, .f-plateau > .f-notes { grid-column: 1 / -1; }
+.f-case-role { display: flex; align-items: center; gap: 4px; margin: 3px 0; border-radius: 8px; }
+.f-case-role.survol .f-place { border-color: var(--accent-hi); background: rgba(235, 164, 67, .18); }
+.f-lib { flex: none; width: 84px; color: var(--text-3); font-size: 11.5px; line-height: 1.2; }
+.f-place { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 8px; border-radius: 8px;
+  border: 1px dashed var(--line-strong); background: rgba(11, 7, 5, .45); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.f-place.pleine { border-style: solid; background: var(--surface); cursor: grab; }
+.f-place:hover { border-color: var(--accent); }
+.f-x, .f-mini, .f-bascule { flex: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.f-x:hover, .f-mini:hover { color: var(--text); border-color: var(--accent); }
+.f-bascule[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.f-notes { width: 100%; min-height: 70px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--bg-0); color: var(--text); font: inherit; resize: vertical; }
+.f-reserve.survol { border-color: var(--accent-hi); }
+
+.f-fantome { position: fixed; z-index: 50; pointer-events: none; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+body.f-glisse, body.f-glisse * { cursor: grabbing !important; user-select: none; }
+
+.f-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, .6); }
+.f-modal-boite { max-width: 420px; margin: 16px; padding: 18px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg-1); }
+.f-modal-boite p { margin: 0; }
+.f-modal-boite .f-actions { justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .f-page { padding: 0 10px 24px; }
+  .f-entete { min-height: 120px; padding: 14px; }
+  .f-entete h2 { font-size: 20px; }
+  /* La réserve devient un bandeau qui défile en haut de l'éditeur. */
+  .f-compo-corps { grid-template-columns: 1fr; }
+  .f-reserve { position: sticky; top: 0; z-index: 2; flex-direction: row; overflow-x: auto; max-height: none; }
+  .f-reserve .f-col-titre { display: none; }
+  .f-jeton { width: auto; flex: none; }
+  .f-plateau { grid-template-columns: 1fr; }
+}

@@ -46,9 +46,9 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 
 /* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
    pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
-body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=6) center / cover no-repeat fixed, var(--bg-0); }
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=7) center / cover no-repeat fixed, var(--bg-0); }
 @media (max-aspect-ratio: 3/4) {
-  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=6) center / cover no-repeat fixed, var(--bg-0); }
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=7) center / cover no-repeat fixed, var(--bg-0); }
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
@@ -140,7 +140,8 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=6">
+<link rel="stylesheet" href="sortie.css?v=7">
+<link rel="stylesheet" href="fiche.css?v=7">
 </head>
 <body>
 <header class="barre">
@@ -148,6 +149,7 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
   <nav class="vues" aria-label="Vues">
     <button type="button" data-vue="carte">🗺️ Carte DD</button>
     <button type="button" data-vue="sortie">＋ Nouvelle activité</button>
+    <button type="button" data-vue="fiche" hidden>📋 Sortie</button>
   </nav>
   <div class="etat" id="etat" hidden></div>
   <div class="presents" id="presents"></div>
@@ -186,28 +188,33 @@ h1 { margin: 2px 0 4px; font: 700 17px/1.25 Syncopate, Inter, sans-serif; text-t
 </section>
 
 <section class="vue-page" id="vue-sortie" hidden></section>
+<section class="vue-page" id="vue-fiche" hidden></section>
 
 <script type="module">
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=6';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=6';
-import { demarrerSortie, majContexte } from './sortie.js?v=6';
+import { connecter, dansDiscord, api } from './discord.js?v=7';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=7';
+import { demarrerSortie, majContexte } from './sortie.js?v=7';
+import { demarrerFiche } from './fiche.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 let ctx = null;                 // contexte Discord (null = aperçu hors Discord)
 let sortieMontee = false;
+let ficheId = '';               // sortie ouverte par le bouton « Ouvrir » d'un encart
+let ficheMontee = false;
 
 function montrer(vue) {
-  for (const v of ['carte', 'sortie']) $('vue-' + v).hidden = v !== vue;
+  for (const v of ['carte', 'sortie', 'fiche']) $('vue-' + v).hidden = v !== vue;
   document.querySelectorAll('.vues button').forEach(b => {
     if (b.dataset.vue === vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (vue === 'carte') demarrerCarte().then(montrerCarte);
   if (vue === 'sortie' && !sortieMontee) { sortieMontee = true; demarrerSortie($('vue-sortie'), ctx); }
+  if (vue === 'fiche' && !ficheMontee) { ficheMontee = true; demarrerFiche($('vue-fiche'), ctx, ficheId); }
 }
 document.querySelectorAll('.vues button').forEach(b => b.onclick = () => montrer(b.dataset.vue));
 
@@ -234,6 +241,14 @@ function dessinerPresents(liste) {
 // /sortie → « Nouvelle activité »). Hors Discord, ?vue=sortie ouvre la création en aperçu.
 (async () => {
   const demandee = new URLSearchParams(location.search).get('vue');
+  // Banc d'essai local seulement : ?essai_jeton=… tient lieu d'identification Discord.
+  const essai = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('essai_jeton');
+  if (essai) {
+    ctx = { jeton: essai, user: null, channelId: '' };
+    ficheId = new URLSearchParams(location.search).get('id') || '';
+    if (demandee === 'fiche') document.querySelector('[data-vue="fiche"]').hidden = false;
+    montrer(demandee || 'carte'); majContexte(ctx); return;
+  }
   if (!dansDiscord()) { montrer(demandee === 'sortie' ? 'sortie' : 'carte'); bandeau('Aperçu hors Discord'); return; }
   let vue = 'carte';
   try {
@@ -241,7 +256,11 @@ function dessinerPresents(liste) {
     if (ctx && ctx.jeton) {
       const c = await api('contexte', ctx.jeton, { channel_id: ctx.channelId });
       if (c.error) ctx.erreur = c.error;
-      else { ctx.salon = c.salon; if (c.mode === 'sortie') vue = 'sortie'; }
+      else {
+        ctx.salon = c.salon;
+        if (c.mode === 'sortie') vue = 'sortie';
+        if (c.mode === 'voir' && c.sortie_id) { vue = 'fiche'; ficheId = c.sortie_id; document.querySelector('[data-vue="fiche"]').hidden = false; }
+      }
     }
   } catch (err) {
     console.warn(err);

@@ -2821,6 +2821,41 @@ voit pas sans changer leur adresse. `index.html` les appelle avec `?v=N` (script
 fonds) : **augmenter N** à chaque déploiement qui les touche, le même N partout (`sortie.js` importe
 aussi `discord.js?v=N` ; deux adresses différentes = deux exemplaires du module).
 
+### Vue « Sortie » : ouvrir une sortie existante, composer l'épice dans Discord (2026-12-16)
+
+Bouton **🧭 Ouvrir** sur chaque encart (si `activite_sorties` est vrai) : lance l'Activité sur
+cette sortie (`ouvrir:<id>`, routé par le filet `:sortie_\d+` de discord_interactions.php, sans
+liste blanche ; le lancement note `sortie_id` dans `activite_lancements.json`). L'idée : ramener
+sur Discord ce qui se faisait sur le site, **sans toucher au site** (mêmes données, même format).
+
+- **Inscrits** avec leurs avatars (récupérés par le bot, gardés 6 h dans
+  `epice/data/activite_avatars.json`), par poste, puis peut-être / absents.
+- **Ma réponse** : poste, créneaux d'un rally (au moins un exigé, comme le formulaire du bot),
+  candidature Chef de section (épice), peut-être, absent, désinscription. L'encart du salon est
+  réécrit par le bot à chaque réponse (`discord_edit_message_api` / `sortie_maj_encart`).
+- **Composition de l'épice** (organisateur de la sortie + admins du site ; les autres la lisent) :
+  glisser-déposer à la souris, ou toucher un nom puis une case (au doigt, le geste sert au défilement).
+  Commandement, Récolte, Défense rapprochée (🛡 Assaut, ⚔ CaC), Patrouille, Repérage, Base avancée,
+  **groupes en jeu** par quatre, consignes du soir. **✨ Proposer** et **👥 Former les groupes** sont
+  ceux du site : `epice/raid-auto.js` et `epice/raid-groups.js`, relayés par
+  `sortie_api.php?action=module` (l'Activité ne voit que son dossier) — une seule source. La
+  proposition faite ici ne s'appuie pas sur l'historique des rôles (calculé par `data-api.php`,
+  qui exige la session du site) : seulement sur les postes déclarés.
+  Les alertes (rôle en double, groupe incomplet…) viennent de `RaidGroups.issues`, comme sur le site.
+- **Enregistrer** écrit dans `debriefs.json` exactement comme `save_assign` du site : créneau 0 dans
+  `assignation`, relèves d'un rally dans `assignations[k]`. La page Débrief relit la même compo.
+- **Encart** : un champ **🧭 Organisation** (commandement + groupes en jeu du premier créneau)
+  s'ajoute à l'encart épice dès que la compo n'est pas vide.
+
+Droits : admin = un rôle de `admin_role_ids` (discord_oauth_config.php) ou un compte promu admin
+dans `users_SECURE_9x.json` (lié par discord_id) — mêmes règles que `dco_compute_role`, relues sans
+inclure `discord_oauth.php` (il ouvre une session). Les fenêtres `confirm()` étant bloquées dans
+Discord, les confirmations sont des fenêtres maison.
+
+Fichiers : `activite/fiche.js`, `activite/fiche.css` (+ `index.html`, `sortie_api.php`,
+`epice/discord_sortie.php`). Banc d'essai local : `?vue=fiche&id=<sortie>&essai_jeton=<jeton>`,
+accepté seulement sur localhost (le jeton doit figurer dans `activite_jetons.json`).
+
 **Identification** : en cas d'échec, la barre du haut affiche l'étape fautive : « autorisation »
 (portail Discord : Activités, Redirect OAuth2), « jeton » (token.php : `activite_client_secret`,
 mauvaise application), « authentification ». Sans identité, l'Activité ne sait ni qu'elle a été

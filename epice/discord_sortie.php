@@ -579,6 +579,7 @@ if ($type === 3) {
     if (strpos($cid, 'edit:') === 0)     { handle_edit_open($body, substr($cid, 5)); }
     if (strpos($cid, 'delok:') === 0)    { handle_delete_confirm($body, substr($cid, 6)); }
     if (strpos($cid, 'del:') === 0)      { handle_delete($body, substr($cid, 4)); }
+    if (strpos($cid, 'ouvrir:') === 0)   { handle_ouvrir($body, substr($cid, 7)); }
     respond_message("Action inconnue.", true);
 }
 
@@ -1947,7 +1948,7 @@ function activite_lancements_file(): string {
 }
 
 // Réponse type 12 (LAUNCH_ACTIVITY) : Discord ouvre l'Activité de l'application.
-function activite_lancer($body, string $mode) {
+function activite_lancer($body, string $mode, string $sortieId = '') {
     $u = interaction_user($body);
     $f = activite_lancements_file();
     $fp = @fopen($f, 'c+');
@@ -1959,6 +1960,7 @@ function activite_lancer($body, string $mode) {
             'mode'       => $mode,
             'channel_id' => sortie_salon($body),
             'guild_id'   => (string)($body['guild_id'] ?? ''),
+            'sortie_id'  => $sortieId,
             't'          => time(),
         ];
         ftruncate($fp, 0); rewind($fp);
@@ -1972,6 +1974,79 @@ function activite_lancer($body, string $mode) {
     dlog_reponse('activite:' . $mode, '{"type":12}');
     echo json_encode(['type' => 12]);
     exit;
+}
+
+// Bouton « Ouvrir » de l'encart : ouvre l'interface de la sortie dans Discord (inscrits
+// avec avatars, inscription, composition de l'épice). Le custom_id finit par l'id de la
+// sortie : le filet de discord_interactions.php le route ici sans liste blanche.
+function handle_ouvrir($body, $sid) {
+    global $CFG;
+    if (empty($CFG['activite_sorties'])) respond_message("L'interface des sorties n'est pas activée sur ce serveur.", true);
+    if (!find_sortie($sid)) respond_message("Cette activité n'existe plus.", true);
+    activite_lancer($body, 'voir', (string)$sid);
+}
+
+// Réécrit l'encart d'une sortie hors interaction (changement venu de l'Activité).
+function discord_edit_message_api($channelId, $messageId, array $data): bool {
+    global $CFG;
+    if (!$channelId || !$messageId || empty($CFG['bot_token']) || !function_exists('curl_init')) return false;
+    $ch = curl_init("https://discord.com/api/v10/channels/{$channelId}/messages/{$messageId}");
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST  => 'PATCH',
+        CURLOPT_POSTFIELDS     => json_encode($data, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => ['Authorization: Bot ' . $CFG['bot_token'], 'Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT        => 8,
+    ]);
+    $resp = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($resp === false || $code < 200 || $code >= 300) {
+        dlog("discord_edit_message_api échec canal={$channelId} msg={$messageId} HTTP {$code} : " . substr((string)$resp, 0, 300));
+        return false;
+    }
+    return true;
+}
+
+function sortie_maj_encart(array $sortie): bool {
+    return discord_edit_message_api($sortie['discord']['channel_id'] ?? '', $sortie['discord']['message_id'] ?? '', build_sortie_message($sortie));
+}
+
+// Champ(s) « Organisation » de l'encart épice : commandement + groupes en jeu de la compo
+// (celle du premier créneau sur un rally). Rien tant que la compo est vide. Un champ
+// d'encart plafonne à 1024 caractères : on coupe en plusieurs champs, 3 au plus.
+function sortie_champs_organisation(array $sortie): array {
+    $c = $sortie['assignation'] ?? null;
+    if (!is_array($c)) return [];
+    $lignes = [];
+    $cmd = [];
+    foreach (['cs' => 'CS', 'cdr' => 'CDR', 'cp' => 'CP', 'cb' => 'CB'] as $k => $lib) {
+        $n = trim((string)(($c['commandement'] ?? [])[$k] ?? ''));
+        if ($n !== '') $cmd[] = $lib . ' **' . $n . '**';
+    }
+    if ($cmd) $lignes[] = '⭐ ' . implode(' · ', $cmd);
+    foreach (($c['ingame'] ?? []) as $g) {
+        if (!is_array($g)) continue;
+        $m = array_values(array_filter(array_map(function ($x) { return trim((string)$x); }, $g['membres'] ?? []), 'strlen'));
+        if (!$m) continue;
+        $lib = trim(explode(' · ', (string)($g['label'] ?? ''))[0]) ?: 'Groupe';
+        $lignes[] = '**' . $lib . '** — ' . implode(', ', $m);
+    }
+    if (!$lignes) return [];
+    $nom = '🧭 Organisation';
+    $creneaux = creneaux_sortie($sortie);
+    if ($creneaux) $nom .= ' (' . $creneaux[0]['court'] . ')';
+    $champs = []; $bloc = '';
+    foreach ($lignes as $l) {
+        if (strlen($l) > 1000) $l = sn_cut($l, 1000);
+        if ($bloc !== '' && strlen($bloc) + strlen($l) + 1 > 1000) { $champs[] = $bloc; $bloc = ''; }
+        $bloc .= ($bloc === '' ? '' : "\n") . $l;
+    }
+    if ($bloc !== '') $champs[] = $bloc;
+    $out = [];
+    foreach (array_slice($champs, 0, 3) as $i => $v) $out[] = ['name' => $i ? $nom . ' (suite)' : $nom, 'value' => $v, 'inline' => false];
+    return $out;
 }
 
 function build_sortie_message($sortie) {
@@ -2115,6 +2190,7 @@ function build_sortie_message($sortie) {
         'value'  => $absentNames ? implode("\n", array_map($bullet, $absentNames)) : "—",
         'inline' => true,
     ];
+    if (!empty($t['site'])) foreach (sortie_champs_organisation($sortie) as $champ) $fields[] = $champ;
 
     $embed = [
         // Le NOM DE L'ACTIVITÉ en tête d'encart. Il ne vivait que dans le pied de page,
@@ -2204,6 +2280,10 @@ function build_sortie_message($sortie) {
         $base = trim((string)($CFG['site_url'] ?? '')) ?: 'https://havresgris.ddns.net';
         array_unshift($gestion, ['type' => 2, 'style' => 5, 'label' => $parisOuverts ? 'Suivre le tournoi et parier' : 'Suivre le tournoi', 'emoji' => ['name' => '🏆'],
                                  'url' => rtrim($base, '/') . '/epice/tournois.html?sortie=' . rawurlencode($sid)]);
+    }
+    // Interface dans Discord (Activité) : inscrits avec avatars, composition de l'épice.
+    if (!empty($CFG['activite_sorties'])) {
+        array_unshift($gestion, ['type' => 2, 'style' => 1, 'label' => 'Ouvrir', 'emoji' => ['name' => '🧭'], 'custom_id' => "ouvrir:{$sid}"]);
     }
     $components[] = ['type' => 1, 'components' => $gestion];
 

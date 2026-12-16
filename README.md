@@ -2806,8 +2806,11 @@ rend `/sortie creer` à l'ancien sélecteur.
 Test : `php tools/test_sortie_activite.php` (mode bibliothèque, bannières, encart).
 
 **Fond d'écran** : `activite/fond.webp` (paysage, ~2560×1440) et `activite/fond_mobile.webp` (portrait,
-~1080×1920, pris quand l'écran est plus haut que large), sous un voile sombre. Absents = fond uni.
-WebP en qualité 88 au moins (règle des images du site).
+~1080×1920, pris quand l'écran est plus haut que large), sous un voile léger (les images sont déjà
+sombres). Absents = fond uni. WebP en qualité 88 au moins (règle des images du site).
+
+**Après publication**, l'interface se ferme seule au bout de 4 s (« Rester ouvert » ou « Créer une
+autre activité » l'en empêchent).
 
 **Identification** : en cas d'échec, la barre du haut affiche l'étape fautive : « autorisation »
 (portail Discord : Activités, Redirect OAuth2), « jeton » (token.php : `activite_client_secret`,

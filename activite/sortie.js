@@ -364,11 +364,24 @@ function reussite(r) {
     dessinerForm();
   };
   actions.append(autre);
-  if (ctx && ctx.sdk) {
-    const fermer = el('button', 's-publier', 'Fermer l\'interface');
-    fermer.onclick = () => ctx.sdk.close(1000, 'Activité publiée');
-    actions.append(fermer);
-  }
   ok.append(actions);
   form.append(ok);
+  // Dans Discord : l'interface se ferme seule après un court compte à rebours (le temps de
+  // lire la confirmation). « Créer une autre activité » ou « Rester ouvert » l'annulent.
+  if (ctx && ctx.sdk) {
+    const fermer = () => ctx.sdk.close(1000, 'Activité publiée');
+    const compte = el('p', 's-aide s-compte');
+    const rester = el('button', 's-chip', 'Rester ouvert');
+    const maintenant = el('button', 's-publier', 'Fermer maintenant');
+    let n = 4;
+    const tic = () => { compte.textContent = 'Fermeture automatique dans ' + n + ' s…'; };
+    tic();
+    const minuterie = setInterval(() => { n -= 1; if (n <= 0) { clearInterval(minuterie); fermer(); } else tic(); }, 1000);
+    const annuler = () => { clearInterval(minuterie); compte.remove(); rester.remove(); };
+    rester.onclick = annuler;
+    maintenant.onclick = () => { clearInterval(minuterie); fermer(); };
+    autre.addEventListener('click', () => clearInterval(minuterie));
+    actions.append(rester, maintenant);
+    ok.insertBefore(compte, actions);
+  }
 }

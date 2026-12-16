@@ -46,9 +46,9 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 
 /* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
    pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
-body { background: linear-gradient(180deg, rgba(11, 7, 5, .55), rgba(11, 7, 5, .8)), url(fond.webp) center / cover no-repeat fixed, var(--bg-0); }
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp) center / cover no-repeat fixed, var(--bg-0); }
 @media (max-aspect-ratio: 3/4) {
-  body { background: linear-gradient(180deg, rgba(11, 7, 5, .55), rgba(11, 7, 5, .8)), url(fond_mobile.webp) center / cover no-repeat fixed, var(--bg-0); }
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp) center / cover no-repeat fixed, var(--bg-0); }
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }

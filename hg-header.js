@@ -1,7 +1,7 @@
 /* =====================================================================
    HAVRES GRIS — hg-header.js   (en-tête commun, lot 2 de la refonte)
 
-   Blason, fil d'Ariane, recherche rapide (Ctrl K), bascule Sable/Givre,
+   Blason, fil d'Ariane, recherche rapide (Ctrl K), bascule Sable/Givre/Cendre,
    compte. Un seul en-tête pour tout le site.
 
    INTÉGRATION (après hg-design.css + hg-design.js dans le <head>) :
@@ -42,7 +42,9 @@
   var ICON = {
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-    snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>'
+    snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
+    // Soleil de cendre : disque sur l'horizon, sous un ciel lourd
+    ash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="4.5"/><path d="M2 17.5h20M5 21h14"/></svg>'
   };
 
   function esc(s) {
@@ -76,9 +78,10 @@
       '.bar *,.bar *::before,.bar *::after{box-sizing:border-box}' +
       'a{color:inherit;text-decoration:none}' +
       '.hg-brand img{height:34px}' +
-      '.logo-givre{display:none}:host([data-theme="givre"]) .logo-givre{display:block}:host([data-theme="givre"]) .logo-sable{display:none}' +
+      '.logo-givre,.logo-cendre{display:none}:host([data-theme="givre"]) .logo-givre,:host([data-theme="cendre"]) .logo-cendre{display:block}:host([data-theme="givre"]) .logo-sable,:host([data-theme="cendre"]) .logo-sable{display:none}' +
       // Les règles du socle écrites « [data-theme=givre] .x » ne traversent pas le Shadow DOM.
       ':host([data-theme="givre"]) .hg-theme-switch::before{transform:translateX(100%)}' +
+      ':host([data-theme="cendre"]) .hg-theme-switch::before{transform:translateX(200%)}' +
       '.where{display:flex;flex-direction:column;min-width:0;padding-left:var(--hg-s5);border-left:1px solid var(--hg-line)}' +
       '.hg-crumb{white-space:nowrap;min-width:0}.hg-crumb b{overflow:hidden;text-overflow:ellipsis}' +
       '.hg-crumb a:hover{color:var(--hg-accent)}' +
@@ -118,6 +121,9 @@
       // Page qui garde un bouton à elle dans l'en-tête (ex. analytics) : les familles cèdent la place plus tôt.
       '.where{overflow:hidden}.hg-crumb b{min-width:0}' +
       '@media (max-width:1500px){.avec-actions .where{display:none}}' +
+      // Trois thèmes : sur une page qui garde son bouton dans l'en-tête, la bascule passe en icônes seules
+      // (sinon 36 px de débordement à 1 290 px et 91 px à 1 440 px sur l'Œil du Mentat).
+      '@media (max-width:1600px){.avec-actions .hg-theme-switch button{font-size:0;gap:0;padding:6px 10px}}' +
       '@media (max-width:1240px){.avec-actions .hg-nav{display:none}.avec-actions .where{display:flex}}' +
       '@media (max-width:1100px){.where{display:flex}}' +
       '@media (max-width:1100px){.sub{display:none}.hg-kbd-btn{min-width:0}.hg-kbd-btn .lbl,.hg-kbd-btn kbd{display:none}.compte .nom{display:none}.compte{padding:3px}}' +
@@ -164,6 +170,7 @@
       '<a class="hg-brand" href="' + ROOT + 'menu.html" aria-label="Portail des Havres Gris">' +
         '<img class="logo-sable" src="' + ROOT + 'images/logoguilde_entete.webp" alt="">' +
         '<img class="logo-givre" src="' + ROOT + 'images/logoguilde_givre_entete.webp" alt="">' +
+        '<img class="logo-cendre" src="' + ROOT + 'images/logoguilde_cendre_entete.webp" alt="">' +
         '<span><b>HAVRES GRIS</b><small>Portail de guilde</small></span>' +
       '</a>' +
       '<div class="where">' +
@@ -177,6 +184,7 @@
         '<div class="hg-theme-switch" role="group" aria-label="Thème du site">' +
           '<button type="button" data-set-theme="sable" aria-label="Thème Sable (désert)">' + ICON.sun + 'Sable</button>' +
           '<button type="button" data-set-theme="givre" aria-label="Thème Givre (Fosse Polaire)">' + ICON.snow + 'Givre</button>' +
+          '<button type="button" data-set-theme="cendre" aria-label="Thème Cendre (l\'Empire)">' + ICON.ash + 'Cendre</button>' +
         '</div>' +
         '<a class="compte" href="' + ROOT + 'account.html" aria-label="Mon compte">' + avatar(user) + '<span class="nom">' + esc(user || 'Compte') + '</span></a>' +
       '</div>';
@@ -200,7 +208,7 @@
 
     // Thème : reflet sur l'hôte (pour les règles :host([data-theme])) + boutons
     function sync() {
-      var t = html.dataset.theme === 'givre' ? 'givre' : 'sable';
+      var t = /^(givre|cendre)$/.test(html.dataset.theme) ? html.dataset.theme : 'sable';
       h.setAttribute('data-theme', t);
       [].forEach.call(shadow.querySelectorAll('[data-set-theme]'), function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === t));

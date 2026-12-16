@@ -21,9 +21,9 @@
   .scene svg.mob { display: block; height: auto; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 }
 .scene .layer { transition: transform 1.2s var(--hg-ease-out); will-change: transform; }
-.scene--givre { opacity: 0; }
-[data-theme="givre"] .scene--givre { opacity: 1; }
-[data-theme="givre"] .scene--sable { opacity: 0; }
+.scene--givre, .scene--cendre { opacity: 0; }
+[data-theme="givre"] .scene--givre, [data-theme="cendre"] .scene--cendre { opacity: 1; }
+[data-theme="givre"] .scene--sable, [data-theme="cendre"] .scene--sable { opacity: 0; }
 .hero::after { content: ''; position: absolute; inset: auto 0 0 0; height: 26%; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, transparent, var(--hg-bg-0)); }
 .hero-inner { width: 100%; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: end; }
@@ -32,7 +32,10 @@
 .hero h1 .thin { font-weight: 400; font-size: .42em; letter-spacing: .6em; color: var(--hg-accent-hi); margin-bottom: .35em; }
 .hero p.lead { max-width: 560px; font-size: var(--hg-fs-lg); color: var(--hg-text-2); margin: 0 0 28px; }
 /* Textes propres à un thème (sans toucher au display de l'élément) */
-:root:not([data-theme="givre"]) .t-givre, [data-theme="givre"] .t-sable { display: none !important; }
+/* Un élément reste visible s'il porte la classe du thème courant (un même bouton peut servir à deux thèmes : « t-sable t-cendre »). */
+:root:not([data-theme="givre"]):not([data-theme="cendre"]) :is(.t-givre, .t-cendre):not(.t-sable),
+[data-theme="givre"] :is(.t-sable, .t-cendre):not(.t-givre),
+[data-theme="cendre"] :is(.t-sable, .t-givre):not(.t-cendre) { display: none !important; }
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* Encarts (télémétrie) */
@@ -148,7 +151,7 @@ a.tile:hover .go, a.tile:focus-visible .go { opacity: 1; transform: none; }
 @keyframes pulse { 50% { opacity: .4; transform: scale(.88); } }
 /* Halo du soleil (Sable) : en mode « screen » il éclaire le ciel autour du disque, sinon il se perd
    dans l'orange de l'illustration et la respiration ne se voit pas. */
-.scene--sable .pulse { mix-blend-mode: screen; }
+.scene--sable .pulse, .scene--cendre .pulse { mix-blend-mode: screen; }
 .ember { animation: ember 2.4s steps(1) infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ember { 0% { opacity: 1; } 12% { opacity: .72; transform: scale(.9); } 20% { opacity: .95; } 47% { opacity: .8; transform: scale(1.06); } 61% { opacity: 1; } 83% { opacity: .68; transform: scale(.92); } }
 /* Brume : chaque bande part ENTIÈREMENT hors champ à gauche (x ≤ −1500, flou compris) et ressort entièrement à droite,
@@ -238,13 +241,33 @@ a.tile:hover .go, a.tile:focus-visible .go { opacity: 1; transform: none; }
     </svg>
   </div>
 
+  <div class="scene scene--cendre" aria-hidden="true">
+    <svg class="desk" viewBox="0 0 1914 822" preserveAspectRatio="xMaxYMid slice">
+      <defs>
+        <radialGradient id="sunC"><stop offset="0" stop-color="#fff4ee" stop-opacity=".22"/><stop offset=".28" stop-color="#ff3a4c" stop-opacity=".34"/><stop offset=".62" stop-color="#c0142a" stop-opacity=".12"/><stop offset="1" stop-color="#900010" stop-opacity="0"/></radialGradient>
+        <linearGradient id="hazeC" x1="0" x2="1"><stop offset="0" stop-color="#bdb6ad" stop-opacity="0"/><stop offset=".5" stop-color="#bdb6ad" stop-opacity=".32"/><stop offset="1" stop-color="#bdb6ad" stop-opacity="0"/></linearGradient>
+        <filter id="blurC" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter>
+      </defs>
+      <g class="layer" data-depth="6">
+        <image href="images/accueil/hero_cendre.webp" width="1914" height="822"/>
+        <circle class="pulse" cx="1631" cy="322" r="250" fill="url(#sunC)"/>
+        <g filter="url(#blurC)"><rect class="drift" x="-1500" y="440" width="1300" height="110" fill="url(#hazeC)"/><rect class="drift d2" x="-1500" y="470" width="1100" height="100" fill="url(#hazeC)"/><rect class="drift d3" x="-1700" y="610" width="1600" height="150" fill="url(#hazeC)"/></g>
+      </g>
+    </svg>
+    <svg class="mob" viewBox="0 0 941 1672" preserveAspectRatio="xMidYMax slice">
+      <defs><radialGradient id="sunCM"><stop offset="0" stop-color="#fff4ee" stop-opacity=".22"/><stop offset=".28" stop-color="#ff3a4c" stop-opacity=".34"/><stop offset=".62" stop-color="#c0142a" stop-opacity=".12"/><stop offset="1" stop-color="#900010" stop-opacity="0"/></radialGradient></defs>
+      <image href="images/accueil/hero_cendre_mobile.webp" width="941" height="1672"/>
+      <circle class="pulse" cx="470" cy="1210" r="210" fill="url(#sunCM)"/>
+    </svg>
+  </div>
+
   <div class="hero-inner">
     <div class="hg-reveal">
-      <span class="hg-eyebrow"><span class="t-sable">Arrakis · Hagga Basin · Désert Profond</span><span class="t-givre">Mise à jour 1.6 · Fosse Polaire</span></span>
+      <span class="hg-eyebrow"><span class="t-sable">Arrakis · Hagga Basin · Désert Profond</span><span class="t-givre">Mise à jour 1.6 · Fosse Polaire</span><span class="t-cendre">Arrakis · L'Empire</span></span>
       <h1 class="hg-display"><span class="thin">Maison des</span><span>Havres Gris</span></h1>
-      <p class="lead"><span class="t-sable">Cartes, plans de base, sorties épice et outils de la guilde. Tout ce qu'il faut pour survivre sur Arrakis — et y prospérer.</span><span class="t-givre">Le froid tue plus vite que la soif. Cartes de la Fosse Polaire, filière du froid et équipement : préparez l'expédition avec la guilde.</span></p>
+      <p class="lead"><span class="t-sable">Cartes, plans de base, sorties épice et outils de la guilde. Tout ce qu'il faut pour survivre sur Arrakis — et y prospérer.</span><span class="t-givre">Le froid tue plus vite que la soif. Cartes de la Fosse Polaire, filière du froid et équipement : préparez l'expédition avec la guilde.</span><span class="t-cendre">L'Empire tient Arrakis, la cendre recouvre les dunes. Cartes, plans de base, sorties épice et outils : la Maison, elle, tient toujours.</span></p>
       <div class="hero-cta">
-        <a class="hg-btn hg-btn--primary t-sable" href="map.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>Ouvrir la carte</a>
+        <a class="hg-btn hg-btn--primary t-sable t-cendre" href="map.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>Ouvrir la carte</a>
         <!-- Givre : la Fosse Polaire si elle est ouverte à ce membre, sinon la carte (réglé plus bas) -->
         <a class="hg-btn hg-btn--primary t-givre" id="cta-givre" href="map.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 4.2L18 5l-1.2 4.2L21 11l-4.2 1.8L18 17l-4.2-1.2L12 21l-1.8-4.2L6 18l1.2-4.2L3 12l4.2-1.8L6 6l4.2 1.2L12 2zm0 6a4 4 0 100 8 4 4 0 000-8z"/></svg><span id="cta-givre-txt">Ouvrir la carte</span></a>
         <a class="hg-btn" href="#guilde">Vie de la guilde</a>
@@ -285,10 +308,10 @@ a.tile:hover .go, a.tile:focus-visible .go { opacity: 1; transform: none; }
   </div>
   <!-- Retour à l'écran d'entrée sans se déconnecter (index.html?porte) -->
   <a class="porte hg-reveal" href="index.html?porte">
-    <img class="t-sable" src="images/accueil/blason_sable.webp" alt="" loading="lazy"><img class="t-givre" src="images/accueil/blason_givre.webp" alt="" loading="lazy">
+    <img class="t-sable" src="images/accueil/blason_sable.webp" alt="" loading="lazy"><img class="t-givre" src="images/accueil/blason_givre.webp" alt="" loading="lazy"><img class="t-cendre" src="images/accueil/blason_cendre.webp" alt="" loading="lazy">
     <span>
-      <b><span class="t-sable">Revenir au seuil du sietch</span><span class="t-givre">Revenir à la porte des glaces</span></b>
-      <small><span class="t-sable">Là où la Maison a posé sa première pierre, face au sable.</span><span class="t-givre">Là où la Maison a franchi le froid, une torche à la main.</span></small>
+      <b><span class="t-sable">Revenir au seuil du sietch</span><span class="t-givre">Revenir à la porte des glaces</span><span class="t-cendre">Revenir à la porte de la citadelle</span></b>
+      <small><span class="t-sable">Là où la Maison a posé sa première pierre, face au sable.</span><span class="t-givre">Là où la Maison a franchi le froid, une torche à la main.</span><span class="t-cendre">Là où la Maison a gardé sa lumière quand tombait la cendre.</span></small>
     </span>
   </a>
 </div>

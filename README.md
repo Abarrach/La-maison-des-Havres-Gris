@@ -3104,6 +3104,27 @@ Une barre « Builds de la guilde » en haut de l'optimiseur, rangée par onglets
 
 Déploiement du lot 1 : envoyer `hg-design.css`, `hg-design.js`, `fonts/` (5 fichiers + `LICENCES.txt`) et `dune-tip.js`, dans `/v2` puis à la racine. Les maquettes `refonte/` (avec `refonte/img/*.webp`, sans les `.png`) peuvent suivre dans `/v2/refonte/` pour avis de la guilde.
 
+**Troisième thème « Cendre » (2026-12-16, proposé en patch par une conversation Claude, intégré avec réglages, PAS ENCORE DÉPLOYÉ)**
+
+Ajouté pour la sortie de *Dune : Troisième partie* : l'Empire après la guerre sainte. Dunes de basalte noir, ciel de cendre, soleil blanc os cerclé de cramoisi. Accent **os** (`#d9cfbd`, presque sans couleur), signal **cramoisi** (`#d8243a`, la seule couleur vive), grain plus fort (`--hg-grain: .11`, clin d'œil à la pellicule 65 mm du film). Sable reste le thème par défaut.
+
+- **Socle** : `[data-theme="cendre"]` dans `hg-design.css` (section 3 bis), mêmes jetons que Sable et Givre. `hg-design.js` connaît les trois thèmes (`THEMES`, aussi exposé en `HG.themes`) ; une valeur inconnue dans `localStorage` ou `?theme=` retombe sur Sable. **La touche T fait tourner Sable → Givre → Cendre.** `?theme=cendre` pour un essai sans mémorisation.
+- **Particules** : paillettes de cendre qui tombent de biais en vrillant, et ~6 % de braises cramoisies qui montent en vacillant. Densité plus faible que Sable (1 pour 11 000 px²).
+- **Bascule** : trois positions. Le curseur prend sa largeur du nombre de boutons (`--n`, mis à 3 par `:has(> :nth-child(3))`) : une bascule restée à deux boutons sur une page oubliée garde un curseur juste. En-tête (`hg-header.js`) : troisième bouton « Cendre » (icône soleil sur l'horizon), règle `:host([data-theme="cendre"])` pour le curseur, blason `images/logoguilde_cendre_entete.webp`.
+- **Textes par thème** (`index.html`, `menu.html`) : la règle devient « un élément reste visible s'il porte la classe du thème courant ». Un même élément peut servir à deux thèmes (`class="t-sable t-cendre"` sur le bouton « Ouvrir la carte »). Toute page qui ajoute un `.t-sable` doit penser au `.t-cendre`, sinon le texte disparaît en Cendre.
+- **Images** (générées avec ChatGPT, prompts dans la conversation du 2026-12-16, mêmes règles que `refonte/prompts-images.md`) : `images/accueil/hero_cendre.webp` (1914 × 822), `hero_cendre_mobile.webp` (941 × 1672), `entree_cendre.webp` (1983 × 793), `blason_cendre.webp` (480 × 320), `images/logoguilde_cendre_entete.webp` (240 × 160). Lueurs animées calées dans le repère des images : soleil (1631, 322) à l'accueil, (470, 1210) en mobile, porte (1702, 600) à l'entrée.
+- **Réglages à l'intégration** (relecture du patch sur le rendu réel) :
+  - Luminosité : Cendre n'est PAS plus sombre que Sable, il le paraît faute de couleur. Luminosité moyenne des captures Sable / Cendre : accueil 41,7 / 40,1, porte 42,4 / 38,2, optimiseur 23,4 / 26,9.
+  - Contrastes sur `bg-1` : `--hg-text-3` passé de `#6c665f` (3,4:1) à `#78726a` (4,1:1, Sable 3,8) ; `--hg-signal` de `#d8243a` (3,9:1) à `#ef4155` (5,2:1), car le rouge sert aussi de couleur de texte (étiquettes de famille d'arme, « Partager le build », notes B des tier lists).
+  - Vignettes en vrai noir et blanc (`grayscale(1)`, sans voile) : `grayscale(.85)` + voile cramoisi donnait un sépia mauve sur les photos des tuiles. Le rouge reste réservé aux signaux, comme sur l'affiche du film.
+  - Texte : « L'Empire de Muad'Dib » retiré de l'accueil. Dans Dune Awakening, Paul n'est jamais né : le portail suit le lore du jeu, le film n'apporte que l'ambiance.
+  - En-tête : avec trois boutons, la bascule faisait déborder l'en-tête des pages qui gardent un bouton à elles (`data-hg-garder`, l'Œil du Mentat : 36 px à 1 290 px, 91 px à 1 440 px). Ces pages passent la bascule en icônes seules sous 1 600 px. Contrôlé sur 14 pages de 1 110 à 1 920 px (84 cas, aucun débordement).
+  - Au passage : le bouton « Synthèse Regroupement » de l'Œil du Mentat avait un fond brun fixe (`#443311`), doré dans tous les thèmes ; il suit maintenant l'accent du thème.
+  - Reste à savoir : l'accent os est presque la couleur du texte (1,3:1, comme Givre, mais sans écart de teinte), un élément sélectionné se distingue moins qu'en Sable. Accepté : c'est l'identité d'un thème presque sans couleur.
+- **Non traité** : le constructeur 3D (`SCENE_THEMES` de `base_planner.js`) n'a pas de scène Cendre et retombe sur Sable ; l'ajouter impose de remonter le `?v=lotXX` partout (piège 5 d'`AGENTS.md`). `optimiseur.html` n'a de règle propre qu'au Givre (protection froid), rien à faire.
+
+Déploiement : `hg-design.css`, `hg-design.js`, `hg-header.js`, `index.html`, `menu.html`, les 4 images de `images/accueil/` et `images/logoguilde_cendre_entete.webp`, dans `/v2` d'abord. Ctrl+F5 : les trois scripts du socle sont en cache.
+
 ---
 
 ## Diagnostiquer les pannes « le bot n'a pas répondu à temps »

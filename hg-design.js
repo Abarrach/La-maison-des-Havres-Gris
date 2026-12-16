@@ -4,16 +4,16 @@
    À charger dans le <head>, SANS defer, juste après hg-design.css :
      <link rel="stylesheet" href="hg-design.css"><script src="hg-design.js"></script>
 
-   - Thème Sable / Givre : lu AVANT le premier rendu (pas de flash),
+   - Thème Sable / Givre / Cendre : lu AVANT le premier rendu (pas de flash),
      mémorisé PAR NAVIGATEUR dans localStorage « hg-theme » (Sable par
      défaut), forçable pour un essai par ?theme=givre (non mémorisé).
      Événement « hg:theme » sur document à chaque bascule (detail = thème).
-   - Touche T = bascule de thème, sauf dans un champ de saisie. Une page qui
+   - Touche T = thème suivant (Sable → Givre → Cendre), sauf dans un champ de saisie. Une page qui
      se sert déjà de T (le constructeur : vue pleine) la coupe avec
      <html data-hg-keys="off">.
    - Bascule animée : front circulaire qui part du bouton cliqué
      (View Transitions API ; repli instantané si le navigateur ne l'a pas).
-   - Particules d'ambiance : grains de sable portés par le vent / neige.
+   - Particules d'ambiance : grains de sable portés par le vent / neige / cendre et braises.
    - Apparition au défilement, inclinaison 3D des tuiles, compteurs.
    - Palette de commandes Ctrl+K (liste fournie par window.HG_PAGES).
    Tout est coupé si l'utilisateur demande « mouvement réduit ».
@@ -23,17 +23,18 @@
   var root = document.documentElement;
   var qs = new URLSearchParams(location.search);
   var KEY = 'hg-theme';
+  var THEMES = ['sable', 'givre', 'cendre'];
 
   // 1. Thème appliqué immédiatement (le script est chargé dans <head>)
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {} // navigation privée stricte : on reste en Sable
   var initial = qs.get('theme') || saved || 'sable';
-  if (initial !== 'givre') initial = 'sable';
+  if (THEMES.indexOf(initial) < 0) initial = 'sable';
   root.dataset.theme = initial;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function setTheme(t, origin) {
-    if (t === root.dataset.theme) return;
+    if (THEMES.indexOf(t) < 0 || t === root.dataset.theme) return;
     var apply = function () {
       root.dataset.theme = t;
       try { localStorage.setItem(KEY, t); } catch (e) {}
@@ -61,7 +62,7 @@
       b.setAttribute('aria-pressed', String(b.dataset.setTheme === root.dataset.theme));
     });
   }
-  window.HG = { setTheme: setTheme, theme: function () { return root.dataset.theme; } };
+  window.HG = { setTheme: setTheme, theme: function () { return root.dataset.theme; }, themes: THEMES.slice() };
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-set-theme]');
@@ -74,7 +75,7 @@
     if (a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)) return;
     if (e.key.toLowerCase() === 't') {
       var b = document.querySelector('.hg-theme-switch'); var rc = b ? b.getBoundingClientRect() : null;
-      setTheme(root.dataset.theme === 'givre' ? 'sable' : 'givre', rc ? { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 } : null);
+      setTheme(THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length], rc ? { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 } : null);
     }
   });
 
@@ -87,23 +88,41 @@
     palette();
   });
 
-  // 2. Particules — sable : grains horizontaux en rafales ; givre : flocons qui tombent en oscillant
+  // 2. Particules — sable : grains horizontaux en rafales ; givre : flocons qui tombent en oscillant ;
+  //    cendre : paillettes grises qui descendent en vrillant, et de rares braises cramoisies qui montent
   function particles() {
     if (reduce) return;
     var c = document.getElementById('hg-particles'); if (!c) return;
     var ctx = c.getContext('2d'), W, H, dpr = Math.min(devicePixelRatio || 1, 2), P = [], t = 0;
     function size() { W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function seed() {
-      P = []; var n = Math.round(W * H / (root.dataset.theme === 'givre' ? 9000 : 6500));
-      for (var i = 0; i < n; i++) P.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), p: Math.random() * 6.28 });
+      var th = root.dataset.theme;
+      P = []; var n = Math.round(W * H / (th === 'givre' ? 9000 : th === 'cendre' ? 11000 : 6500));
+      for (var i = 0; i < n; i++) P.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), p: Math.random() * 6.28, b: Math.random() < .06 });
     }
     function frame() {
       t += 1; ctx.clearRect(0, 0, W, H);
-      var givre = root.dataset.theme === 'givre';
-      var gust = givre ? 0 : (Math.sin(t / 240) * .5 + .5) * 2.2;
+      var givre = root.dataset.theme === 'givre', cendre = root.dataset.theme === 'cendre';
+      var gust = givre || cendre ? 0 : (Math.sin(t / 240) * .5 + .5) * 2.2;
       for (var i = 0; i < P.length; i++) {
         var p = P[i];
-        if (givre) {
+        if (cendre) {
+          if (p.b) { // braise : monte lentement, vacille, s'éteint et renaît en bas
+            p.y -= .25 + p.z * .5; p.x += Math.sin(t / 50 + p.p) * .3;
+            if (p.y < -6) { p.y = H + 6; p.x = Math.random() * W; }
+            var f = .35 + .35 * Math.sin(t / 14 + p.p * 3);
+            ctx.fillStyle = 'rgba(236,52,64,' + (f * (.4 + p.z * .6)) + ')';
+            ctx.shadowColor = 'rgba(216,36,58,.9)'; ctx.shadowBlur = 6;
+            ctx.beginPath(); ctx.arc(p.x, p.y, .8 + p.z * 1.2, 0, 6.28); ctx.fill();
+            ctx.shadowBlur = 0;
+          } else { // cendre : paillette plate qui tourne sur elle-même en tombant de biais
+            p.y += .12 + p.z * .45; p.x -= .1 + p.z * .25 + Math.sin(t / 120 + p.p) * .2;
+            if (p.y > H + 6 || p.x < -6) { p.y = -6; p.x = Math.random() * (W + 80); }
+            var s = 1 + p.z * 2.4, a = t / 40 + p.p;
+            ctx.fillStyle = 'rgba(205,198,188,' + (.1 + p.z * .38) + ')';
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, s, s * Math.abs(Math.cos(a)) * .55 + .3, a * .5, 0, 6.28); ctx.fill();
+          }
+        } else if (givre) {
           p.y += .25 + p.z * .9; p.x += Math.sin(t / 90 + p.p) * .35 * p.z;
           if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; }
           var r = .6 + p.z * 1.8;

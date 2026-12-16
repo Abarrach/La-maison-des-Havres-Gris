@@ -5,6 +5,7 @@
    Deux thèmes, mêmes jetons, posés par hg-design.js sur <html> :
      <html data-theme="sable">  → Arrakis, désert, or d'épice + bleu Ibad (défaut)
      <html data-theme="givre">  → Fosse Polaire, glace + braise (la chaleur = la survie)
+     <html data-theme="cendre"> → l'Empire après la guerre sainte : basalte, cendre, os + cramoisi
    Aucun composant ne porte de couleur en dur : tout passe par var(--…).
 
    INCLURE SANS RIEN CASSER : ce fichier ne touche à aucun élément HTML nu
@@ -109,6 +110,38 @@
   --hg-tip-bg: rgba(8, 20, 34, .94); --hg-tip-line: rgba(170, 225, 255, .36); --hg-tip-text: #e9f6ff;
 }
 
+/* ---------- 3 bis. Thème CENDRE (2026-12-16, sortie de Dune : Troisième partie) ----------
+   Dunes de basalte noir, ciel de cendre, soleil blanc os cerclé de cramoisi. Accent = os/ivoire
+   (froid, presque sans couleur), signal = cramoisi : la seule couleur vive, comme sur les images.
+   Grain plus fort que Sable et Givre : clin d'œil à la pellicule 65 mm du film. */
+[data-theme="cendre"] {
+  --hg-bg-0: #050506;
+  --hg-bg-1: #0c0c0e;
+  --hg-bg-2: #151416;
+  --hg-surface: rgba(28, 27, 30, .58);
+  --hg-surface-strong: rgba(14, 13, 15, .92);
+  --hg-surface-hover: rgba(52, 48, 50, .62);
+  --hg-line: rgba(232, 224, 210, .11);
+  --hg-line-strong: rgba(232, 224, 210, .28);
+  --hg-text: #eee9e0;
+  --hg-text-2: #aaa39a;
+  --hg-text-3: #78726a;          /* 4,1:1 sur bg-1 (Sable 3,8, Givre 4,2) */
+  --hg-accent: #d9cfbd;          /* os, ivoire terni */
+  --hg-accent-hi: #f7f2e8;
+  --hg-accent-ink: #0b0a0b;
+  --hg-accent-glow: rgba(217, 207, 189, .26);
+  --hg-signal: #ef4155;          /* cramoisi : en cours, sélection, alerte de vie. Sert aussi de couleur de TEXTE (étiquettes,
+                                    « Partager le build », notes B) : 5,2:1 sur bg-1 ; le #d8243a d'origine ne faisait que 3,9. */
+  --hg-signal-glow: rgba(239, 65, 85, .42);
+  --hg-ok: #8fbf8a; --hg-warn: #d9a85b; --hg-danger: #ff4d5e;
+  --hg-rar-common: #a9a29a; --hg-rar-unique: #b89ae6; --hg-rar-memento: #79cdb6;
+  --hg-grain: .11;
+  --hg-logo-filter: brightness(1.35) contrast(1.05);  /* blason cendre dédié (fer noirci), éclairci : sinon il se perd sur l'en-tête noir */
+  --hg-img-tint: rgba(0, 0, 0, 0);  /* vrai noir et blanc : un voile rouge sur des photos grises donnait un sépia mauve */
+  --hg-img-filter: grayscale(1) contrast(1.12) brightness(.92);
+  --hg-tip-bg: rgba(14, 13, 15, .95); --hg-tip-line: rgba(232, 224, 210, .28); --hg-tip-text: #eee9e0;
+}
+
 /* ---------- 4. Base — UNIQUEMENT pour les pages migrées (<body class="hg-page">) ----------
    Spécificité nulle (:where) : c'est une remise à zéro, toute règle de la page ou d'un
    composant .hg-* passe devant (sinon « .hg-page a » battrait « .hg-btn » : texte or sur bouton or). */
@@ -168,8 +201,9 @@ body.hg-page::before, body.hg-page::after { content: none; }
 .hg-brand { display: flex; align-items: center; gap: 12px; color: var(--hg-text); }
 .hg-brand img { height: 40px; filter: var(--hg-logo-filter) drop-shadow(0 0 10px var(--hg-accent-glow)); transition: filter var(--hg-t-slow); }
 .hg-brand .logo-givre { display: none; }
-[data-theme="givre"] .hg-brand .logo-givre { display: block; }
-[data-theme="givre"] .hg-brand .logo-sable { display: none; }
+.hg-brand .logo-cendre { display: none; }
+[data-theme="givre"] .hg-brand .logo-givre, [data-theme="cendre"] .hg-brand .logo-cendre { display: block; }
+[data-theme="givre"] .hg-brand .logo-sable, [data-theme="cendre"] .hg-brand .logo-sable { display: none; }
 .hg-brand b { font-family: var(--hg-font-display); font-size: .78rem; letter-spacing: .34em; font-weight: 700; }
 .hg-brand b, .hg-brand small { white-space: nowrap; }
 .hg-brand small { display: block; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--hg-text-3); }
@@ -198,18 +232,21 @@ body.hg-page::before, body.hg-page::after { content: none; }
   background: linear-gradient(135deg, var(--hg-accent), color-mix(in srgb, var(--hg-accent) 30%, var(--hg-bg-2)));
   color: var(--hg-accent-ink); box-shadow: 0 0 0 2px var(--hg-bg-0), 0 0 0 3px var(--hg-line-strong); }
 
-/* ---------- 7. Bascule de thème Sable / Givre ---------- */
-.hg-theme-switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px;
+/* ---------- 7. Bascule de thème Sable / Givre / Cendre ---------- */
+/* Autant de colonnes que de boutons : une page restée à deux boutons garde son curseur juste (--n). */
+.hg-theme-switch { --n: 2; position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), 1fr); padding: 3px;
   border-radius: var(--hg-r-pill); background: var(--hg-surface); border: 1px solid var(--hg-line); isolation: isolate; }
 .hg-theme-switch button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; justify-content: center;
   padding: 6px 12px; font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
   color: var(--hg-text-3); border-radius: var(--hg-r-pill); transition: color var(--hg-t-mid); }
 .hg-theme-switch button svg { width: 15px; height: 15px; }
 .hg-theme-switch button[aria-pressed="true"] { color: var(--hg-accent-ink); }
-.hg-theme-switch::before { content: ''; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+.hg-theme-switch::before { content: ''; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n));
   border-radius: var(--hg-r-pill); background: linear-gradient(135deg, var(--hg-accent-hi), var(--hg-accent));
   box-shadow: 0 0 18px var(--hg-accent-glow); transition: transform var(--hg-t-slow) var(--hg-ease-spring); }
+.hg-theme-switch:has(> :nth-child(3)) { --n: 3; }
 [data-theme="givre"] .hg-theme-switch::before { transform: translateX(100%); }
+[data-theme="cendre"] .hg-theme-switch::before { transform: translateX(200%); }
 
 /* Transition de thème : front de tempête circulaire (View Transitions API) */
 /* La bascule pose html.hg-vt-theme le temps de l'animation : le cercle est animé en JS. */

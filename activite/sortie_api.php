@@ -125,6 +125,27 @@ function api_salon(array $u, $demande): array {
     return ['id' => $id, 'nom' => (string)($c['name'] ?? '')];
 }
 
+// L'écriture a échoué : droits (le plus courant après un dépôt WinSCP) ou verrou pris.
+// Le message dit lequel, avec le chemin relatif au site, pour corriger sans lire les journaux.
+function api_echec_ecriture(string $fichier) {
+    $rel = 'epice/data/' . basename($fichier);
+    $dir = dirname($fichier);
+    $proprio = function ($p) {
+        $u = @fileowner($p); $g = @filegroup($p);
+        $nu = ($u !== false && function_exists('posix_getpwuid')) ? (posix_getpwuid($u)['name'] ?? $u) : $u;
+        $ng = ($g !== false && function_exists('posix_getgrgid')) ? (posix_getgrgid($g)['name'] ?? $g) : $g;
+        return $nu . ':' . $ng . ' ' . substr(sprintf('%o', @fileperms($p)), -3);
+    };
+    if (!is_dir($dir)) api_out(500, ['error' => 'Dossier epice/data absent sur le serveur.']);
+    if (!file_exists($fichier) && !is_writable($dir)) {
+        api_out(500, ['error' => 'Le serveur ne peut pas créer ' . $rel . ' : dossier epice/data non inscriptible (' . $proprio($dir) . ', il faut dune:www-data 775).']);
+    }
+    if (file_exists($fichier) && !is_writable($fichier)) {
+        api_out(500, ['error' => 'Le serveur ne peut pas écrire ' . $rel . ' (' . $proprio($fichier) . ', il faut dune:www-data 664).']);
+    }
+    api_out(503, ['error' => 'Fichier des sorties occupé, réessaie dans quelques secondes.']);
+}
+
 // Retire une sortie qu'on vient d'enregistrer (l'encart n'a pas pu être posté) et rend
 // sa place à la sortie « vedette » qu'elle avait remplacée.
 function api_annuler(string $sid, bool $site, $vedette = null) {
@@ -253,11 +274,11 @@ if ($action === 'creer') {
         $vedette = $d['soiree_active'] ?? null;
         $d['sorties'][] = $sortie;
         $d['soiree_active'] = ['id' => $sortie['id'], 'date' => $date, 'titre' => $titre, 'zone' => $sortie['zone'], 'statut' => 'ouverte'];
-        if (!write_data($d)) api_out(503, ['error' => 'Fichier des sorties occupé, réessaie dans quelques secondes.']);
+        if (!write_data($d)) api_echec_ecriture(data_file());
     } else {
         $ds = read_dstore();
         $ds['sorties'][] = $sortie;
-        if (!write_dstore($ds)) api_out(503, ['error' => 'Fichier des sorties occupé, réessaie dans quelques secondes.']);
+        if (!write_dstore($ds)) api_echec_ecriture(dstore_file());
     }
 
     $mid = discord_post_message_api($salon['id'], build_sortie_message($sortie));

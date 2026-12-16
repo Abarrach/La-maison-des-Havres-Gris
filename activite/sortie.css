@@ -83,7 +83,8 @@ textarea.s-input { resize: vertical; min-height: 84px; }
 .s-embed-img { display: block; width: 100%; max-height: 150px; object-fit: cover; margin-top: 10px; border-radius: 4px; }
 
 .s-pied { position: sticky; bottom: 0; margin-top: auto; padding: 12px 16px 14px; background: linear-gradient(180deg, rgba(20, 12, 6, 0), rgba(20, 12, 6, .97) 30%); }
-.s-erreur { margin: 0 0 8px; color: #ef6a4f; font-weight: 600; }
+/* Fond plein : le pied est collant, le message ne doit pas se lire par-dessus les champs. */
+.s-erreur { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(239, 106, 79, .5); background: #2a1109; color: #ef6a4f; font-weight: 600; user-select: text; }
 .s-erreur:empty { display: none; }
 .s-publier { width: 100%; padding: 12px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink);
   font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 20px rgba(235, 164, 67, .25); }

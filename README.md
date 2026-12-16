@@ -2812,6 +2812,14 @@ sombres). Absents = fond uni. WebP en qualité 88 au moins (règle des images du
 **Après publication**, l'interface se ferme seule au bout de 4 s (« Rester ouvert » ou « Créer une
 autre activité » l'en empêchent).
 
+Catalogue : catégories **repliées**, avec le nombre d'activités entre parenthèses ; une recherche
+ouvre celles qui correspondent, celle de l'activité choisie reste ouverte.
+
+⚠ **Cache de Discord** : Discord garde les fichiers de l'Activité en mémoire, un déploiement ne se
+voit pas sans changer leur adresse. `index.html` les appelle avec `?v=N` (scripts, `sortie.css`,
+fonds) : **augmenter N** à chaque déploiement qui les touche, le même N partout (`sortie.js` importe
+aussi `discord.js?v=N` ; deux adresses différentes = deux exemplaires du module).
+
 **Identification** : en cas d'échec, la barre du haut affiche l'étape fautive : « autorisation »
 (portail Discord : Activités, Redirect OAuth2), « jeton » (token.php : `activite_client_secret`,
 mauvaise application), « authentification ». Sans identité, l'Activité ne sait ni qu'elle a été

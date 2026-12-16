@@ -15,9 +15,14 @@
   background: var(--bg-1); color: var(--text); font: inherit; }
 .s-recherche:focus, .s-input:focus { outline: none; border-color: var(--accent); }
 
-.s-bloc { margin-bottom: 18px; }
-.s-bloc h3 { margin: 0 0 8px; font-size: 14px; color: var(--text); }
-.s-bloc h3 small { margin-left: 8px; font-weight: 400; color: var(--text-3); }
+.s-bloc { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(20, 12, 6, .55); }
+.s-bloc summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--text); user-select: none; }
+.s-bloc summary::-webkit-details-marker { display: none; }
+.s-bloc summary::before { content: '▸'; color: var(--text-3); transition: transform .15s; }
+.s-bloc[open] summary::before { transform: rotate(90deg); }
+.s-bloc summary:hover .s-bloc-nom { color: #f2b84b; }
+.s-bloc summary small { font-weight: 400; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-bloc .s-tuiles { padding: 0 12px 12px; }
 .s-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .s-tuile { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 128px; padding: 10px;
   border-radius: 12px; border: 1px solid var(--line-strong); overflow: hidden; text-align: left; cursor: pointer; color: var(--text);

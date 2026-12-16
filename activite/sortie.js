@@ -7,7 +7,7 @@
 // La création passe par sortie_api.php, qui réutilise le bot : même stockage, même
 // encart posté dans le salon, inscriptions par les boutons habituels.
 
-import { api } from './discord.js';
+import { api } from './discord.js?v=5';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -81,6 +81,10 @@ function dessinerPage() {
 }
 
 // ---------------------------------------------------------------- Catalogue en tuiles
+// Catégories repliées par défaut, « (n) » = nombre d'activités. Ouvertes d'office pendant une
+// recherche et pour celle de l'activité choisie ; celles qu'on ouvre restent ouvertes.
+const ouvertes = new Set();
+
 function dessinerGrille() {
   const grille = $('#s-grille', racine);
   grille.replaceChildren();
@@ -91,9 +95,11 @@ function dessinerGrille() {
     const types = C.types.filter(t => t.sub === sc.id && (!q || sansAccent(t.label + ' ' + t.desc + ' ' + sc.label).includes(q)));
     if (!types.length) continue;
     total += types.length;
-    const bloc = el('div', 's-bloc');
-    const h = el('h3', null, sc.icon + ' ' + sc.label);
-    h.append(el('small', null, sc.desc));
+    const bloc = el('details', 's-bloc');
+    bloc.open = !!q || ouvertes.has(sc.id) || types.some(t => t.id === F.type);
+    bloc.ontoggle = () => { if (q) return; if (bloc.open) ouvertes.add(sc.id); else ouvertes.delete(sc.id); };
+    const h = el('summary', null);
+    h.append(el('span', 's-bloc-nom', sc.icon + ' ' + sc.label + ' (' + types.length + ')'), el('small', null, sc.desc));
     const tuiles = el('div', 's-tuiles');
     for (const t of types) tuiles.append(tuile(t));
     bloc.append(h, tuiles);

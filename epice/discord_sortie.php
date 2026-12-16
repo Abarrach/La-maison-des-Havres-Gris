@@ -31,7 +31,8 @@ $CFG = require $CFG_PATH;
 // Le cas « RÉPONSE VIDE » est le plus précieux : json_encode renvoie FALSE sur un contenu
 // invalide, `echo false` n'écrit rien, Discord ne reçoit rien et rien ne plante — c'est
 // exactement le symptôme qu'on traque depuis le début.
-ob_start(function ($sortie) {
+// (Sauté quand le fichier sert de BIBLIOTHÈQUE à l'Activité : cf. DUNE_SORTIE_LIB plus bas.)
+if (!defined('DUNE_SORTIE_LIB')) ob_start(function ($sortie) {
     dlog($sortie === ''
         ? 'RÉPONSE VIDE (rien émis) — Discord ne recevra rien'
         : 'RÉPONSE ' . strlen($sortie) . ' octets — ' . substr($sortie, 0, 150));
@@ -422,6 +423,16 @@ function sn_cut($s, $n) {
 }
 
 // ============================================================
+//  BIBLIOTHÈQUE — inclus par activite/sortie_api.php (l'interface de création
+//  ouverte DANS Discord) avec DUNE_SORTIE_LIB défini : on s'arrête ici, AVANT
+//  toute lecture de requête et tout routage. Les constantes ci-dessus sont
+//  déclarées, et les fonctions de ce fichier aussi : PHP les lie dès la
+//  compilation, quand elles sont au premier niveau (vérifié par le test
+//  tools/test_sortie_activite.php).
+// ============================================================
+if (defined('DUNE_SORTIE_LIB')) return;
+
+// ============================================================
 //  1) VÉRIFICATION DE LA SIGNATURE
 //     — sautée si on est appelé via le dispatcher racine
 //       (discord_interactions.php a déjà vérifié une fois).
@@ -507,6 +518,9 @@ if ($type === 2) {
     $name = $body['data']['name'] ?? '';
     $sub  = $body['data']['options'][0]['name'] ?? '';
     if ($name === 'sortie' && $sub === 'creer') {
+        // Interface de création DANS Discord (Activité, dossier activite/), si la config
+        // l'active. Sinon, ou si on la coupe, le sélecteur ci-dessous reprend la main.
+        if (!empty($CFG['activite_sorties'])) activite_lancer($body, 'sortie');
         // La commande n'a plus d'option : le sélecteur fait tout le travail.
         // On lit quand même un éventuel « type » par TOLÉRANCE — une mise à jour de
         // définition de commande met du temps à se propager, un client peut donc
@@ -1897,6 +1911,69 @@ function sortie_tournoi_paris(string $sid): bool {
     return false;
 }
 
+// Bannière d'une activité, dans l'ordre : config du type → celle dont il hérite
+// ('banniere') → image livrée avec le code ('image', epice/img/) → Activité Guilde →
+// banner_url → fichier par défaut. Partagée avec l'Activité (activite/sortie_api.php),
+// qui montre la même image sur ses tuiles et dans l'aperçu de l'encart.
+function sortie_banniere_url(string $stype): string {
+    global $CFG;
+    $t = sortie_type($stype);
+    $base = rtrim(trim((string)($CFG['site_url'] ?? '')) ?: 'https://havresgris.ddns.net', '/');
+    $banner = '';
+    // 1. config : la bannière du type, puis celle de l'activité dont il hérite ;
+    foreach (array_filter([$stype, $t['banniere'] ?? '']) as $cle) {
+        $banner = trim((string)($CFG['banners'][$cle] ?? ''));
+        if ($banner !== '') break;
+    }
+    // 2. l'image livrée avec le code pour cette activité ('image', dans epice/img/) ;
+    if ($banner === '' && !empty($t['image'])) $banner = $base . '/epice/img/' . rawurlencode($t['image']);
+    // 3. les replis génériques : Activité Guilde, banner_url, fichier par défaut.
+    if ($banner === '') $banner = trim((string)($CFG['banners'][BANNIERE_DEFAUT_TYPE] ?? ''));
+    if ($banner === '') $banner = trim((string)($CFG['banner_url'] ?? ''));
+    if ($banner === '') $banner = $base . BANNIERE_DEFAUT_FICHIER;
+    return $banner;
+}
+
+// ---- Interface DANS Discord (Activité) ---------------------------------------
+// Fichier des lancements : qui a ouvert l'interface, depuis quel salon, pour quoi.
+// L'Activité ne reçoit rien de la commande qui l'a lancée (Discord ne transmet aucun
+// paramètre) : elle relit ce fichier pour savoir qu'il faut ouvrir l'écran de
+// création, et dans quel salon poster l'encart. Données dans epice/data/ (refusé
+// par nginx), entrées de plus d'une heure purgées à chaque écriture.
+function activite_lancements_file(): string {
+    $dir = __DIR__ . '/data';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    return $dir . '/activite_lancements.json';
+}
+
+// Réponse type 12 (LAUNCH_ACTIVITY) : Discord ouvre l'Activité de l'application.
+function activite_lancer($body, string $mode) {
+    $u = interaction_user($body);
+    $f = activite_lancements_file();
+    $fp = @fopen($f, 'c+');
+    if ($fp && try_lock($fp)) {
+        $l = json_decode((string)stream_get_contents($fp), true);
+        if (!is_array($l)) $l = [];
+        $l = array_filter($l, function ($e) { return (int)($e['t'] ?? 0) > time() - 3600; });
+        if ($u['id'] !== '') $l[$u['id']] = [
+            'mode'       => $mode,
+            'channel_id' => sortie_salon($body),
+            'guild_id'   => (string)($body['guild_id'] ?? ''),
+            't'          => time(),
+        ];
+        ftruncate($fp, 0); rewind($fp);
+        fwrite($fp, json_encode($l, JSON_UNESCAPED_UNICODE));
+        fflush($fp); flock($fp, LOCK_UN);
+    } else {
+        // Sans le fichier, l'Activité s'ouvre quand même, sur son écran d'accueil.
+        dlog('activite_lancer : lancements.json inaccessible (droits de epice/data/ ?)');
+    }
+    if ($fp) fclose($fp);
+    dlog_reponse('activite:' . $mode, '{"type":12}');
+    echo json_encode(['type' => 12]);
+    exit;
+}
+
 function build_sortie_message($sortie) {
     $desc = '';
     if (trim($sortie['description'] ?? '') !== '') $desc .= $sortie['description'] . "\n\n";
@@ -2069,19 +2146,7 @@ function build_sortie_message($sortie) {
     // `site_url` distingue prod (racine) et test (/v2) ; vide = prod, ce qui rend
     // l'image visible depuis /v2 aussi. Renseigner site_url sur '.../v2' fait
     // chercher le fichier dans /v2/epice/img/ — il doit alors y être déposé.
-    $base = rtrim(trim((string)($CFG['site_url'] ?? '')) ?: 'https://havresgris.ddns.net', '/');
-    $banner = '';
-    // 1. config : la bannière du type, puis celle de l'activité dont il hérite ;
-    foreach (array_filter([$stype, $t['banniere'] ?? '']) as $cle) {
-        $banner = trim((string)($CFG['banners'][$cle] ?? ''));
-        if ($banner !== '') break;
-    }
-    // 2. l'image livrée avec le code pour cette activité ('image', dans epice/img/) ;
-    if ($banner === '' && !empty($t['image'])) $banner = $base . '/epice/img/' . rawurlencode($t['image']);
-    // 3. les replis génériques : Activité Guilde, banner_url, fichier par défaut.
-    if ($banner === '') $banner = trim((string)($CFG['banners'][BANNIERE_DEFAUT_TYPE] ?? ''));
-    if ($banner === '') $banner = trim((string)($CFG['banner_url'] ?? ''));
-    if ($banner === '') $banner = $base . BANNIERE_DEFAUT_FICHIER;
+    $banner = sortie_banniere_url($stype);
     if ($banner !== '') $embed['image'] = ['url' => $banner];
 
     $sid = $sortie['id'];

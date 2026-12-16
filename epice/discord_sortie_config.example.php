@@ -28,6 +28,12 @@ return [
     // cherchées ici. Prod : https://havresgris.ddns.net — test : …/v2
     'site_url' => 'https://havresgris.ddns.net',
 
+    // Interface de création DANS Discord (Activité, dossier activite/) : true = /sortie creer
+    // l'ouvre au lieu du sélecteur à menus. Il faut que l'application ait les Activités
+    // activées sur le portail (Root Mapping vers …/activite). false ou absent = ancien
+    // sélecteur, inchangé : c'est l'interrupteur pour revenir en arrière.
+    'activite_sorties' => false,
+
     // ---- 3. Les salons où le bot poste ----
     'sortie_channel_id'    => '',  // annonces de sortie (/sortie creer) — vide = salon où la commande est tapée
     'commandes_channel_id' => '',  // demandes de fabrication (page Commandes) — vide = ancien webhook, sans boutons

@@ -2737,7 +2737,9 @@ proxy de Discord comme il bloque le serveur). Tant que la carte de la semaine n'
 l'Activité montre la précédente avec un bandeau d'avertissement.
 
 **Fichiers** (dossier `activite/`, autonome) :
-- `index.html` : la page ;
+- `index.html` : la coquille (barre, deux vues : « Carte DD » et « Nouvelle activité ») ;
+- `carte.js` : la vue carte ; `sortie.js` + `sortie.css` : la vue de création ; `discord.js` : connexion au SDK ;
+- `sortie_api.php` : catalogue, bannières relayées, contexte du lancement, création (voir plus bas) ;
 - `releve.php` : le relevé en JSON, `?img=1` pour l'image ;
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
@@ -2763,6 +2765,42 @@ Discord », sans identification : c'est la façon de la vérifier.
    Cocher aussi iOS et Android dans *Plateformes prises en charge* pour le téléphone.
 4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent
    la lancer : depuis un salon vocal ou textuel, icône Activités (fusée), ou commande « Lancer ».
+
+### Vue « Nouvelle activité » : créer une sortie depuis Discord (2026-12-16)
+
+`/sortie creer` ouvre l'interface (si `'activite_sorties' => true` dans
+`epice/discord_sortie_config.php`) au lieu du sélecteur à menus et du formulaire à 5 champs :
+- **tout le catalogue d'un coup d'œil**, en tuiles illustrées et **cliquables** (impossible dans un
+  message Discord, d'où l'abandon du sélecteur en tuiles), filtre par famille et recherche ;
+- **jour** : pastilles des deux semaines à venir + calendrier jusqu'à 60 jours ;
+  **heure** : créneaux du soir en un clic ou n'importe quelle heure au quart près (le bot était limité aux heures pleines) ;
+- **durée** (les mêmes options, rally compris), **zone** (de retour : le formulaire du bot n'avait plus la place),
+  **consignes** avec compteur ;
+- **aperçu de l'encart** tel qu'il sera posté.
+
+La création passe par `activite/sortie_api.php`, qui inclut `epice/discord_sortie.php` comme
+**bibliothèque** (constante `DUNE_SORTIE_LIB` : le fichier s'arrête avant de lire la requête et de
+router). Même catalogue, mêmes fichiers (`debriefs.json` pour l'épice, qui devient la sortie vedette,
+`discord_sorties.json` pour le reste), **même encart posté par le bot** : une sortie créée ici est
+indiscernable d'une sortie créée par menus, inscriptions comprises. Si le bot n'arrive pas à poster
+l'encart, la sortie est retirée (et la vedette précédente rétablie) : rien n'existe sans encart.
+
+**Lancement** : Discord ne transmet aucun paramètre à une Activité. `/sortie creer` note donc
+« qui, depuis quel salon, pour quoi » dans `epice/data/activite_lancements.json` (purgé après 1 h)
+avant de répondre LAUNCH_ACTIVITY (type 12) ; l'Activité le relit (`action=contexte`) pour ouvrir
+la bonne vue et poster dans le bon salon. Ordre du salon : `sortie_channel_id`, puis celui de la
+commande, puis celui où tourne l'Activité (vérifié auprès de Discord).
+
+**Sécurité** : le jeton Discord de l'Activité est vérifié par le serveur (`users/@me`), puis
+l'appartenance à la guilde par le bot (`guild_id` de la config) ; résultat gardé 10 min dans
+`epice/data/activite_jetons.json` (empreinte du jeton, jamais le jeton). Doublon (même auteur,
+titre et créneau en 2 min) refusé comme côté bot. Créneau passé refusé.
+
+**Ce qui n'a pas changé** : `/sortie panneau` et ses boutons (sélecteur à menus), l'encart et ses
+boutons d'inscription, la modification et la suppression. Remettre `activite_sorties` à `false`
+rend `/sortie creer` à l'ancien sélecteur.
+
+Test : `php tools/test_sortie_activite.php` (mode bibliothèque, bannières, encart).
 
 **Pièges** :
 - si l'identification échoue (Activités non activées, client_secret absent), la carte reste

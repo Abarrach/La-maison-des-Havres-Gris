@@ -2757,8 +2757,8 @@ Discord », sans identification : c'est la façon de la vérifier.
    Pour la racine plus tard : `havresgris.ddns.net/activite`.
 3. *OAuth2* : une Redirect doit exister (celle de la connexion au site suffit).
    Activité sur une **autre application** que le bot (ex. appli de test « DuneMap Dev ») : renseigner
-    et  dans  (serveur), ajouter une
-   Redirect quelconque () à cette application et l'**installer sur le serveur Discord** de test.
+   `activite_client_id` et `activite_client_secret` dans `discord_oauth_config.php` (serveur), ajouter une
+   Redirect quelconque (`https://127.0.0.1`) à cette application et l'**installer sur le serveur Discord** de test.
    L'ordre compte : le Root Mapping d'abord, sinon « Activer les Activités » reste grisé (« Condition manquante »).
    Cocher aussi iOS et Android dans *Plateformes prises en charge* pour le téléphone.
 4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent

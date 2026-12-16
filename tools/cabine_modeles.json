@@ -1,0 +1,5252 @@
+{
+ "_note": "Écrit par tools/build_cabine_modeles.js : set Mutable → modèle de chaque emplacement (cabine/models/). Ne pas éditer.",
+ "lod": 1,
+ "tenues": {
+  "Combat_Choam_Heavy_01": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Choam_Heavy_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Choam_Heavy_01_head",
+    "chest": "CAB_Combat_Choam_Heavy_01_chest",
+    "hands": "CAB_Combat_Choam_Heavy_01_hands",
+    "legs": "CAB_Combat_Choam_Heavy_01_legs",
+    "feet": "CAB_Combat_Choam_Heavy_01_feet"
+   }
+  },
+  "Combat_Choam_Heavy_01_Footwear": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Choam_Heavy_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Choam_Heavy_01_head",
+    "chest": "CAB_Combat_Choam_Heavy_01_chest",
+    "hands": "CAB_Combat_Choam_Heavy_01_hands",
+    "legs": "CAB_Combat_Choam_Heavy_01_legs",
+    "feet": "CAB_Combat_Choam_Heavy_01_feet"
+   }
+  },
+  "Combat_Choam_Scout03": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Choam_ScoutArmour_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Choam_Scout03_head",
+    "chest": "CAB_Combat_Choam_Scout03_chest",
+    "hands": "CAB_Combat_Choam_Scout03_hands",
+    "legs": "CAB_Combat_Choam_Scout03_legs",
+    "feet": "CAB_Combat_Choam_Scout03_feet"
+   }
+  },
+  "Combat_Kirab_Heavy": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Kirab_Heavy_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Kirab_Heavy_head",
+    "chest": "CAB_Combat_Kirab_Heavy_chest",
+    "hands": "CAB_Combat_Kirab_Heavy_hands",
+    "legs": "CAB_Combat_Kirab_Heavy_legs",
+    "feet": "CAB_Combat_Kirab_Heavy_feet"
+   }
+  },
+  "Variant_Kirab_Light01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Kirab_Light_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Variant_Kirab_Light01_head",
+    "chest": "CAB_Variant_Kirab_Light01_chest",
+    "hands": "CAB_Variant_Kirab_Light01_hands",
+    "legs": "CAB_Variant_Kirab_Light01_legs",
+    "feet": "CAB_Variant_Kirab_Light01_feet"
+   }
+  },
+  "Combat_Merc_Heavy": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Merc_HeavyArmour_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Merc_Heavy_head",
+    "chest": "CAB_Combat_Merc_Heavy_chest",
+    "hands": "CAB_Combat_Merc_Heavy_hands",
+    "legs": "CAB_Combat_Merc_Heavy_legs",
+    "feet": "CAB_Combat_Merc_Heavy_feet"
+   }
+  },
+  "Combat_Merc_Light": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Merc_LightArmour_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Merc_Light_head",
+    "chest": "CAB_Combat_Merc_Light_chest",
+    "hands": "CAB_Combat_Merc_Light_hands",
+    "legs": "CAB_Combat_Merc_Light_legs",
+    "feet": "CAB_Combat_Merc_Light_feet"
+   }
+  },
+  "Stillsuit_Merc": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Merc_Stillsuit01_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Stillsuit_Merc_head",
+    "chest": "CAB_Stillsuit_Merc_chest",
+    "hands": "CAB_Stillsuit_Merc_hands",
+    "feet": "CAB_Stillsuit_Merc_feet"
+   }
+  },
+  "Combat_Nati_SandtroutLeathers01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Nati_SandtroutLeathers_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Nati_SandtroutLeathers01_head",
+    "chest": "CAB_Combat_Nati_SandtroutLeathers01_chest",
+    "hands": "CAB_Combat_Nati_SandtroutLeathers01_hands",
+    "legs": "CAB_Combat_Nati_SandtroutLeathers01_legs",
+    "feet": "CAB_Combat_Nati_SandtroutLeathers01_feet"
+   }
+  },
+  "Combat_Nati_ScavengerRags02": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Smug_ScavengerSuit_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Nati_ScavengerRags02_head",
+    "chest": "CAB_Combat_Nati_ScavengerRags02_chest",
+    "hands": "CAB_Combat_Nati_ScavengerRags02_hands",
+    "feet": "CAB_Combat_Nati_ScavengerRags02_feet"
+   }
+  },
+  "Combat_Scavenger_01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Scavenger_Kit1_male",
+   "pieces": {
+    "legs": "CAB_Combat_Scavenger_01_legs"
+   }
+  },
+  "Combat_Neut_BlindfoldHood": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_BlindfoldHood_Male",
+   "pieces": {
+    "head": "CAB_Combat_Neut_BlindfoldHood_head"
+   }
+  },
+  "Explo_Smug_RadiationSuit01": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Smug_Radiation_Suit_Fullbody_Male",
+   "pieces": {
+    "chest": "CAB_Explo_Smug_RadiationSuit01_chest"
+   }
+  },
+  "Social_Atre_Casual03": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_CaladanCasual_FullBody_Male",
+   "pieces": {
+    "chest": "CAB_Social_Atre_Casual03_chest",
+    "legs": "CAB_Social_Atre_Casual03_legs",
+    "feet": "CAB_Social_Atre_Casual03_feet"
+   }
+  },
+  "Social_NobleMask_07": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_NPC_NobleMask_01_Male",
+   "pieces": {
+    "head": "CAB_Social_NobleMask_07_head"
+   }
+  },
+  "Combat_SpiceMask": {
+   "sil": "eclaireur",
+   "mesh": "SK_MTX_Char_Neut_SpiceMask_Sandflies_Male",
+   "pieces": {
+    "head": "CAB_Combat_SpiceMask_head"
+   }
+  },
+  "Combat_SandF_Heavy": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_SandF_HeavyArmour_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_SandF_Heavy_head",
+    "chest": "CAB_Combat_SandF_Heavy_chest",
+    "hands": "CAB_Combat_SandF_Heavy_hands",
+    "legs": "CAB_Combat_SandF_Heavy_legs",
+    "feet": "CAB_Combat_SandF_Heavy_feet"
+   }
+  },
+  "Combat_SandF_Light": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_SandF_LightArmour_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_SandF_Light_head",
+    "chest": "CAB_Combat_SandF_Light_chest",
+    "hands": "CAB_Combat_SandF_Light_hands",
+    "legs": "CAB_Combat_SandF_Light_legs",
+    "feet": "CAB_Combat_SandF_Light_feet"
+   }
+  },
+  "Combat_Slaver_Heavy": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Slaver_Heavy_Male",
+   "pieces": {
+    "head": "CAB_Combat_Slaver_Heavy_head",
+    "chest": "CAB_Combat_Slaver_Heavy_chest",
+    "hands": "CAB_Combat_Slaver_Heavy_hands",
+    "legs": "CAB_Combat_Slaver_Heavy_legs",
+    "feet": "CAB_Combat_Slaver_Heavy_feet"
+   }
+  },
+  "Combat_Slaver_Light": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Slaver_Light_Male",
+   "pieces": {
+    "head": "CAB_Combat_Slaver_Light_head",
+    "chest": "CAB_Combat_Slaver_Light_chest",
+    "hands": "CAB_Combat_Slaver_Light_hands",
+    "legs": "CAB_Combat_Slaver_Light_legs",
+    "feet": "CAB_Combat_Slaver_Light_feet"
+   }
+  },
+  "Stillsuit_Slaver": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Slaver_Stillsuit_Male",
+   "pieces": {
+    "head": "CAB_Stillsuit_Slaver_head",
+    "chest": "CAB_Stillsuit_Slaver_chest",
+    "hands": "CAB_Stillsuit_Slaver_hands",
+    "feet": "CAB_Stillsuit_Slaver_feet"
+   }
+  },
+  "Combat_Swordmaster_Trainer_01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_SwordmasterSet_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Combat_Swordmaster_Trainer_01_head",
+    "hands": "CAB_Combat_Swordmaster_Trainer_01_hands",
+    "legs": "CAB_Combat_Swordmaster_Trainer_01_legs"
+   }
+  },
+  "Combat_Swordmaster_Trainer_01_Footwear": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_SwordmasterSet_Fullbody_Male",
+   "pieces": {
+    "feet": "CAB_Combat_Swordmaster_Trainer_01_feet"
+   }
+  },
+  "Combat_Swordmaster_Trainer_01_Tier3": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_SwordmasterSet_Fullbody_Male",
+   "pieces": {
+    "chest": "CAB_Combat_Swordmaster_Trainer_01_chest"
+   }
+  },
+  "Combat_Trooper_Trainer_01": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Neut_Trooper_M",
+   "pieces": {
+    "head": "CAB_Combat_Trooper_Trainer_01_head",
+    "hands": "CAB_Combat_Trooper_Trainer_01_hands",
+    "legs": "CAB_Combat_Trooper_Trainer_01_legs"
+   }
+  },
+  "Combat_Trooper_Trainer_01_Footwear": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Neut_Trooper_M",
+   "pieces": {
+    "feet": "CAB_Combat_Trooper_Trainer_01_feet"
+   }
+  },
+  "Combat_Trooper_Trainer_01_Tier3": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Neut_Trooper_M",
+   "pieces": {
+    "chest": "CAB_Combat_Trooper_Trainer_01_chest"
+   }
+  },
+  "Combat_Mentat_Trainer_01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Mentat_Male",
+   "pieces": {
+    "hands": "CAB_Combat_Mentat_Trainer_01_hands",
+    "legs": "CAB_Combat_Mentat_Trainer_01_legs"
+   }
+  },
+  "Combat_Mentat_Trainer_01_Footwear": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Mentat_Male",
+   "pieces": {
+    "feet": "CAB_Combat_Mentat_Trainer_01_feet"
+   }
+  },
+  "Combat_Mentat_Trainer_01_Tier1": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Mentat_Male",
+   "pieces": {
+    "head": "CAB_Combat_Mentat_Trainer_01_head"
+   }
+  },
+  "Combat_Mentat_Trainer_01_Tier3": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Mentat_Male",
+   "pieces": {
+    "chest": "CAB_Combat_Mentat_Trainer_01_chest"
+   }
+  },
+  "Combat_Planetologist_Trainer_01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Planetologist_Male",
+   "pieces": {
+    "head": "CAB_Combat_Planetologist_Trainer_01_head",
+    "hands": "CAB_Combat_Planetologist_Trainer_01_hands",
+    "legs": "CAB_Combat_Planetologist_Trainer_01_legs"
+   }
+  },
+  "Combat_Planetologist_Trainer_01_Footwear": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Planetologist_Male",
+   "pieces": {
+    "feet": "CAB_Combat_Planetologist_Trainer_01_feet"
+   }
+  },
+  "Combat_Planetologist_Trainer_01_Tier3": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_Neut_Planetologist_Male",
+   "pieces": {
+    "chest": "CAB_Combat_Planetologist_Trainer_01_chest"
+   }
+  },
+  "Combat_BeneG_Trainer_01": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_BenG_Suit01_Male",
+   "pieces": {
+    "hands": "CAB_Combat_BeneG_Trainer_01_hands",
+    "legs": "CAB_Combat_BeneG_Trainer_01_legs"
+   }
+  },
+  "Combat_BeneG_Trainer_01_Footwear": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_BenG_Suit01_Male",
+   "pieces": {
+    "feet": "CAB_Combat_BeneG_Trainer_01_feet"
+   }
+  },
+  "Combat_BeneG_Trainer_01_Tier3": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_BenG_Suit01_Male",
+   "pieces": {
+    "head": "CAB_Combat_BeneG_Trainer_01_head",
+    "chest": "CAB_Combat_BeneG_Trainer_01_chest"
+   }
+  },
+  "Combat_WaterS_HeavyArmour": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+   "pieces": {
+    "head": "CAB_Combat_WaterS_HeavyArmour_head",
+    "chest": "CAB_Combat_WaterS_HeavyArmour_chest",
+    "hands": "CAB_Combat_WaterS_HeavyArmour_hands",
+    "legs": "CAB_Combat_WaterS_HeavyArmour_legs"
+   }
+  },
+  "Combat_WaterS_HeavyArmour_Footwear": {
+   "sil": "lourde",
+   "mesh": "SK_Char_Clothing_Watershipper_Heavy_Male_mb",
+   "pieces": {
+    "feet": "CAB_Combat_WaterS_HeavyArmour_feet"
+   }
+  },
+  "Combat_WaterS_RusherArmour": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_WaterS_Rusher_Male",
+   "pieces": {
+    "head": "CAB_Combat_WaterS_RusherArmour_head",
+    "chest": "CAB_Combat_WaterS_RusherArmour_chest",
+    "hands": "CAB_Combat_WaterS_RusherArmour_hands",
+    "legs": "CAB_Combat_WaterS_RusherArmour_legs"
+   }
+  },
+  "Combat_WaterS_RusherArmour_Footwear": {
+   "sil": "eclaireur",
+   "mesh": "SK_Char_Clothing_WaterS_Rusher_Male",
+   "pieces": {
+    "feet": "CAB_Combat_WaterS_RusherArmour_feet"
+   }
+  },
+  "Stillsuit_WaterS_Warmsuit": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_WaterS_StillSuit_Male",
+   "pieces": {
+    "head": "CAB_Stillsuit_WaterS_Warmsuit_head",
+    "chest": "CAB_Stillsuit_WaterS_Warmsuit_chest",
+    "hands": "CAB_Stillsuit_WaterS_Warmsuit_hands"
+   }
+  },
+  "Stillsuit_WaterS_Warmsuit_Footwear": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_WaterS_StillSuit_Male",
+   "pieces": {
+    "feet": "CAB_Stillsuit_WaterS_Warmsuit_feet"
+   }
+  },
+  "Stillsuit_Choam_01": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Choam_StillSuit01_Fullbody_Male_Rigupdate",
+   "pieces": {
+    "chest": "CAB_Stillsuit_Choam_01_chest",
+    "hands": "CAB_Stillsuit_Choam_01_hands",
+    "feet": "CAB_Stillsuit_Choam_01_feet"
+   }
+  },
+  "Stillsuit_Choam_Tier01": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Choam_StillSuit01_Fullbody_Male_Rigupdate",
+   "pieces": {
+    "head": "CAB_Stillsuit_Choam_01_head"
+   }
+  },
+  "Stillsuit_Nati_01": {
+   "sil": "distille",
+   "mesh": "SK_Char_Nati_Clothing_Stillsuit01_Fullbody_Male_Rigupdate",
+   "pieces": {
+    "hands": "CAB_Stillsuit_Nati_01_hands",
+    "feet": "CAB_Stillsuit_Nati_01_feet"
+   }
+  },
+  "Stillsuit_Nati_01_Body": {
+   "sil": "distille",
+   "mesh": "SK_Char_Nati_Clothing_Stillsuit01_Fullbody_Male_Rigupdate",
+   "pieces": {
+    "chest": "CAB_Stillsuit_Nati_01_chest"
+   }
+  },
+  "Stillsuit_Nati_01_Mask": {
+   "sil": "distille",
+   "mesh": "SK_Char_Nati_Clothing_Stillsuit01_Fullbody_Male_Rigupdate",
+   "pieces": {
+    "head": "CAB_Stillsuit_Nati_01_head"
+   }
+  },
+  "Stillsuit_Nati_Arrakeen05": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Smug_ArrakeenStillsuit_Fullbody_Male",
+   "pieces": {
+    "hands": "CAB_Stillsuit_Nati_Arrakeen05_hands",
+    "feet": "CAB_Stillsuit_Nati_Arrakeen05_feet"
+   }
+  },
+  "Stillsuit_Nati_Arrakeen05_Body": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Smug_ArrakeenStillsuit_Fullbody_Male",
+   "pieces": {
+    "chest": "CAB_Stillsuit_Nati_Arrakeen05_chest"
+   }
+  },
+  "Stillsuit_Nati_Arrakeen05_Mask": {
+   "sil": "distille",
+   "mesh": "SK_Char_Clothing_Smug_ArrakeenStillsuit_Fullbody_Male",
+   "pieces": {
+    "head": "CAB_Stillsuit_Nati_Arrakeen05_head"
+   }
+  },
+  "Stillsuit_Neut_Leaking01": {
+   "sil": "distille",
+   "mesh": "SK_Leaking_Stillsuit_FullBody_Male_Rigupdate",
+   "pieces": {
+    "chest": "CAB_Stillsuit_Neut_Leaking01_chest",
+    "hands": "CAB_Stillsuit_Neut_Leaking01_hands",
+    "feet": "CAB_Stillsuit_Neut_Leaking01_feet"
+   }
+  },
+  "Stillsuit_Neut_Leaking01_Mask": {
+   "sil": "distille",
+   "mesh": "SK_Leaking_Stillsuit_FullBody_Male_Rigupdate",
+   "pieces": {
+    "head": "CAB_Stillsuit_Neut_Leaking01_head"
+   }
+  }
+ },
+ "objets": {
+  "d_advancedstillsuit": "Stillsuit_Nati_01_Body",
+  "d_combat_choam_light01_boots": "Combat_Choam_Scout03_Boots",
+  "d_combat_choam_light01_bottom": "Combat_Choam_Scout03_Bottom",
+  "d_combat_choam_light01_gloves": "Combat_Choam_Scout03_Gloves",
+  "d_combat_choam_light01_helmet": "Combat_Choam_Scout03_Helmet",
+  "d_combat_choam_light01_top": "Combat_Choam_Scout03_Top",
+  "d_combat_nati_fremenexile04_boots": "Combat_Nati_FremenExile04_Boots",
+  "d_combat_nati_fremenexile04_gloves": "Combat_Nati_FremenExile04_Gloves",
+  "d_combat_nati_fremenexile04_helmet": "Combat_Nati_FremenExile04_Helmet",
+  "d_combat_nati_fremenexile04_top": "Combat_Nati_FremenExile04_Top",
+  "d_combat_neut_banditheavy04_shell": "Combat_Smug_Assault_Top",
+  "radiation_suit": "Top_Explo_Smug_RadiationSuit01_Top",
+  "radiation_suit_t5": "Top_Explo_Smug_RadiationSuit01_Top",
+  "radiation_suit_t6": "Top_Explo_Smug_RadiationSuit01_Top",
+  "d_simplestillsuit": "Stillsuit_Nati_01_Body",
+  "social_atre_casual03_bottom": "Social_Atre_Casual03_Bottom",
+  "d_social_atre_casual03_gloves": "Social_Atre_Casual03_Gloves",
+  "d_social_atre_casual03_hat": "Social_Atre_Casual03_Hat",
+  "social_atre_casual03_shoes": "Social_Atre_Casual03_Shoes",
+  "social_atre_casual03_top": "Social_Atre_Casual03_Top",
+  "d_social_atre_formal01_boots": "Feet_Social_Atre_Formal01_Footwear",
+  "d_social_atre_formal01_bottom": "Bottom_Social_Atre_Formal01_Bottom",
+  "d_social_atre_formal01_gloves": "Hands_Social_Atre_Formal01_Gloves",
+  "d_social_atre_formal01_top": "Top_Social_Atre_Formal01_Top",
+  "d_social_choam_imperialcasual03_boots": "Social_Atre_04_Shoes",
+  "d_social_choam_imperialcasual03_bottom": "Social_Atre_04_Bottom",
+  "d_social_choam_imperialcasual03_gloves": "Social_Atre_Formal01_Gloves",
+  "d_social_choam_imperialcasual03_top": "Social_Atre_04_Top",
+  "d_social_choam_jumpsuit01_top": "Social_Atre_04_Top",
+  "social_choam_maulacastoffs01_bottom": "Social_Choam_MaulaCastOffs01_Bottom",
+  "social_choam_maulacastoffs01_gloves": "Social_Choam_MaulaCastOffs01_Gloves",
+  "social_choam_maulacastoffs01_shoes": "Social_Choam_MaulaCastOffs01_Shoes",
+  "social_choam_maulacastoffs01_top": "Social_Choam_MaulaCastOffs01_Top",
+  "social_choam_maulacastoffs01_top_fremkit": "Social_Choam_MaulaCastOffs01_Top_Fremkit",
+  "d_social_choam_prison01_headdress": "Helmet_None",
+  "d_social_hark_formal01_headdress": "Helmet_None",
+  "d_social_hark_formal01_top": "Social_Atre_04_Top",
+  "social_hark_giedicasual03_boots": "Social_Hark_GiediCasual03_Boots",
+  "social_hark_giedicasual03_bottom": "Social_Hark_GiediCasual03_Bottom",
+  "social_hark_giedicasual03_top": "Social_Hark_GiediCasual03_Top",
+  "d_social_nati_01_bottom": "Social_Nati_04_Bottom",
+  "d_social_nati_01_gloves": "Hands_None",
+  "d_social_nati_01_headdress": "Helmet_None",
+  "d_social_nati_01_shoes": "Social_Atre_04_Shoes",
+  "d_social_nati_01_top": "Social_Atre_04_Top",
+  "d_social_nati_02_shoes": "Social_Atre_04_Shoes",
+  "d_social_nati_02_top": "Social_Atre_04_Top",
+  "d_social_nati_03_bottom": "Social_Atre_04_Bottom",
+  "d_social_nati_03_headwrap": "Helmet_None",
+  "d_social_nati_03_shoes": "Social_Atre_04_Shoes",
+  "d_social_nati_03_top": "Social_Atre_04_Top",
+  "d_social_nati_04_bottom": "Social_Atre_04_Bottom",
+  "d_social_nati_04_headwrap": "Helmet_None",
+  "d_social_nati_04_shoes": "Social_Atre_04_Shoes",
+  "d_social_nati_04_top": "Social_Atre_04_Top",
+  "d_social_nati_arrakeencommoner02_boots": "Social_Atre_04_Shoes",
+  "d_social_nati_arrakeencommoner02_bottom": "Social_Atre_04_Bottom",
+  "d_social_nati_arrakeencommoner02_gloves": "Social_Atre_Formal01_Gloves",
+  "d_social_nati_arrakeencommoner02_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_social_nati_arrakeencommoner02_top": "Social_Atre_04_Top",
+  "d_social_nati_desertvagabond01_boots": "Social_Atre_04_Shoes",
+  "d_social_nati_desertvagabond01_bottom": "Social_Atre_04_Bottom",
+  "d_social_nati_desertvagabond01_gloves": "Social_Atre_Formal01_Gloves",
+  "d_social_nati_desertvagabond01_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_social_nati_desertvagabond01_top": "Social_Atre_04_Top",
+  "d_social_nati_harkocommoner02_boots": "Social_Atre_04_Shoes",
+  "d_social_nati_harkocommoner02_bottom": "Social_Atre_04_Bottom",
+  "d_social_nati_harkocommoner02_gloves": "Social_Atre_Formal01_Gloves",
+  "d_social_nati_harkocommoner02_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_social_nati_harkocommoner02_top": "Social_Atre_04_Top",
+  "d_social_nati_spiceminer01_fullbody": "Social_Atre_04_Top",
+  "d_social_nati_windsackcommoner02_boots": "Social_Nati_04_Shoes",
+  "d_social_nati_windsackcommoner02_bottom": "Social_Nati_04_Bottom",
+  "d_social_nati_windsackcommoner02_helmet": "Social_Nati_04_Head",
+  "d_social_nati_windsackcommoner02_top": "Social_Nati_04_Top",
+  "d_social_neut_spicetraderfinery04_boots": "Social_Atre_04_Shoes",
+  "d_social_neut_spicetraderfinery04_bottom": "Social_Atre_04_Bottom",
+  "d_social_neut_spicetraderfinery04_gloves": "Social_Atre_Formal01_Gloves",
+  "d_social_neut_spicetraderfinery04_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_social_neut_spicetraderfinery04_top": "Social_Atre_04_Top",
+  "d_social_neut_trader01_bottom": "Social_Atre_04_Bottom",
+  "d_social_neut_trader01_hat": "Helmet_None",
+  "d_social_neut_trader01_shoes": "Social_Atre_04_Shoes",
+  "d_social_neut_trader01_top": "Social_Atre_04_Top",
+  "d_social_smug_caparison05_boots": "Social_Smug_Caparison05_Boots",
+  "d_social_smug_caparison05_bottom": "Social_Smug_Caparison05_Bottom",
+  "d_social_smug_caparison05_gloves": "Social_Smug_Caparison05_Gloves",
+  "d_social_smug_caparison05_top": "Social_Smug_Caparison05_Top",
+  "social_smug_entrepreneurcasual03_boots": "Social_Smug_EntrepreneurCasual03_Boots",
+  "social_smug_entrepreneurcasual03_bottom": "Social_Smug_EntrepreneurCasual03_Bottom",
+  "social_smug_entrepreneurcasual03_gloves": "Social_Smug_EntrepreneurCasual03_Gloves",
+  "social_smug_entrepreneurcasual03_top": "Social_Smug_EntrepreneurCasual03_Top",
+  "d_social_spaceg_tax01_bottom": "Social_Atre_04_Bottom",
+  "d_social_spaceg_tax01_shoes": "Social_Atre_04_Shoes",
+  "d_social_spaceg_tax01_top": "Social_Atre_04_Top",
+  "d_stillsuit_broken_boots": "00_Stillsuit_CC-temp_Shoes",
+  "d_stillsuit_broken_gloves": "Hands_None",
+  "d_stillsuit_broken_hood": "Stillsuit_Choam_Tier01_Headwear",
+  "d_stillsuit_broken_top": "Social_Choam_Jumpsuit_Top",
+  "stillsuit_choam_01_boots": "Stillsuit_Slaver_Boots",
+  "stillsuit_choam_01_gloves": "Stillsuit_Slaver_Gloves",
+  "stillsuit_choam_01_mask": "Stillsuit_Slaver_Helmet",
+  "stillsuit_choam_01_top": "Stillsuit_Slaver_Top",
+  "stillsuit_choam_02_boots": "Stillsuit_Nati_01_Shoes",
+  "stillsuit_choam_02_gloves": "Stillsuit_Nati_01_Gloves",
+  "stillsuit_choam_02_mask": "Stillsuit_Nati_01_Mask",
+  "stillsuit_choam_02_top": "Stillsuit_Nati_01_Body",
+  "stillsuit_choam_04_boots": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "stillsuit_choam_04_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "stillsuit_choam_04_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "stillsuit_choam_04_top": "Stillsuit_Nati_Arrakeen05_Body",
+  "stillsuit_choam_05_boots": "Stillsuit_Merc_Boots",
+  "stillsuit_choam_05_gloves": "Stillsuit_Merc_Gloves",
+  "stillsuit_choam_05_mask": "Stillsuit_Merc_Helmet",
+  "stillsuit_choam_05_top": "Stillsuit_Merc_Top",
+  "stillsuit_choam_06_boots": "Stillsuit_Choam_01_Boots",
+  "stillsuit_choam_06_gloves": "Stillsuit_Choam_01_Gloves",
+  "stillsuit_choam_06_mask": "Helmet_Stillsuit_Choam_Tier01_Headwear",
+  "stillsuit_choam_06_top": "Stillsuit_Choam_01_Top",
+  "d_stillsuit_hark_01_body": "Stillsuit_Nati_01_Body",
+  "d_stillsuit_hark_01_gloves": "Stillsuit_Nati_01_Gloves",
+  "d_stillsuit_hark_01_helmet": "Stillsuit_Nati_01_Mask",
+  "d_stillsuit_hark_01_shoes": "Stillsuit_Nati_01_Shoes",
+  "d_stillsuit_nati": "Stillsuit_Nati_01_Body",
+  "d_stillsuit_nati_01_body": "Stillsuit_Nati_01_Body",
+  "d_stillsuit_nati_01_gloves": "Stillsuit_Nati_01_Gloves",
+  "d_stillsuit_nati_01_mask": "Stillsuit_Nati_01_Mask",
+  "d_stillsuit_nati_01_shoes": "Stillsuit_Nati_01_Shoes",
+  "d_stillsuit_nati_05_body": "Stillsuit_Nati_Arrakeen05_Body",
+  "d_stillsuit_nati_05_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "d_stillsuit_nati_05_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "d_stillsuit_nati_05_shoes": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "d_stillsuit_nati_06_body": "Stillsuit_Nati_Arrakeen05_Body",
+  "d_stillsuit_nati_06_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "d_stillsuit_nati_06_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "d_stillsuit_nati_06_shoes": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "d_stillsuit_nati_07_body": "Stillsuit_Nati_Arrakeen05_Body",
+  "d_stillsuit_nati_07_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "d_stillsuit_nati_07_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "d_stillsuit_nati_07_shoes": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "d_stillsuit_nati_08_body": "Stillsuit_Nati_Arrakeen05_Body",
+  "d_stillsuit_nati_08_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "d_stillsuit_nati_08_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "d_stillsuit_nati_08_shoes": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "d_stillsuit_nati_arrakeen05_body": "Stillsuit_Nati_Arrakeen05_Body",
+  "d_stillsuit_nati_arrakeen05_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "d_stillsuit_nati_arrakeen05_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "d_stillsuit_nati_arrakeen05_shoes": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "stillsuit_neut_leaking01_boots": "Stillsuit_Neut_Leaking01_Boots",
+  "stillsuit_neut_leaking01_gloves": "Stillsuit_Neut_Leaking01_Gloves",
+  "stillsuit_neut_leaking01_mask": "Stillsuit_Neut_Leaking01_Mask",
+  "stillsuit_neut_leaking01_top": "Stillsuit_Neut_Leaking01_Top",
+  "d_stillsuit_neut_patchy02_boots": "Stillsuit_Nati_01_Shoes",
+  "d_stillsuit_neut_patchy02_gloves": "Stillsuit_Nati_01_Gloves",
+  "d_stillsuit_neut_patchy02_mask": "Stillsuit_Nati_01_Mask",
+  "d_stillsuit_neut_patchy02_top": "Stillsuit_Nati_01_Body",
+  "d_stillsuit_smug": "Stillsuit_Nati_01_Body",
+  "stillsuit_unique_armored_01_top": "Stillsuit_Neut_Leaking01_Top",
+  "d_utility_choam_radiationsuit03_boots": "Feet_Explo_Smug_RadiationSuit_01",
+  "d_utility_choam_radiationsuit03_gloves": "Hands_Explo_Smug_RadiationSuit_01",
+  "d_utility_choam_thoptersuit04_boots": "Utility_Choam_ThopterSuit04_Boots",
+  "d_utility_choam_thoptersuit04_bottom": "Utility_Choam_ThopterSuit04_Bottom",
+  "d_utility_choam_thoptersuit04_gloves": "Utility_Choam_ThopterSuit04_Gloves",
+  "d_utility_choam_thoptersuit04_helmet": "Utility_Choam_ThopterSuit04_Helmet",
+  "d_utility_choam_thoptersuit04_top": "Utility_Choam_ThopterSuit04_Top",
+  "d_utility_nati_basicduneman03_boots": "Social_Atre_04_Shoes",
+  "d_utility_nati_basicduneman03_bottom": "Social_Atre_04_Bottom",
+  "d_utility_nati_basicduneman03_gloves": "Social_Atre_Formal01_Gloves",
+  "d_utility_nati_basicduneman03_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_utility_nati_basicduneman03_top": "Social_Atre_04_Top",
+  "d_utility_neut_minerdenim01_boots": "Social_Atre_04_Shoes",
+  "d_utility_neut_minerdenim01_bottom": "Social_Atre_04_Bottom",
+  "d_utility_neut_minerdenim01_gloves": "Social_Atre_Formal01_Gloves",
+  "d_utility_neut_minerdenim01_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_utility_neut_minerdenim01_top": "Social_Atre_04_Top",
+  "d_utility_neut_paddedrags01_boots": "Social_Atre_04_Shoes",
+  "d_utility_neut_paddedrags01_bottom": "Social_Atre_04_Bottom",
+  "d_utility_neut_paddedrags01_gloves": "Social_Atre_Formal01_Gloves",
+  "d_utility_neut_paddedrags01_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_utility_neut_paddedrags01_top": "Social_Atre_04_Top",
+  "d_utility_neut_rusticcraftsman03_boots": "Social_Atre_04_Shoes",
+  "d_utility_neut_rusticcraftsman03_bottom": "Social_Atre_04_Bottom",
+  "d_utility_neut_rusticcraftsman03_gloves": "Social_Atre_Formal01_Gloves",
+  "d_utility_neut_rusticcraftsman03_helmet": "Combat_Smug_Renegade_01_Headwear",
+  "d_utility_neut_rusticcraftsman03_top": "Social_Atre_04_Top",
+  "combat_light_unique_story_jackal_helmet": "Combat_Neut_BlindfoldHood_Headwear",
+  "social_atre_casual03_unique_story_thebloodline_bottom": "Social_Atre_Casual03_Bottom",
+  "social_atre_casual03_unique_story_thebloodline_shoes": "Social_Atre_Casual03_Shoes",
+  "d_combat_atre_heavy01_boots": "Combat_Atre_Scout05_Shoes",
+  "d_combat_choam_assault03_shoes": "Feet_Combat_Choam_Assault_01_Footwear",
+  "combat_choam_heavy01_boots": "Combat_SandF_Heavy_Feet",
+  "combat_choam_heavy02_boots": "Combat_Kirab_Heavy_Feet",
+  "combat_choam_heavy03_boots": "Combat_Slaver_Heavy_Feet",
+  "combat_choam_heavy04_shoes": "Combat_Merc_Heavy_Feet",
+  "combat_choam_heavy06_boots": "Feet_Combat_Choam_Heavy_01_Footwear",
+  "d_combat_hark_heavy05_boots": "Combat_Hark_Heavy06_Boots",
+  "d_combat_neut_atreidesdeserter02_boots": "Feet_Combat_Atre_Deserter01_Footwear",
+  "d_combat_neut_banditheavy04_boots": "Combat_Atre_Scout05_Shoes",
+  "d_combat_neut_harkonnendeserter02_boots": "Feet_Combat_Atre_Deserter01_Footwear",
+  "d_combat_smug_assault05_boots": "Feet_Combat_Smug_Assault_Footwear",
+  "d_combat_smug_pathfinder02_boots": "Combat_Smug_Pathfinder_Feet",
+  "d_combat_atre_heavy01_gloves": "Combat_Atre_Scout05_Gloves",
+  "d_combat_choam_assault03_gloves": "Hands_Combat_Choam_Assault_01_Gloves",
+  "combat_choam_heavy01_gloves": "Combat_SandF_Heavy_Hands",
+  "combat_choam_heavy02_gloves": "Combat_Kirab_Heavy_Hands",
+  "combat_choam_heavy03_gloves": "Combat_Slaver_Heavy_Hands",
+  "combat_choam_heavy04_gloves": "Combat_Merc_Heavy_Hands",
+  "combat_choam_heavy06_gloves": "Hands_Combat_Choam_Heavy_01_Gloves",
+  "d_combat_hark_heavy05_gloves": "Combat_Hark_Heavy06_Gloves",
+  "d_combat_neut_atreidesdeserter02_gloves": "Hands_Combat_Atre_Deserter01_Gloves",
+  "d_combat_neut_banditheavy04_gloves": "Combat_Atre_Scout05_Gloves",
+  "d_combat_neut_harkonnendeserter02_gloves": "Hands_Combat_Atre_Deserter01_Gloves",
+  "d_combat_smug_assault05_gloves": "Hands_Combat_Smug_Assault_Gloves",
+  "d_combat_smug_pathfinder02_gloves": "Combat_Smug_Pathfinder_Hands",
+  "d_combat_atre_heavy01_helmet": "Combat_Atre_Scout05_Helmet",
+  "d_combat_choam_assault03_helmet": "Helmet_Combat_Choam_Assault_01_Headwear",
+  "combat_choam_heavy01_helmet": "Combat_SandF_Heavy_Helmet",
+  "combat_choam_heavy02_helmet": "Combat_Kirab_Heavy_Helmet",
+  "combat_choam_heavy03_helmet": "Combat_Slaver_Heavy_Helmet",
+  "combat_choam_heavy04_helmet": "Combat_Merc_Heavy_Helmet",
+  "combat_choam_heavy06_helmet": "Helmet_Combat_Choam_Heavy_01_Headwear",
+  "d_combat_hark_heavy05_helmet": "Combat_Hark_Heavy06_Helmet",
+  "d_combat_neut_atreidesdeserter02_helmet": "Helmet_Combat_Atre_Deserter01_Headwear",
+  "d_combat_neut_harkonnendeserter02_helmet": "Helmet_Combat_Atre_Deserter01_Headwear",
+  "d_combat_smug_assault05_helmet": "Helmet_Combat_Smug_Assault_Headwear",
+  "d_combat_smug_pathfinder02_helmet": "Combat_Smug_Pathfinder_Head",
+  "d_combat_minotaur_mask": "MTX_Minotaur_Mask",
+  "d_combat_atre_heavy01_bottom": "Combat_Atre_Scout05_Bottom",
+  "d_combat_choam_assault03_bottom": "Bottom_Combat_Choam_Assault_01_Bottom",
+  "combat_choam_heavy01_bottom": "Combat_SandF_Heavy_Bottom",
+  "combat_choam_heavy02_bottom": "Combat_Kirab_Heavy_Bottom",
+  "combat_choam_heavy03_bottom": "Combat_Slaver_Heavy_Bottom",
+  "combat_choam_heavy04_bottom": "Combat_Merc_Heavy_Bottom",
+  "combat_choam_heavy06_bottom": "Bottom_Combat_Choam_Heavy_01_Bottom",
+  "d_combat_hark_heavy05_bottom": "Combat_Hark_Heavy06_Bottom",
+  "d_combat_neut_atreidesdeserter02_bottom": "Bottom_Combat_Atre_Deserter01_Bottom",
+  "d_combat_neut_harkonnendeserter02_bottom": "Bottom_Combat_Atre_Deserter01_Bottom",
+  "d_combat_smug_assault05_bottom": "Bottom_Combat_Smug_Assault_Bottom",
+  "d_combat_smug_pathfinder02_bottom": "Combat_Smug_Pathfinder_Legs",
+  "d_combat_atre_heavy01_top": "Combat_Atre_Scout05_Top",
+  "d_combat_choam_assault03_top": "Top_Combat_Choam_Assault_01_Top",
+  "combat_choam_heavy01_top": "Combat_SandF_Heavy_Top",
+  "combat_choam_heavy02_top": "Combat_Kirab_Heavy_Top",
+  "combat_choam_heavy03_top": "Combat_Slaver_Heavy_Top",
+  "combat_choam_heavy04_top": "Combat_Merc_Heavy_Top",
+  "combat_choam_heavy06_top": "Top_Combat_Choam_Heavy_01_Top",
+  "d_combat_hark_heavy05_top": "Combat_Hark_Heavy06_Top",
+  "d_combat_neut_atreidesdeserter02_top": "Top_Combat_Atre_Deserter01_Top",
+  "d_combat_neut_harkonnendeserter02_top": "Top_Combat_Atre_Deserter01_Top",
+  "d_combat_smug_assault05_top": "Top_Combat_Smug_Assault_Top",
+  "d_combat_smug_pathfinder02_top": "Combat_Smug_Pathfinder_Chest",
+  "d_combat_atre_med01_boots": "Feet_Combat_Atre_Assault01_Footwear",
+  "d_combat_atre_scout05_shoes": "Combat_Atre_Scout05_Shoes",
+  "combat_choam_light02_boots": "Variant_Kirab_Light01_Boots",
+  "combat_choam_light03_boots": "Combat_Slaver_Light_Feet",
+  "combat_choam_light05_boots": "Combat_Merc_Light_Feet",
+  "combat_choam_light06_boots": "Combat_Choam_Scout03_Boots",
+  "combat_choam_scout03_boots": "Combat_SandF_Light_Feet",
+  "d_combat_hark_med01_boots": "Combat_Hark_Med01_Boots",
+  "combat_hark_medunique01_boots": "Combat_Merc_Light_Feet",
+  "combat_hark_medunique02_boots": "Combat_Choam_Scout03_Boots",
+  "d_combat_hark_scout05_boots": "Combat_Hark_Scout05_Boots",
+  "combat_nati_sandtroutleathers01_boots": "Combat_Nati_SandtroutLeathers01_Boots",
+  "combat_nati_scavengerrags02_boots": "Combat_Nati_ScavengerRags02_Boots",
+  "d_combat_nati_wovenfiber01_shoes": "Combat_Nati_SandtroutLeathers01_Boots",
+  "d_combat_neut_smugglerdeserter02_boots": "Feet_Combat_Smug_Renegade_01_Footwear",
+  "combat_neut_smugglerdeserterunique01_boots": "Combat_Nati_ScavengerRags02_Boots",
+  "combat_neut_smugglerdeserterunique02_boots": "Variant_Kirab_Light01_Boots",
+  "combat_neut_smugglerdeserterunique03_boots": "Combat_Slaver_Light_Feet",
+  "combat_neut_smugglerdeserterunique04_boots": "Combat_SandF_Light_Feet",
+  "combat_neut_smugglerdeserterunique05_boots": "Combat_Merc_Light_Feet",
+  "combat_neut_smugglerdeserterunique06_boots": "Combat_Choam_Scout03_Boots",
+  "d_combat_smug_scout05_boots": "Combat_Smug_Scout05_Boots",
+  "d_combat_atre_med01_gloves": "Hands_Combat_Atre_Assault01_Gloves",
+  "d_combat_atre_scout05_gloves": "Combat_Atre_Scout05_Gloves",
+  "combat_choam_light02_gloves": "Variant_Kirab_Light01_Gloves",
+  "combat_choam_light03_gloves": "Combat_Slaver_Light_Hands",
+  "combat_choam_light05_gloves": "Combat_Merc_Light_Hands",
+  "combat_choam_light06_gloves": "Combat_Choam_Scout03_Gloves",
+  "combat_choam_scout03_gloves": "Combat_SandF_Light_Hands",
+  "d_combat_hark_med01_gloves": "Combat_Hark_Med01_Gloves",
+  "combat_hark_medunique01_gloves": "Combat_Merc_Light_Hands",
+  "combat_hark_medunique02_gloves": "Combat_Choam_Scout03_Gloves",
+  "d_combat_hark_scout05_gloves": "Combat_Hark_Scout05_Gloves",
+  "combat_nati_sandtroutleathers01_gloves": "Combat_Nati_SandtroutLeathers01_Gloves",
+  "combat_nati_scavengerrags02_gloves": "Combat_Nati_ScavengerRags02_Gloves",
+  "d_combat_nati_wovenfiber01_gloves": "Combat_Nati_SandtroutLeathers01_Gloves",
+  "d_combat_neut_smugglerdeserter02_gloves": "Hands_Combat_Smug_Renegade_01_Gloves",
+  "combat_neut_smugglerdeserterunique01_gloves": "Combat_Nati_ScavengerRags02_Gloves",
+  "combat_neut_smugglerdeserterunique02_gloves": "Variant_Kirab_Light01_Gloves",
+  "combat_neut_smugglerdeserterunique03_gloves": "Combat_Slaver_Light_Hands",
+  "combat_neut_smugglerdeserterunique04_gloves": "Combat_SandF_Light_Hands",
+  "combat_neut_smugglerdeserterunique05_gloves": "Combat_Merc_Light_Hands",
+  "combat_neut_smugglerdeserterunique06_gloves": "Combat_Choam_Scout03_Gloves",
+  "d_combat_smug_scout05_gloves": "Combat_Smug_Scout05_Gloves",
+  "d_combat_atre_med01_helmet": "Helmet_Combat_Atre_Assault01_Headwear",
+  "d_combat_atre_scout05_helmet": "Combat_Atre_Scout05_Helmet",
+  "combat_choam_light02_helmet": "Variant_Kirab_Light01_Helmet",
+  "combat_choam_light03_helmet": "Combat_Slaver_Light_Helmet",
+  "combat_choam_light05_helmet": "Combat_Merc_Light_Helmet",
+  "combat_choam_light06_helmet": "Combat_Choam_Scout03_Helmet",
+  "combat_choam_scout03_helmet": "Combat_SandF_Light_Helmet",
+  "d_combat_hark_med01_helmet": "Combat_Hark_Med01_Helmet",
+  "combat_hark_medunique01_helmet": "Combat_Merc_Light_Helmet",
+  "combat_hark_medunique02_helmet": "Combat_Choam_Scout03_Helmet",
+  "d_combat_hark_scout05_helmet": "Combat_Hark_Scout05_Helmet",
+  "combat_nati_sandtroutleathers01_helmet": "Combat_Nati_SandtroutLeathers01_Helmet",
+  "combat_nati_scavengerrags02_helmet": "Combat_Nati_ScavengerRags02_Helmet",
+  "d_combat_nati_wovenfiber01_helmet": "Combat_Nati_SandtroutLeathers01_Helmet",
+  "d_combat_neut_smugglerdeserter02_helmet": "Helmet_Combat_Smug_Renegade_01_Headwear",
+  "combat_neut_smugglerdeserterunique01_helmet": "Combat_Nati_ScavengerRags02_Helmet",
+  "combat_neut_smugglerdeserterunique02_helmet": "Variant_Kirab_Light01_Helmet",
+  "combat_neut_smugglerdeserterunique03_helmet": "Combat_Slaver_Light_Helmet",
+  "combat_neut_smugglerdeserterunique04_helmet": "Combat_SandF_Light_Helmet",
+  "combat_neut_smugglerdeserterunique05_helmet": "Combat_Merc_Light_Helmet",
+  "combat_neut_smugglerdeserterunique06_helmet": "Combat_Choam_Scout03_Helmet",
+  "d_combat_smug_scout05_helmet": "Combat_Smug_Scout05_Helmet",
+  "social_neut_unique_story_procesverbal_noblemask": "Social_NobleMask_07_Headwear",
+  "combat_atre_med01_bottom": "Bottom_Combat_Atre_Assault01_Bottom",
+  "d_combat_atre_scout05_bottom": "Combat_Atre_Scout05_Bottom",
+  "combat_choam_light02_bottom": "Variant_Kirab_Light01_Bottom",
+  "combat_choam_light03_bottom": "Combat_Slaver_Light_Bottom",
+  "combat_choam_light05_bottom": "Combat_Merc_Light_Bottom",
+  "combat_choam_light06_bottom": "Combat_Choam_Scout03_Bottom",
+  "combat_choam_scout03_bottom": "Combat_SandF_Light_Bottom",
+  "d_combat_hark_med01_bottom": "Combat_Hark_Med01_Bottom",
+  "combat_hark_medunique01_bottom": "Combat_Merc_Light_Bottom",
+  "combat_hark_medunique02_bottom": "Combat_Choam_Scout03_Bottom",
+  "d_combat_hark_scout05_bottom": "Combat_Hark_Scout05_Bottom",
+  "combat_nati_sandtroutleathers01_bottom": "Combat_Nati_SandtroutLeathers01_Bottom",
+  "combat_nati_scavengerrags02_bottom": "Bottom_Combat_Scavenger_01_Bottom",
+  "d_combat_nati_wovenfiber01_bottom": "Combat_Nati_SandtroutLeathers01_Bottom",
+  "d_combat_neut_smugglerdeserter02_bottom": "Bottom_Combat_Smug_Renegade_01_Bottom",
+  "combat_neut_smugglerdeserterunique01_bottom": "Bottom_Combat_Scavenger_01_Bottom",
+  "combat_neut_smugglerdeserterunique02_bottom": "Variant_Kirab_Light01_Bottom",
+  "combat_neut_smugglerdeserterunique03_bottom": "Combat_Slaver_Light_Bottom",
+  "combat_neut_smugglerdeserterunique04_bottom": "Combat_SandF_Light_Bottom",
+  "combat_neut_smugglerdeserterunique05_bottom": "Combat_Merc_Light_Bottom",
+  "combat_neut_smugglerdeserterunique06_bottom": "Combat_Choam_Scout03_Bottom",
+  "d_combat_smug_scout05_bottom": "Combat_Smug_Scout05_Bottom",
+  "combat_atre_med01_top": "Top_Combat_Atre_Assault01_Top",
+  "d_combat_atre_scout05_top": "Combat_Atre_Scout05_Top",
+  "combat_choam_light02_top": "Variant_Kirab_Light01_Top",
+  "combat_choam_light03_top": "Combat_Slaver_Light_Top",
+  "combat_choam_light05_top": "Combat_Merc_Light_Top",
+  "combat_choam_light06_top": "Combat_Choam_Scout03_Top",
+  "combat_choam_scout03_top": "Combat_SandF_Light_Top",
+  "d_combat_hark_med01_top": "Combat_Hark_Med01_Top",
+  "combat_hark_medunique01_top": "Combat_Merc_Light_Top",
+  "combat_hark_medunique02_top": "Combat_Choam_Scout03_Top",
+  "combat_hark_scout05_top": "Combat_Hark_Scout05_Top",
+  "combat_light_unique_biomeheat_top_03": "Combat_Slaver_Light_Top",
+  "combat_light_unique_biomeheat_top_04": "Combat_SandF_Light_Top",
+  "combat_light_unique_biomeheat_top_05": "Combat_Merc_Light_Top",
+  "combat_light_unique_biomeheat_top_06": "Combat_Choam_Scout03_Top",
+  "combat_nati_sandtroutleathers01_top": "Combat_Nati_SandtroutLeathers01_Top",
+  "combat_nati_scavengerrags02_top": "Combat_Nati_ScavengerRags02_Top",
+  "d_combat_nati_wovenfiber01_top": "Combat_Nati_SandtroutLeathers01_Top",
+  "d_combat_neut_smugglerdeserter02_top": "Top_Combat_Smug_Renegade_01_Top",
+  "combat_neut_smugglerdeserterunique01_top": "Combat_Nati_ScavengerRags02_Top",
+  "combat_neut_smugglerdeserterunique02_top": "Variant_Kirab_Light01_Top",
+  "combat_neut_smugglerdeserterunique03_top": "Combat_Slaver_Light_Top",
+  "combat_neut_smugglerdeserterunique04_top": "Combat_SandF_Light_Top",
+  "combat_neut_smugglerdeserterunique05_top": "Combat_Merc_Light_Top",
+  "combat_neut_smugglerdeserterunique06_top": "Combat_Choam_Scout03_Top",
+  "d_combat_smug_scout05_top": "Combat_Smug_Scout05_Top",
+  "d_combat_choam_maulagladiator01_boots": "Combat_Atre_Scout05_Shoes",
+  "d_combat_choam_maulagladiator01_gloves": "Combat_Atre_Scout05_Gloves",
+  "d_combat_choam_maulagladiator01_helmet": "Combat_Atre_Scout05_Helmet",
+  "d_combat_choam_maulagladiator01_bottom": "Combat_Atre_Scout05_Bottom",
+  "d_combat_choam_maulagladiator01_top": "Combat_Atre_Scout05_Top",
+  "combat_neut_atreidesdeserterunique01_boots": "Combat_Kirab_Heavy_Feet",
+  "combat_neut_atreidesdeserterunique02_boots": "Combat_Slaver_Heavy_Feet",
+  "combat_neut_atreidesdeserterunique03_boots": "Combat_SandF_Heavy_Feet",
+  "combat_neut_atreidesdeserterunique04_boots": "Combat_Merc_Heavy_Feet",
+  "combat_neut_atreidesdeserterunique05_boots": "Feet_Combat_Choam_Heavy_01_Footwear",
+  "combat_neut_atreidesdeserterunique01_gloves": "Combat_Kirab_Heavy_Hands",
+  "combat_neut_atreidesdeserterunique02_gloves": "Combat_Slaver_Heavy_Hands",
+  "combat_neut_atreidesdeserterunique03_gloves": "Combat_SandF_Heavy_Hands",
+  "combat_neut_atreidesdeserterunique04_gloves": "Combat_Merc_Heavy_Hands",
+  "combat_neut_atreidesdeserterunique05_gloves": "Hands_Combat_Choam_Heavy_01_Gloves",
+  "combat_neut_atreidesdeserterunique01_helmet": "Combat_Kirab_Heavy_Helmet",
+  "combat_neut_atreidesdeserterunique02_helmet": "Combat_Slaver_Heavy_Helmet",
+  "combat_neut_atreidesdeserterunique03_helmet": "Combat_SandF_Heavy_Helmet",
+  "combat_neut_atreidesdeserterunique04_helmet": "Combat_Merc_Heavy_Helmet",
+  "combat_neut_atreidesdeserterunique05_helmet": "Helmet_Combat_Choam_Heavy_01_Headwear",
+  "combat_neut_atreidesdeserterunique01_bottom": "Combat_Kirab_Heavy_Bottom",
+  "combat_neut_atreidesdeserterunique02_bottom": "Combat_Slaver_Heavy_Bottom",
+  "combat_neut_atreidesdeserterunique03_bottom": "Combat_SandF_Heavy_Bottom",
+  "combat_neut_atreidesdeserterunique04_bottom": "Combat_Merc_Heavy_Bottom",
+  "combat_neut_atreidesdeserterunique05_bottom": "Bottom_Combat_Choam_Heavy_01_Bottom",
+  "combat_neut_atreidesdeserterunique01_top": "Combat_Kirab_Heavy_Top",
+  "combat_neut_atreidesdeserterunique02_top": "Combat_Slaver_Heavy_Top",
+  "combat_neut_atreidesdeserterunique03_top": "Combat_SandF_Heavy_Top",
+  "combat_neut_atreidesdeserterunique04_top": "Combat_Merc_Heavy_Top",
+  "combat_neut_atreidesdeserterunique05_top": "Top_Combat_Choam_Heavy_01_Top",
+  "combat_heavy_unique_reinforced_boots_05": "Combat_Merc_Heavy_Feet",
+  "combat_heavy_unique_reinforced_boots_06": "Feet_Combat_Choam_Heavy_01_Footwear",
+  "combat_heavy_unique_reinforced_gloves_05": "Combat_Merc_Heavy_Hands",
+  "combat_heavy_unique_reinforced_gloves_06": "Hands_Combat_Choam_Heavy_01_Gloves",
+  "combat_heavy_unique_reinforced_helmet_05": "Combat_Merc_Heavy_Helmet",
+  "combat_heavy_unique_reinforced_helmet_06": "Helmet_Combat_Choam_Heavy_01_Headwear",
+  "combat_heavy_unique_reinforced_bottom_05": "Combat_Merc_Heavy_Bottom",
+  "combat_heavy_unique_reinforced_bottom_06": "Bottom_Combat_Choam_Heavy_01_Bottom",
+  "combat_heavy_unique_reinforced_top_05": "Combat_Merc_Heavy_Top",
+  "combat_heavy_unique_reinforced_top_06": "Top_Combat_Choam_Heavy_01_Top",
+  "combat_light_unique_climbing_gloves_06": "Combat_Choam_Scout03_Gloves",
+  "combat_light_unique_dewreap_gloves_03": "Combat_Slaver_Light_Hands",
+  "combat_light_unique_dewreap_gloves_04": "Combat_SandF_Light_Hands",
+  "combat_light_unique_dewreap_gloves_05": "Combat_Merc_Light_Hands",
+  "combat_light_unique_dewreap_gloves_06": "Combat_Choam_Scout03_Gloves",
+  "combat_light_unique_movingdmgreduction_boots_06": "Combat_Choam_Scout03_Boots",
+  "combat_heavy_unique_powerefficient_gloves_02": "Combat_Kirab_Heavy_Hands",
+  "combat_heavy_unique_powerefficient_gloves_03": "Combat_Slaver_Heavy_Hands",
+  "combat_heavy_unique_powerefficient_gloves_04": "Combat_SandF_Heavy_Hands",
+  "combat_heavy_unique_powerefficient_gloves_05": "Combat_Merc_Heavy_Hands",
+  "combat_heavy_unique_powerefficient_gloves_06": "Hands_Combat_Choam_Heavy_01_Gloves",
+  "combat_heavy_unique_powerincrease_top_06": "Top_Combat_Choam_Heavy_01_Top",
+  "combat_light_unique_scanning_helmet_05": "Combat_Merc_Light_Helmet",
+  "combat_light_unique_scanning_helmet_06": "Combat_Choam_Scout03_Helmet",
+  "combat_light_unique_stamina_bottom_04": "Combat_SandF_Light_Bottom",
+  "combat_light_unique_stamina_bottom_05": "Combat_Merc_Light_Bottom",
+  "combat_light_unique_stamina_bottom_06": "Combat_Choam_Scout03_Bottom",
+  "combat_heavy_unique_standstilldmgreduction_top_06": "Top_Combat_Choam_Heavy_01_Top",
+  "stillsuit_choam_unique_dashed02_top": "Stillsuit_Nati_01_Body",
+  "stillsuit_choam_unique_dashed03_top": "Stillsuit_Slaver_Top",
+  "stillsuit_choam_unique_dashed04_top": "Stillsuit_Nati_Arrakeen05_Body",
+  "stillsuit_unique_efficient_04_boots": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "stillsuit_unique_efficient_04_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "stillsuit_unique_efficient_04_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "stillsuit_unique_efficient_04_top": "Stillsuit_Nati_Arrakeen05_Body",
+  "stillsuit_unique_efficient_05_boots": "Stillsuit_Merc_Boots",
+  "stillsuit_unique_efficient_05_gloves": "Stillsuit_Merc_Gloves",
+  "stillsuit_unique_efficient_05_mask": "Stillsuit_Merc_Helmet",
+  "stillsuit_unique_efficient_05_top": "Stillsuit_Merc_Top",
+  "mtx_stillsuit_smuggler_boots": "Smug_Stillsuit_Boots",
+  "mtx_stillsuit_smuggler_gloves": "Smug_Stillsuit_Gloves",
+  "mtx_stillsuit_smuggler_helmet": "Smug_Stillsuit_Helmet",
+  "mtx_stillsuit_smuggler_top": "Smug_Stillsuit_Top",
+  "stillsuit_unique_efficient_06_boots": "Stillsuit_Choam_01_Boots",
+  "stillsuit_unique_efficient_06_gloves": "Stillsuit_Choam_01_Gloves",
+  "stillsuit_unique_efficient_06_mask": "Helmet_Stillsuit_Choam_Tier01_Headwear",
+  "stillsuit_unique_efficient_06_top": "Stillsuit_Choam_01_Top",
+  "stillsuit_unique_heatmitigation_04_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "stillsuit_unique_heatmitigation_05_mask": "Stillsuit_Merc_Helmet",
+  "stillsuit_unique_heatmitigation_06_mask": "Helmet_Stillsuit_Choam_Tier01_Headwear",
+  "combat_light_unique_reducesuspensor_top_03": "Combat_Slaver_Light_Top",
+  "combat_light_unique_reducesuspensor_top_04": "Combat_SandF_Light_Top",
+  "combat_light_unique_reducesuspensor_top_05": "Combat_Merc_Light_Top",
+  "combat_light_unique_reducesuspensor_top_06": "Combat_Choam_Scout03_Top",
+  "combat_light_unique_benegeserit_boots": "Feet_Combat_BeneG_Trainer_01_Footwear",
+  "combat_light_unique_benegeserit_gloves": "Hands_Combat_BeneG_Trainer_01_Gloves",
+  "combat_light_unique_benegeserit_helmet": "Helmet_Combat_BeneG_Trainer_01_Tier3_Headwear",
+  "combat_light_unique_benegeserit_bottom": "Bottom_Combat_BeneG_Trainer_01_Bottom",
+  "combat_light_unique_benegeserit_top": "Top_Combat_BeneG_Trainer_01_Tier3_Top",
+  "combat_light_unique_mentat_boots": "Feet_Combat_Mentat_Trainer_01_Footwear",
+  "mtx_d_combat_light_smuggler_boots": "Smug_LightArmor_Boots",
+  "combat_light_unique_mentat_gloves": "Hands_Combat_Mentat_Trainer_01_Gloves",
+  "mtx_d_combat_light_smuggler_gloves": "Smug_LightArmor_Gloves",
+  "combat_light_unique_mentat_helmet": "Helmet_Combat_Mentat_Trainer_01_Tier1_Headwear",
+  "mtx_d_combat_light_smuggler_helmet": "Smug_LightArmor_Helmet",
+  "combat_light_unique_mentat_bottom": "Bottom_Combat_Mentat_Trainer_01_Bottom",
+  "mtx_d_combat_light_smuggler_bottom": "Smug_LightArmor_Bottoms",
+  "combat_light_unique_mentat_top": "Top_Combat_Mentat_Trainer_01_Tier3_Top",
+  "mtx_d_combat_light_smuggler_top": "Smug_LightArmor_Top",
+  "stillsuit_unique_planetologist_boots": "Feet_Combat_Planetologist_Trainer_01_Footwear",
+  "stillsuit_unique_planetologist_gloves": "Hands_Combat_Planetologist_Trainer_01_Gloves",
+  "stillsuit_unique_planetologist_helmet": "Helmet_Combat_Planetologist_Trainer_01_Headwear",
+  "stillsuit_unique_planetologist_bottom": "Bottom_Combat_Planetologist_Trainer_01_Bottom",
+  "stillsuit_unique_planetologist_top": "Top_Combat_Planetologist_Trainer_01_Tier3_Top",
+  "combat_heavy_unique_swordmaster_boots": "Feet_Combat_Swordmaster_Trainer_01_Footwear",
+  "mtx_d_combat_heavy_smuggler_boots": "Smug_HeavyArmor_Boots",
+  "combat_heavy_unique_swordmaster_gloves": "Hands_Combat_Swordmaster_Trainer_01_Gloves",
+  "mtx_d_combat_heavy_smuggler_gloves": "Smug_HeavyArmor_Gloves",
+  "combat_heavy_unique_swordmaster_helmet": "Helmet_Combat_Swordmaster_Trainer_01_Headwear",
+  "mtx_d_combat_heavy_smuggler_helmet": "Smug_HeavyArmor_Helmet",
+  "combat_heavy_unique_swordmaster_bottom": "Bottom_Combat_Swordmaster_Trainer_01_Bottom",
+  "mtx_d_combat_heavy_smuggler_bottom": "Smug_HeavyArmor_Bottoms",
+  "combat_heavy_unique_swordmaster_top": "Top_Combat_Swordmaster_Trainer_01_Tier3_Top",
+  "mtx_d_combat_heavy_smuggler_top": "Smug_HeavyArmor_Top",
+  "combat_heavy_unique_trooper_boots": "Feet_Combat_Trooper_Trainer_01_Footwear",
+  "combat_heavy_unique_trooper_gloves": "Hands_Combat_Trooper_Trainer_01_Gloves",
+  "combat_heavy_unique_trooper_helmet": "Helmet_Combat_Trooper_Trainer_01_Headwear",
+  "combat_heavy_unique_trooper_bottom": "Bottom_Combat_Trooper_Trainer_01_Bottom",
+  "combat_heavy_unique_trooper_top": "Top_Combat_Trooper_Trainer_01_Tier3_Top",
+  "combat_light_unique_wormthreat_boots_02": "Variant_Kirab_Light01_Boots",
+  "combat_light_unique_wormthreat_boots_03": "Combat_Slaver_Light_Feet",
+  "combat_light_unique_wormthreat_boots_04": "Combat_SandF_Light_Feet",
+  "combat_light_unique_wormthreat_boots_05": "Combat_Merc_Light_Feet",
+  "combat_light_unique_wormthreat_boots_06": "Combat_Choam_Scout03_Boots",
+  "combat_light_spicemask": "Combat_SpiceMask_Helmet",
+  "stillsuit_unique_armored_01_boots": "Stillsuit_Neut_Leaking01_Boots",
+  "stillsuit_unique_armored_01_gloves": "Stillsuit_Neut_Leaking01_Gloves",
+  "stillsuit_unique_armored_01_mask": "Stillsuit_Neut_Leaking01_Mask",
+  "stillsuit_unique_armored_02_boots": "Stillsuit_Nati_01_Shoes",
+  "stillsuit_unique_armored_02_gloves": "Stillsuit_Nati_01_Gloves",
+  "stillsuit_unique_armored_02_mask": "Stillsuit_Nati_01_Mask",
+  "stillsuit_unique_armored_02_top": "Stillsuit_Nati_01_Body",
+  "stillsuit_unique_armored_03_boots": "Stillsuit_Slaver_Boots",
+  "stillsuit_unique_armored_03_gloves": "Stillsuit_Slaver_Gloves",
+  "stillsuit_unique_armored_03_mask": "Stillsuit_Slaver_Helmet",
+  "stillsuit_unique_armored_03_top": "Stillsuit_Slaver_Top",
+  "stillsuit_unique_armored_04_boots": "Stillsuit_Nati_Arrakeen05_Shoes",
+  "stillsuit_unique_armored_04_gloves": "Stillsuit_Nati_Arrakeen05_Gloves",
+  "stillsuit_unique_armored_04_mask": "Stillsuit_Nati_Arrakeen05_Mask",
+  "stillsuit_unique_armored_04_top": "Stillsuit_Nati_Arrakeen05_Body",
+  "stillsuit_unique_armored_05_boots": "Stillsuit_Merc_Boots",
+  "stillsuit_unique_armored_05_gloves": "Stillsuit_Merc_Gloves",
+  "stillsuit_unique_armored_05_mask": "Stillsuit_Merc_Helmet",
+  "stillsuit_unique_armored_05_top": "Stillsuit_Merc_Top",
+  "stillsuit_unique_armored_06_boots": "Stillsuit_Choam_01_Boots",
+  "stillsuit_unique_armored_06_gloves": "Stillsuit_Choam_01_Gloves",
+  "stillsuit_unique_armored_06_mask": "Helmet_Stillsuit_Choam_Tier01_Headwear",
+  "stillsuit_unique_highcapacity_06_top": "Stillsuit_Choam_01_Top",
+  "stillsuit_unique_armored_06_top": "Stillsuit_Choam_01_Top",
+  "social_neut_imperialcasual_top": "Social_Neut_ImperialCasual03_Top",
+  "social_neut_imperialcasual_boots": "Social_Neut_ImperialCasual03_Shoes",
+  "d_social_atre_militaryuniform_top_l1": "Top_Social_Atre_MilitaryUniform_Top_L1",
+  "d_social_atre_militaryuniform_top_l2": "Top_Social_Atre_MilitaryUniform_Top_L2",
+  "d_social_atre_militaryuniform_top_l3": "Top_Social_Atre_MilitaryUniform_Top_L3",
+  "d_social_hark_militaryuniform_top_l1": "Top_Social_Hark_MilitaryUniform_Top_L1",
+  "d_social_hark_militaryuniform_top_l2": "Top_Social_Hark_MilitaryUniform_Top_L2",
+  "d_social_hark_militaryuniform_top_l3": "Top_Social_Hark_MilitaryUniform_Top_L3",
+  "d_social_neut_arrakeenformals_top": "Top_Social_Atre_Social02_Top",
+  "d_social_neut_arrakeenformals_bottom": "Bottom_Social_Atre_Social02_Bottom",
+  "stillsuit_choam_unique_dashed05_top": "Stillsuit_Merc_Top",
+  "d_social_neut_arrakeenformals_boots": "Feet_Social_Atre_Social02_Footwear",
+  "combat_light_unique_staminadmgincrease_helmet_06": "Combat_Choam_Scout03_Helmet",
+  "d_combat_light_unique_redscorpion_helmet": "Combat_SandF_Light_Helmet",
+  "d_combat_light_unique_redscorpion_top": "Combat_SandF_Light_Top",
+  "stillsuit_choam_unique_dashed06_top": "Stillsuit_Choam_01_Top",
+  "d_combat_light_unique_redscorpion_gloves": "Combat_SandF_Light_Hands",
+  "d_combat_light_unique_redscorpion_bottom": "Combat_SandF_Light_Bottom",
+  "d_combat_light_unique_redscorpion_boots": "Combat_SandF_Light_Feet",
+  "radiation_suit_t6_unique_armored": "Top_Explo_Smug_RadiationSuit01_Top",
+  "social_atre_casual03_unique_story_thebloodline_top": "Social_Atre_Casual03_Top",
+  "explorationsuit_choam_06_boots": "Feet_Stillsuit_WaterS_Warmsuit_Footwear",
+  "explorationsuit_choam_06_gloves": "Hands_Stillsuit_WaterS_Warmsuit_Gloves",
+  "explorationsuit_choam_06_mask": "Helmet_Stillsuit_WaterS_Warmsuit_Headwear",
+  "explorationsuit_choam_06_top": "Top_Stillsuit_WaterS_Warmsuit_Top",
+  "insulated_combat_choam_heavy06_shoes": "Feet_Combat_WaterS_HeavyArmour_Footwear",
+  "insulated_combat_choam_heavy06_gloves": "Hands_Combat_WaterS_HeavyArmour_Gloves",
+  "insulated_combat_choam_heavy06_helmet": "Helmet_Combat_WaterS_HeavyArmour_Headwear",
+  "insulated_combat_choam_heavy06_bottom": "Bottom_Combat_WaterS_HeavyArmour_Bottom",
+  "insulated_combat_choam_heavy06_top": "Top_Combat_WaterS_HeavyArmour_Top",
+  "insulated_combat_choam_light06_boots": "Feet_Combat_WaterS_RusherArmour_Footwear",
+  "insulated_combat_choam_light06_gloves": "Hands_Combat_WaterS_RusherArmour_Gloves",
+  "insulated_combat_choam_light06_helmet": "Helmet_Combat_WaterS_RusherArmour_Headwear",
+  "insulated_combat_choam_light06_bottom": "Bottom_Combat_WaterS_RusherArmour_Bottom",
+  "insulated_combat_choam_light06_top": "Top_Combat_WaterS_RusherArmour_Top",
+  "insulated_combat_choam_heavy06_unique_boots": "Feet_Combat_WaterS_HeavyArmour_Footwear",
+  "insulated_combat_choam_heavy06_unique_gloves": "Hands_Combat_WaterS_HeavyArmour_Gloves",
+  "insulated_combat_choam_heavy06_unique_helmet": "Helmet_Combat_WaterS_HeavyArmour_Headwear",
+  "insulated_combat_choam_heavy06_unique_bottom": "Bottom_Combat_WaterS_HeavyArmour_Bottom",
+  "insulated_combat_choam_heavy06_unique_top": "Top_Combat_WaterS_HeavyArmour_Top",
+  "insulated_combat_choam_light06_unique_boots": "Feet_Combat_WaterS_RusherArmour_Footwear",
+  "insulated_combat_choam_light06_unique_gloves": "Hands_Combat_WaterS_RusherArmour_Gloves",
+  "insulated_combat_choam_light06_unique_helmet": "Helmet_Combat_WaterS_RusherArmour_Headwear",
+  "insulated_combat_choam_light06_unique_bottom": "Bottom_Combat_WaterS_RusherArmour_Bottom",
+  "halloween2026_radsuit_variant": "Top_Explo_Smug_RadiationSuit01_Top",
+  "insulated_combat_choam_light06_unique_top": "Top_Combat_WaterS_RusherArmour_Top",
+  "halloween2026_plaguedoctormask_hood": "Helmet_Combat_PlagueDoctor_Hooded_Headwear",
+  "explorationsuit_choam_06_unique_boots": "Feet_Stillsuit_WaterS_Warmsuit_Footwear",
+  "explorationsuit_choam_06_unique_gloves": "Hands_Stillsuit_WaterS_Warmsuit_Gloves",
+  "halloween2026_plaguedoctormask_nohood": "Helmet_Combat_PlagueDoctor_NoHood_Headwear",
+  "explorationsuit_choam_06_unique_mask": "Helmet_Stillsuit_WaterS_Warmsuit_Headwear",
+  "explorationsuit_choam_06_unique_top": "Top_Stillsuit_WaterS_Warmsuit_Top",
+  "combat_heavy_b1c4_unique_top1": "Top_Combat_Choam_Heavy_01_Top",
+  "combat_light_b1c4_unique_top1": "Combat_Merc_Light_Top",
+  "combat_light_b1c4_unique_helmet1": "Combat_Merc_Light_Helmet",
+  "insulatedcryo_combat_heavy06_unique_boots": "Feet_Combat_WaterS_HeavyArmour_Footwear",
+  "insulatedcryo_combat_heavy06_unique_gloves": "Hands_Combat_WaterS_HeavyArmour_Gloves",
+  "insulatedcryo_combat_heavy06_unique_helmet": "Helmet_Combat_WaterS_HeavyArmour_Headwear",
+  "insulatedcryo_combat_heavy06_unique_bottom": "Bottom_Combat_WaterS_HeavyArmour_Bottom",
+  "insulatedcryo_combat_heavy06_unique_top": "Top_Combat_WaterS_HeavyArmour_Top",
+  "insulatedcryo_combat_light06_unique_boots": "Feet_Combat_WaterS_RusherArmour_Footwear",
+  "insulatedcryo_combat_light06_unique_gloves": "Hands_Combat_WaterS_RusherArmour_Gloves",
+  "insulatedcryo_combat_light06_unique_helmet": "Helmet_Combat_WaterS_RusherArmour_Headwear",
+  "insulatedcryo_combat_light06_unique_bottom": "Bottom_Combat_WaterS_RusherArmour_Bottom",
+  "insulatedcryo_combat_light06_unique_top": "Top_Combat_WaterS_RusherArmour_Top",
+  "stillsuit_unique_thermalsuit_06_boots": "Feet_Stillsuit_WaterS_Warmsuit_Footwear",
+  "stillsuit_unique_thermalsuit_06_gloves": "Hands_Stillsuit_WaterS_Warmsuit_Gloves",
+  "stillsuit_unique_thermalsuit_06_mask": "Helmet_Stillsuit_WaterS_Warmsuit_Headwear",
+  "stillsuit_unique_thermalsuit_06_top": "Top_Stillsuit_WaterS_Warmsuit_Top",
+  "exoskeleton_heavy06_unique_top": "Top_Combat_Choam_Heavy_01_Top",
+  "assassin_light06_unique_helmet": "Combat_Choam_Scout03_Helmet",
+  "assassin_light06_unique_top": "Combat_Choam_Scout03_Top",
+  "mtx_combat_heavy_watershippers_boots": "WaterS_HeavyArmor_Boots",
+  "mtx_combat_heavy_watershippers_gloves": "WaterS_HeavyArmor_Gloves",
+  "mtx_combat_heavy_watershippers_helmet": "WaterS_HeavyArmor_Helmet",
+  "mtx_combat_heavy_watershippers_bottom": "WaterS_HeavyArmor_Bottoms",
+  "mtx_combat_heavy_watershippers_top": "WaterS_HeavyArmor_Top",
+  "mtx_stillsuit_watershippers_boots": "WaterS_Stillsuit_Boots",
+  "mtx_stillsuit_watershippers_gloves": "WaterS_Stillsuit_Gloves",
+  "mtx_stillsuit_watershippers_helmet": "WaterS_Stillsuit_Helmet",
+  "mtx_stillsuit_watershippers_top": "WaterS_Stillsuit_Top",
+  "mtx_combat_assault_watershippers_boots": "WaterS_AssaultArmor_Boots",
+  "mtx_combat_assault_watershippers_gloves": "WaterS_AssaultArmor_Gloves",
+  "mtx_combat_assault_watershippers_helmet": "WaterS_AssaultArmor_Helmet",
+  "mtx_combat_assault_watershippers_bottom": "WaterS_AssaultArmor_Bottoms",
+  "mtx_combat_assault_watershippers_top": "WaterS_AssaultArmor_Top",
+  "social_smug_formal01_boots": "Feet_Social_Smug_Formal01_Footwear",
+  "social_smug_formal01_bottom": "Bottom_Social_Smug_Formal01_Bottom",
+  "social_smug_formal01_gloves": "Hands_Social_Smug_Formal01_Gloves",
+  "social_smug_formal01_top": "Top_Social_Smug_Formal01_Top"
+ },
+ "emplacements": {
+  "d_advancedstillsuit": 6,
+  "d_combat_nati_fremenexile04_top": 6,
+  "d_combat_neut_banditheavy04_shell": 7,
+  "radiation_suit": 31,
+  "radiation_suit_t5": 31,
+  "radiation_suit_t6": 31,
+  "d_simplestillsuit": 6,
+  "d_social_nati_spiceminer01_fullbody": 6,
+  "d_stillsuit_broken_top": 6,
+  "stillsuit_choam_01_top": 6,
+  "stillsuit_choam_02_top": 6,
+  "stillsuit_choam_04_top": 6,
+  "stillsuit_choam_05_top": 6,
+  "stillsuit_choam_06_top": 6,
+  "d_stillsuit_hark_01_body": 6,
+  "d_stillsuit_nati": 6,
+  "d_stillsuit_nati_01_body": 6,
+  "d_stillsuit_nati_05_body": 6,
+  "d_stillsuit_nati_06_body": 6,
+  "d_stillsuit_nati_07_body": 6,
+  "d_stillsuit_nati_08_body": 6,
+  "d_stillsuit_nati_arrakeen05_body": 6,
+  "stillsuit_neut_leaking01_top": 6,
+  "d_stillsuit_neut_patchy02_top": 6,
+  "d_stillsuit_smug": 6,
+  "stillsuit_unique_armored_01_top": 6,
+  "stillsuit_choam_unique_dashed02_top": 6,
+  "stillsuit_choam_unique_dashed03_top": 6,
+  "stillsuit_choam_unique_dashed04_top": 6,
+  "stillsuit_unique_efficient_04_top": 6,
+  "stillsuit_unique_efficient_05_top": 6,
+  "mtx_stillsuit_smuggler_top": 6,
+  "stillsuit_unique_efficient_06_top": 6,
+  "stillsuit_unique_armored_02_top": 6,
+  "stillsuit_unique_armored_03_top": 6,
+  "stillsuit_unique_armored_04_top": 6,
+  "stillsuit_unique_armored_05_top": 6,
+  "stillsuit_unique_highcapacity_06_top": 6,
+  "stillsuit_unique_armored_06_top": 6,
+  "social_neut_imperialcasual_top": 6,
+  "stillsuit_choam_unique_dashed05_top": 6,
+  "stillsuit_choam_unique_dashed06_top": 6,
+  "radiation_suit_t6_unique_armored": 31,
+  "explorationsuit_choam_06_top": 6,
+  "halloween2026_radsuit_variant": 31,
+  "explorationsuit_choam_06_unique_top": 6,
+  "stillsuit_unique_thermalsuit_06_top": 6,
+  "mtx_stillsuit_watershippers_top": 6
+ },
+ "armes": {
+  "uniquesword_05": "SK_Wpn_Melee_Choam_Sword_01",
+  "uniquesword_04": "SK_Wpn_Melee_Choam_Sword_01",
+  "uniquesword_03": "SK_Wpn_Melee_Choam_Sword_01",
+  "uniquesword_02": "SK_Wpn_Melee_Choam_Sword_01",
+  "uniquesword": "SK_Wpn_Melee_Choam_Sword_01",
+  "uniquesmg3": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "uniquesmg2": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_68bf04",
+  "uniquesmg1": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_3b6d9c",
+  "uniquesda6": "CABW_2H_Choam_Maula_01_Tier_06_Frame_05_9e5e17",
+  "uniquesda5": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_6d9cee",
+  "uniquesda4": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_6d9cee",
+  "uniquesda3": "CABW_2H_Choam_Maula_01_Tier_03_Frame_03_11b485",
+  "uniquesda2": "CABW_2H_Choam_Maula_01_Tier_02_Frame_02_c06251",
+  "uniquesda1": "CABW_2H_Choam_Maula_01_Tier_01_Frame_01_1cc033",
+  "uniquesda_doubleshot_06": "CABW_2H_Choam_Maula_01_Tier_06_Frame_05_1005b5",
+  "uniquesda_doubleshot_05": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_0a44ce",
+  "uniquesda_doubleshot_04": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_6d9cee",
+  "uniquescattergun5": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_948d5d",
+  "uniquescattergun4": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_54235f",
+  "uniquescattergun3": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_3e1335",
+  "uniquescattergun2": "CABW_2H_Choam_Scattergun_01_Tier_03_Frame_02_cde217",
+  "uniquescattergun1": "CABW_2H_Choam_Scattergun_01_Tier_01_Frame_01_b3a1be",
+  "uniquescattergun_fire_06": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_948d5d",
+  "uniquescattergun_fire_05": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_d81821",
+  "uniquescattergun_fire_04": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_3e1335",
+  "uniquerapier_power_06": "SK_Wpn_Melee_Atre_Rapier_01",
+  "uniquerapier_03": "SK_Wpn_Melee_Atre_Rapier_01",
+  "uniquerapier_02": "SK_Wpn_Melee_Atre_Rapier_01",
+  "uniquerapier": "SK_Wpn_Melee_Atre_Rapier_01",
+  "uniqueflamethrower_02": "CABW_2H_Choam_Flame_01_Frame_01_e4f202",
+  "uniqueflamethrower": "CABW_2H_Choam_Flame_01_Frame_01_e4f202",
+  "uniquedirk_04": "SK_Wpn_Melee_Hark_Dagger_01",
+  "uniquedirk_03": "SK_Wpn_Melee_Hark_Dagger_01",
+  "uniquedirk_02": "SK_Wpn_Melee_Hark_Dagger_01",
+  "uniquedirk": "SK_Wpn_Melee_Hark_Dagger_01",
+  "uniquear4": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "uniquear3": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_358445",
+  "uniquear2": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_6ed182",
+  "uniquear1": "CABW_2H_Hark_Rifle_01_Tier_03_Frame_03_1fa6fe",
+  "uniquear_burst_06": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "uniquear_burst_05": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_358445",
+  "uniquear_burst_04": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_6ed182",
+  "uniquear_burst_03": "CABW_2H_Hark_Rifle_01_Tier_03_Frame_03_1fa6fe",
+  "uniquear_burst_02": "CABW_2H_Hark_Rifle_01_Tier_02_Frame_02_cf3f31",
+  "uniquear_burst_01": "CABW_2H_Hark_Rifle_01_Tier_01_Frame_01_7b994e",
+  "smugshot5": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_4f1a16",
+  "smugshot4": "CABW_2H_Smug_Shotgun_01_Tier_04_Frame_04_21cd69",
+  "smugshot3": "CABW_2H_Smug_Shotgun_01_Tier_02_Frame_02_482b97",
+  "smugdmr6": "CABW_2H_Smug_Rifle_01_Tier_06_Frame_04_e9ae5c",
+  "smugdmr5": "CABW_2H_Smug_Rifle_01_Tier_04_Frame_03_907603",
+  "smugdmr4": "CABW_2H_Smug_Rifle_01_Tier_03_Frame_02_f09774",
+  "smugdmr3": "CABW_2H_Smug_Rifle_01_Tier_01_Frame_01_195e3f",
+  "smg_unique_largemag_06": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "smg_unique_largemag_05": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_68bf04",
+  "smg_unique_largemag_04": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_3b6d9c",
+  "smg_unique_largemag_03": "CABW_2H_Atre_Smg_01_Tier_03_Frame_02_6f5b6a",
+  "smg_unique_largemag_02": "CABW_2H_Atre_Smg_01_Tier_01_Frame_01_9dc888",
+  "shotgun_unique_explosive_06": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_7fe450",
+  "shotgun_unique_explosive_05": "CABW_2H_Smug_Shotgun_01_Tier_04_Frame_04_21cd69",
+  "shotgun_unique_explosive_04": "CABW_2H_Smug_Shotgun_01_Tier_02_Frame_02_482b97",
+  "shotgun_unique_blood_06": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_7fe450",
+  "scrapmetalknife": "SK_Wpn_Melee_Neut_Dagger_01",
+  "scattergun_prototype3": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_948d5d",
+  "scattergun_prototype2": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_d81821",
+  "scattergun_prototype1": "CABW_2H_Choam_Scattergun_01_Tier_04_Frame_03_3e1335",
+  "scattergun_prototype0": "CABW_2H_Choam_Scattergun_01_Tier_03_Frame_02_cde217",
+  "scattergun_prototype": "CABW_2H_Choam_Scattergun_01_Tier_01_Frame_01_b3a1be",
+  "rocketlauncher_unique_homing_06": "SK_Wpn_2H_Frem_RocketLauncher_01_Game",
+  "rocketlauncher_2": "SK_Wpn_2H_Frem_RocketLauncher_01_Game",
+  "rapier_3": "SK_Wpn_Melee_Atre_Rapier_01",
+  "rapier_0": "SK_Wpn_Melee_Atre_Rapier_01",
+  "rapier": "SK_Wpn_Melee_Atre_Rapier_01",
+  "longrifle_unique_poison_06": "CABW_2H_Smug_Rifle_01_Tier_06_Frame_04_e9ae5c",
+  "longrifle_unique_poison_05": "CABW_2H_Smug_Rifle_01_Tier_04_Frame_03_997c9b",
+  "longrifle_unique_poison_04": "CABW_2H_Smug_Rifle_01_Tier_03_Frame_02_f09774",
+  "longrifle_unique_poison_03": "CABW_2H_Smug_Rifle_01_Tier_01_Frame_01_195e3f",
+  "longrifle_unique_largemag_06": "CABW_2H_Smug_Rifle_01_Tier_06_Frame_04_6e04b5",
+  "longrifle_unique_largemag_05": "CABW_2H_Smug_Rifle_01_Tier_04_Frame_03_fcdcb3",
+  "lmg_unique_rapidfire_06": "CABW_2H_Atre_Lmg_01_Tier_06_Frame_05_562abe",
+  "lmg_unique_rapidfire_05": "CABW_2H_Atre_Lmg_01_Tier_04_Frame_04_0e7745",
+  "lmg_unique_rapidfire_04": "CABW_2H_Atre_Lmg_01_Tier_04_Frame_04_2ec15b",
+  "lmg_unique_power_06": "CABW_2H_Atre_Lmg_01_Tier_04_Frame_04_36a8fc",
+  "kindjal_unique_stamina_06": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_stamina_05": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_stamina_04": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_stamina_03": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_06": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_05": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_04": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_03": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_02": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_unique_blood_01": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_4": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_3": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_2": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_1": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal_0": "SK_Wpn_Melee_Atre_Dagger_01",
+  "kindjal": "SK_Wpn_Melee_Atre_Dagger_01",
+  "heavypistol_unique_headshot_06": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_448ce9",
+  "heavypistol_unique_headshot_05": "CABW_2H_Hark_Pistol_01_Tier_04_Frame_04_23e29b",
+  "heavypistol_unique_bleed_06": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "heavypistol_unique_bleed_05": "CABW_2H_Hark_Pistol_01_Tier_04_Frame_04_23e29b",
+  "heavypistol_unique_bleed_04": "CABW_2H_Hark_Pistol_01_Tier_03_Frame_03_3c94c7",
+  "heavypistol_unique_bleed_03": "CABW_2H_Hark_Pistol_01_Tier_01_Frame_01_108c90",
+  "harkheavypistol5": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "harkheavypistol4": "CABW_2H_Hark_Pistol_01_Tier_04_Frame_04_23e29b",
+  "harkheavypistol3": "CABW_2H_Hark_Pistol_01_Tier_03_Frame_03_3c94c7",
+  "harkheavypistol2": "CABW_2H_Hark_Pistol_01_Tier_01_Frame_01_108c90",
+  "harkar7": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "harkar6": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_358445",
+  "harkar5": "CABW_2H_Hark_Rifle_01_Tier_04_Frame_04_6ed182",
+  "harkar4": "CABW_2H_Hark_Rifle_01_Tier_03_Frame_03_1fa6fe",
+  "harkar3": "CABW_2H_Hark_Rifle_01_Tier_02_Frame_02_cf3f31",
+  "harkar2": "CABW_2H_Hark_Rifle_01_Tier_01_Frame_01_7b994e",
+  "flamethrower_prototype_2": "CABW_2H_Choam_Flame_01_Frame_01_e4f202",
+  "flamethrower_prototype": "CABW_2H_Choam_Flame_01_Frame_01_e4f202",
+  "dirk_3": "SK_Wpn_Melee_Hark_Dagger_01",
+  "dirk_1": "SK_Wpn_Melee_Hark_Dagger_01",
+  "dirk_0": "SK_Wpn_Melee_Hark_Dagger_01",
+  "dirk": "SK_Wpn_Melee_Hark_Dagger_01",
+  "choamsword_3": "SK_Wpn_Melee_Choam_Sword_01",
+  "choamsword_2": "SK_Wpn_Melee_Choam_Sword_01",
+  "choamsword_1": "SK_Wpn_Melee_Choam_Sword_01",
+  "choamsword_0": "SK_Wpn_Melee_Choam_Sword_01",
+  "choamsword": "SK_Wpn_Melee_Choam_Sword_01",
+  "choamsda7": "CABW_2H_Choam_Maula_01_Tier_06_Frame_05_1005b5",
+  "choamsda6": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_0a44ce",
+  "choamsda5": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_6d9cee",
+  "choamsda4": "CABW_2H_Choam_Maula_01_Tier_03_Frame_03_11b485",
+  "choamsda3": "CABW_2H_Choam_Maula_01_Tier_02_Frame_02_c06251",
+  "choamsda2": "CABW_2H_Choam_Maula_01_Tier_01_Frame_01_1cc033",
+  "choamsda1": "CABW_2H_Choam_Maula_01_Tier_00_Frame_00_a7ec82",
+  "choamlg2": "CABW_2H_Choam_Lasgun_01_Frame_01_8432d4",
+  "choamlg1": "CABW_2H_Choam_Lasgun_01_Frame_01_8432d4",
+  "atresmg6": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "atresmg5": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_68bf04",
+  "atresmg4": "CABW_2H_Atre_Smg_01_Tier_04_Frame_03_3b6d9c",
+  "atresmg3": "CABW_2H_Atre_Smg_01_Tier_03_Frame_02_6f5b6a",
+  "atresmg2": "CABW_2H_Atre_Smg_01_Tier_01_Frame_01_9dc888",
+  "atrelmg5": "CABW_2H_Atre_Lmg_01_Tier_06_Frame_05_562abe",
+  "atrelmg4": "CABW_2H_Atre_Lmg_01_Tier_04_Frame_04_0e7745",
+  "atrelmg3": "CABW_2H_Atre_Lmg_01_Tier_02_Frame_02_6a0250",
+  "hook_01": "SK_Wpn_Melee_Hark_Hook_01",
+  "uniquesda_story_ari": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_6d9cee",
+  "uniquedirk_story_feyd": "SK_Wpn_Melee_Hark_Dagger_01",
+  "crysknife_story_zantara": "SK_Wpn_Melee_Frem_Crysknife_01",
+  "crysknife": "SK_Wpn_Melee_Frem_Crysknife_01",
+  "shotgun_unique_largemag_06": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_b3bf0b",
+  "unique_sword_bleedyblocky_4": "SK_B1C2_Wpn_Melee_Choam_Sword_01_Deco",
+  "unique_sword_bleedyblocky_5": "SK_Wpn_Melee_Choam_Sword_01",
+  "unique_sword_bleedyblocky_6": "SK_Wpn_Melee_Choam_Sword_01",
+  "rocketlauncher_3": "SK_Wpn_2H_Frem_RocketLauncher_01_Game",
+  "fireballer_3": "CABW_2H_Choam_Fireballer_Frame_048073",
+  "uniquear6_electric": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "dualblades_1": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "dualblades_2": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "minotaur_memento": "SK_Wpn_Melee_Smug_MinoSword",
+  "dualblades_memento": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "uniquedualblades_6": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "b1c4_unique_harkar1": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "b1c4_unique_harkar2": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "b1c4_unique_smg1": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "b1c4_unique_shotgun1": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_4f1a16",
+  "b1c4_unique_scattergun1": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_948d5d",
+  "b1c4_unique_lmg1": "CABW_2H_Atre_Lmg_01_Tier_06_Frame_05_562abe",
+  "b1c4_unique_lmg2": "CABW_2H_Atre_Lmg_01_Tier_06_Frame_05_562abe",
+  "b1c4_unique_sda1": "CABW_2H_Choam_Maula_01_Tier_06_Frame_05_9e5e17",
+  "b1c4_unique_heavypistol1": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "b1c4_unique_smugdmr1": "CABW_2H_Smug_Rifle_01_Tier_06_Frame_04_6e04b5",
+  "b1c4_unique_dirk1": "SK_Wpn_Melee_Hark_Dagger_01",
+  "sardaukarsword_1": "SK_Wpn_Melee_Sard_Sword_01",
+  "b1c4_unique_dirk2": "SK_Wpn_Melee_Hark_Dagger_01",
+  "b1c4_unique_dualblades1": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "b1c4_unique_dualblades2": "SK_MTX_Wpn_Melee_Hark_DualDagger_01",
+  "b1c4_unique_rapier1": "SK_Wpn_Melee_Atre_Rapier_01",
+  "b1c4_unique_kindjal1": "SK_Wpn_Melee_Atre_Dagger_01",
+  "b1c4_unique_kindjal2": "SK_Wpn_Melee_Atre_Dagger_01",
+  "b1c4_unique_sword1": "SK_Wpn_Melee_Choam_Sword_01",
+  "b1c4_unique_sword2": "SK_Wpn_Melee_Choam_Sword_01",
+  "b1c4_taligaripistol": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "b1c4_unique_heavypistol2": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "b1c4_unique_rapier2": "SK_Wpn_Melee_Atre_Rapier_01",
+  "b1c4_unique_smg2": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "b1c6_unique_harkar1": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "b1c6_unique_harkar2": "CABW_2H_Hark_Rifle_01_Tier_06_Frame_05_eec56f",
+  "b1c6_unique_lmg2": "CABW_2H_Atre_Lmg_01_Tier_06_Frame_05_562abe",
+  "b1c6_unique_sda1": "CABW_2H_Choam_Maula_01_Tier_04_Frame_04_1c527e",
+  "b1c6_unique_scattergun1": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_2e85ba",
+  "b1c6_unique_scattergun2": "CABW_2H_Choam_Scattergun_01_Tier_06_Frame_04_2e85ba",
+  "b1c6_unique_shotgun1": "CABW_2H_Smug_Shotgun_01_Tier_06_Frame_05_f27609",
+  "b1c6_unique_heavypistol1": "CABW_2H_Hark_Pistol_01_Tier_06_Frame_05_1219cc",
+  "b1c6_unique_smg1": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "b1c6_unique_smg2": "CABW_2H_Atre_Smg_01_Tier_06_Frame_04_cf4d56",
+  "b1c6_unique_smugdmr1": "CABW_2H_Smug_Rifle_01_Tier_06_Frame_04_87a2d7"
+ },
+ "teinteDefaut": {
+  "stillsuit_unique_armored_01_top": "DA_DyePack_Scav_01",
+  "social_atre_casual03_unique_story_thebloodline_bottom": "DA_DyePack_BloodLine_Reward",
+  "social_atre_casual03_unique_story_thebloodline_shoes": "DA_DyePack_BloodLine_Reward",
+  "combat_hark_medunique01_boots": "DA_DyePack_MaasK_01",
+  "combat_hark_medunique02_boots": "DA_DyePack_Choam_01",
+  "combat_neut_smugglerdeserterunique01_boots": "DA_DyePack_Scav_01",
+  "combat_neut_smugglerdeserterunique02_boots": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique03_boots": "DA_DyePack_Slav_01",
+  "combat_neut_smugglerdeserterunique04_boots": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique05_boots": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique06_boots": "DA_DyePack_Scav_01",
+  "combat_hark_medunique01_gloves": "DA_DyePack_MaasK_01",
+  "combat_hark_medunique02_gloves": "DA_DyePack_Choam_01",
+  "combat_neut_smugglerdeserterunique01_gloves": "DA_DyePack_Scav_01",
+  "combat_neut_smugglerdeserterunique02_gloves": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique03_gloves": "DA_DyePack_Slav_01",
+  "combat_neut_smugglerdeserterunique04_gloves": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique05_gloves": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique06_gloves": "DA_DyePack_Scav_01",
+  "combat_hark_medunique01_helmet": "DA_DyePack_MaasK_01",
+  "combat_hark_medunique02_helmet": "DA_DyePack_Choam_01",
+  "combat_neut_smugglerdeserterunique01_helmet": "DA_DyePack_Scav_01",
+  "combat_neut_smugglerdeserterunique02_helmet": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique03_helmet": "DA_DyePack_Slav_01",
+  "combat_neut_smugglerdeserterunique04_helmet": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique05_helmet": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique06_helmet": "DA_DyePack_Scav_01",
+  "combat_hark_medunique01_bottom": "DA_DyePack_MaasK_01",
+  "combat_hark_medunique02_bottom": "DA_DyePack_Choam_01",
+  "combat_neut_smugglerdeserterunique01_bottom": "DA_DyePack_Scav_01",
+  "combat_neut_smugglerdeserterunique02_bottom": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique03_bottom": "DA_DyePack_Slav_01",
+  "combat_neut_smugglerdeserterunique04_bottom": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique05_bottom": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique06_bottom": "DA_DyePack_Scav_01",
+  "combat_hark_medunique01_top": "DA_DyePack_MaasK_01",
+  "combat_hark_medunique02_top": "DA_DyePack_Choam_01",
+  "combat_light_unique_biomeheat_top_03": "DA_DyePack_Scav_01",
+  "combat_light_unique_biomeheat_top_04": "DA_DyePack_Kirab_01",
+  "combat_light_unique_biomeheat_top_05": "DA_DyePack_MaasK_01",
+  "combat_light_unique_biomeheat_top_06": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique01_top": "DA_DyePack_Scav_01",
+  "combat_neut_smugglerdeserterunique02_top": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique03_top": "DA_DyePack_Slav_01",
+  "combat_neut_smugglerdeserterunique04_top": "DA_DyePack_SandF_01",
+  "combat_neut_smugglerdeserterunique05_top": "DA_DyePack_Kirab_01",
+  "combat_neut_smugglerdeserterunique06_top": "DA_DyePack_Scav_01",
+  "combat_neut_atreidesdeserterunique01_boots": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique02_boots": "DA_DyePack_Slav_01",
+  "combat_neut_atreidesdeserterunique03_boots": "DA_DyePack_SandF_01",
+  "combat_neut_atreidesdeserterunique04_boots": "DA_DyePack_MaasK_01",
+  "combat_neut_atreidesdeserterunique05_boots": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique01_gloves": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique02_gloves": "DA_DyePack_Slav_01",
+  "combat_neut_atreidesdeserterunique03_gloves": "DA_DyePack_SandF_01",
+  "combat_neut_atreidesdeserterunique04_gloves": "DA_DyePack_MaasK_01",
+  "combat_neut_atreidesdeserterunique05_gloves": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique01_helmet": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique02_helmet": "DA_DyePack_Slav_01",
+  "combat_neut_atreidesdeserterunique03_helmet": "DA_DyePack_SandF_01",
+  "combat_neut_atreidesdeserterunique04_helmet": "DA_DyePack_MaasK_01",
+  "combat_neut_atreidesdeserterunique05_helmet": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique01_bottom": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique02_bottom": "DA_DyePack_Slav_01",
+  "combat_neut_atreidesdeserterunique03_bottom": "DA_DyePack_SandF_01",
+  "combat_neut_atreidesdeserterunique04_bottom": "DA_DyePack_MaasK_01",
+  "combat_neut_atreidesdeserterunique05_bottom": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique01_top": "DA_DyePack_Kirab_01",
+  "combat_neut_atreidesdeserterunique02_top": "DA_DyePack_Slav_01",
+  "combat_neut_atreidesdeserterunique03_top": "DA_DyePack_SandF_01",
+  "combat_neut_atreidesdeserterunique04_top": "DA_DyePack_MaasK_01",
+  "combat_neut_atreidesdeserterunique05_top": "DA_DyePack_Kirab_01",
+  "combat_heavy_unique_reinforced_boots_05": "DA_DyePack_Scav_01",
+  "combat_heavy_unique_reinforced_boots_06": "DA_DyePack_Choam_01",
+  "combat_heavy_unique_reinforced_gloves_05": "DA_DyePack_Scav_01",
+  "combat_heavy_unique_reinforced_gloves_06": "DA_DyePack_Choam_01",
+  "combat_heavy_unique_reinforced_helmet_05": "DA_DyePack_Scav_01",
+  "combat_heavy_unique_reinforced_helmet_06": "DA_DyePack_Choam_01",
+  "combat_heavy_unique_reinforced_bottom_05": "DA_DyePack_Scav_01",
+  "combat_heavy_unique_reinforced_bottom_06": "DA_DyePack_Choam_01",
+  "combat_heavy_unique_reinforced_top_05": "DA_DyePack_Scav_01",
+  "combat_heavy_unique_reinforced_top_06": "DA_DyePack_Choam_01",
+  "combat_light_unique_climbing_gloves_06": "DA_DyePack_Choam_01",
+  "combat_light_unique_dewreap_gloves_03": "DA_DyePack_Scav_01",
+  "combat_light_unique_dewreap_gloves_04": "DA_DyePack_Kirab_01",
+  "combat_light_unique_dewreap_gloves_05": "DA_DyePack_MaasK_01",
+  "combat_light_unique_dewreap_gloves_06": "DA_DyePack_Choam_01",
+  "combat_heavy_unique_powerefficient_gloves_02": "DA_DyePack_Kirab_01",
+  "combat_heavy_unique_powerefficient_gloves_03": "DA_DyePack_Kirab_01",
+  "combat_heavy_unique_powerefficient_gloves_04": "DA_DyePack_Slav_01",
+  "combat_heavy_unique_powerefficient_gloves_05": "DA_DyePack_MaasK_01",
+  "combat_heavy_unique_powerefficient_gloves_06": "DA_DyePack_Kirab_01",
+  "combat_heavy_unique_powerincrease_top_06": "DA_DyePack_SandF_01",
+  "combat_light_unique_scanning_helmet_05": "DA_DyePack_SandF_01",
+  "combat_light_unique_scanning_helmet_06": "DA_DyePack_MaasK_01",
+  "combat_light_unique_stamina_bottom_04": "DA_DyePack_Scav_01",
+  "combat_light_unique_stamina_bottom_05": "DA_DyePack_MaasK_01",
+  "combat_light_unique_stamina_bottom_06": "DA_DyePack_Choam_01",
+  "stillsuit_choam_unique_dashed02_top": "DA_DyePack_Kirab_01",
+  "stillsuit_choam_unique_dashed03_top": "DA_DyePack_Slav_01",
+  "stillsuit_choam_unique_dashed04_top": "DA_DyePack_SandF_01",
+  "stillsuit_unique_efficient_04_boots": "DA_DyePack_Scav_01",
+  "stillsuit_unique_efficient_04_gloves": "DA_DyePack_Scav_01",
+  "stillsuit_unique_efficient_04_mask": "DA_DyePack_Scav_01",
+  "stillsuit_unique_efficient_04_top": "DA_DyePack_Scav_01",
+  "stillsuit_unique_efficient_05_boots": "DA_DyePack_MaasK_01",
+  "stillsuit_unique_efficient_05_gloves": "DA_DyePack_MaasK_01",
+  "stillsuit_unique_efficient_05_mask": "DA_DyePack_MaasK_01",
+  "stillsuit_unique_efficient_05_top": "DA_DyePack_MaasK_01",
+  "stillsuit_unique_efficient_06_boots": "DA_DyePack_Slav_01",
+  "stillsuit_unique_efficient_06_gloves": "DA_DyePack_Slav_01",
+  "stillsuit_unique_efficient_06_mask": "DA_DyePack_Slav_01",
+  "stillsuit_unique_efficient_06_top": "DA_DyePack_Slav_01",
+  "stillsuit_unique_heatmitigation_04_mask": "DA_DyePack_Scav_01",
+  "stillsuit_unique_heatmitigation_05_mask": "DA_DyePack_Scav_01",
+  "stillsuit_unique_heatmitigation_06_mask": "DA_DyePack_MaasK_01",
+  "combat_light_unique_reducesuspensor_top_03": "DA_DyePack_Kirab_01",
+  "combat_light_unique_reducesuspensor_top_04": "DA_DyePack_Slav_01",
+  "combat_light_unique_reducesuspensor_top_05": "DA_DyePack_Kirab_01",
+  "combat_light_unique_reducesuspensor_top_06": "DA_DyePack_Kirab_01",
+  "combat_light_unique_wormthreat_boots_02": "DA_DyePack_Kirab_01",
+  "combat_light_unique_wormthreat_boots_03": "DA_DyePack_Kirab_01",
+  "combat_light_unique_wormthreat_boots_04": "DA_DyePack_Scav_01",
+  "combat_light_unique_wormthreat_boots_05": "DA_DyePack_SandF_01",
+  "combat_light_unique_wormthreat_boots_06": "DA_DyePack_Kirab_01",
+  "stillsuit_unique_armored_01_boots": "DA_DyePack_Scav_01",
+  "stillsuit_unique_armored_01_gloves": "DA_DyePack_Scav_01",
+  "stillsuit_unique_armored_01_mask": "DA_DyePack_Scav_01",
+  "stillsuit_unique_armored_02_boots": "DA_DyePack_Kirab_01",
+  "stillsuit_unique_armored_02_gloves": "DA_DyePack_Kirab_01",
+  "stillsuit_unique_armored_02_mask": "DA_DyePack_Kirab_01",
+  "stillsuit_unique_armored_02_top": "DA_DyePack_Kirab_01",
+  "stillsuit_unique_armored_03_boots": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_03_gloves": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_03_mask": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_03_top": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_04_boots": "DA_DyePack_SandF_01",
+  "stillsuit_unique_armored_04_gloves": "DA_DyePack_SandF_01",
+  "stillsuit_unique_armored_04_mask": "DA_DyePack_SandF_01",
+  "stillsuit_unique_armored_04_top": "DA_DyePack_SandF_01",
+  "stillsuit_unique_armored_05_boots": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_05_gloves": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_05_mask": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_05_top": "DA_DyePack_Slav_01",
+  "stillsuit_unique_armored_06_boots": "DA_DyePack_Choam_01",
+  "stillsuit_unique_armored_06_gloves": "DA_DyePack_Choam_01",
+  "stillsuit_unique_armored_06_mask": "DA_DyePack_Choam_01",
+  "stillsuit_unique_highcapacity_06_top": "DA_DyePack_Scav_01",
+  "stillsuit_unique_armored_06_top": "DA_DyePack_Choam_01",
+  "stillsuit_choam_unique_dashed05_top": "DA_DyePack_Slav_01",
+  "stillsuit_choam_unique_dashed06_top": "DA_DyePack_Choam_01",
+  "radiation_suit_t6_unique_armored": "DA_DyePack_Scav_01",
+  "social_atre_casual03_unique_story_thebloodline_top": "DA_DyePack_BloodLine_Reward",
+  "explorationsuit_choam_06_boots": "DA_DyePack_PolarGuards",
+  "explorationsuit_choam_06_gloves": "DA_DyePack_PolarGuards",
+  "explorationsuit_choam_06_mask": "DA_DyePack_PolarGuards",
+  "explorationsuit_choam_06_top": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_shoes": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_gloves": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_helmet": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_bottom": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_top": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_light06_boots": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_light06_gloves": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_light06_helmet": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_light06_bottom": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_light06_top": "DA_DyePack_PolarGuards",
+  "insulated_combat_choam_heavy06_unique_boots": "DA_DyePack_Kenola_01",
+  "insulated_combat_choam_heavy06_unique_gloves": "DA_DyePack_Kenola_01",
+  "insulated_combat_choam_heavy06_unique_helmet": "DA_DyePack_Kenola_01",
+  "insulated_combat_choam_heavy06_unique_bottom": "DA_DyePack_Kenola_01",
+  "insulated_combat_choam_heavy06_unique_top": "DA_DyePack_Kenola_01",
+  "insulated_combat_choam_light06_unique_boots": "DA_DyePack_Mikarrol_01",
+  "insulated_combat_choam_light06_unique_gloves": "DA_DyePack_Mikarrol_01",
+  "insulated_combat_choam_light06_unique_helmet": "DA_DyePack_Mikarrol_01",
+  "insulated_combat_choam_light06_unique_bottom": "DA_DyePack_Mikarrol_01",
+  "insulated_combat_choam_light06_unique_top": "DA_DyePack_Mikarrol_01",
+  "explorationsuit_choam_06_unique_boots": "DA_DyePack_MaasK_01",
+  "explorationsuit_choam_06_unique_gloves": "DA_DyePack_MaasK_01",
+  "explorationsuit_choam_06_unique_mask": "DA_DyePack_MaasK_01",
+  "explorationsuit_choam_06_unique_top": "DA_DyePack_MaasK_01",
+  "combat_heavy_b1c4_unique_top1": "DA_DyePack_SandF_01",
+  "combat_light_b1c4_unique_top1": "DA_DyePack_SandF_01",
+  "combat_light_b1c4_unique_helmet1": "DA_DyePack_SandF_01",
+  "insulatedcryo_combat_heavy06_unique_boots": "DA_DyePack_Tseida_01",
+  "insulatedcryo_combat_heavy06_unique_gloves": "DA_DyePack_Tseida_01",
+  "insulatedcryo_combat_heavy06_unique_helmet": "DA_DyePack_Tseida_01",
+  "insulatedcryo_combat_heavy06_unique_bottom": "DA_DyePack_Tseida_01",
+  "insulatedcryo_combat_heavy06_unique_top": "DA_DyePack_Tseida_01",
+  "insulatedcryo_combat_light06_unique_boots": "DA_DyePack_Lindaren_01",
+  "insulatedcryo_combat_light06_unique_gloves": "DA_DyePack_Lindaren_01",
+  "insulatedcryo_combat_light06_unique_helmet": "DA_DyePack_Lindaren_01",
+  "insulatedcryo_combat_light06_unique_bottom": "DA_DyePack_Lindaren_01",
+  "insulatedcryo_combat_light06_unique_top": "DA_DyePack_Lindaren_01",
+  "stillsuit_unique_thermalsuit_06_boots": "DA_DyePack_Slav_01",
+  "stillsuit_unique_thermalsuit_06_gloves": "DA_DyePack_Slav_01",
+  "stillsuit_unique_thermalsuit_06_mask": "DA_DyePack_Slav_01",
+  "stillsuit_unique_thermalsuit_06_top": "DA_DyePack_Slav_01",
+  "exoskeleton_heavy06_unique_top": "DA_DyePack_Scav_01",
+  "assassin_light06_unique_helmet": "DA_DyePack_Slav_01",
+  "assassin_light06_unique_top": "DA_DyePack_Slav_01",
+  "uniquesword_05": "DA_DyePack_Choam_01",
+  "uniquesword_04": "DA_DyePack_MaasK_01",
+  "uniquesword_03": "DA_DyePack_SandF_01",
+  "uniquesword_02": "DA_DyePack_Slav_01",
+  "uniquesword": "DA_DyePack_Kirab_01",
+  "uniquesmg3": "DA_DyePack_SandF_01",
+  "uniquesmg2": "DA_DyePack_Slav_01",
+  "uniquesmg1": "DA_DyePack_SandF_01",
+  "uniquesda6": "DA_DyePack_Choam_01",
+  "uniquesda5": "DA_DyePack_MaasK_01",
+  "uniquesda4": "DA_DyePack_Kirab_01",
+  "uniquesda3": "DA_DyePack_Slav_01",
+  "uniquesda2": "DA_DyePack_Kirab_01",
+  "uniquesda1": "DA_DyePack_Scav_01",
+  "uniquesda_doubleshot_06": "DA_DyePack_Kirab_01",
+  "uniquesda_doubleshot_05": "DA_DyePack_Slav_01",
+  "uniquesda_doubleshot_04": "DA_DyePack_SandF_01",
+  "uniquescattergun5": "DA_DyePack_Choam_01",
+  "uniquescattergun4": "DA_DyePack_Scav_01",
+  "uniquescattergun3": "DA_DyePack_SandF_01",
+  "uniquescattergun2": "DA_DyePack_Slav_01",
+  "uniquescattergun1": "DA_DyePack_Kirab_01",
+  "uniquescattergun_fire_06": "DA_DyePack_Kirab_01",
+  "uniquescattergun_fire_05": "DA_DyePack_MaasK_01",
+  "uniquescattergun_fire_04": "DA_DyePack_Scav_01",
+  "uniquerapier_power_06": "DA_DyePack_Scav_01",
+  "uniquerapier_03": "DA_DyePack_Choam_01",
+  "uniquerapier_02": "DA_DyePack_MaasK_01",
+  "uniquerapier": "DA_DyePack_SandF_01",
+  "uniqueflamethrower_02": "DA_DyePack_Choam_01",
+  "uniqueflamethrower": "DA_DyePack_Scav_01",
+  "uniquedirk_04": "DA_DyePack_Choam_01",
+  "uniquedirk_03": "DA_DyePack_MaasK_01",
+  "uniquedirk_02": "DA_DyePack_SandF_01",
+  "uniquedirk": "DA_DyePack_Slav_01",
+  "uniquear4": "DA_DyePack_Choam_01",
+  "uniquear3": "DA_DyePack_MaasK_01",
+  "uniquear2": "DA_DyePack_Scav_01",
+  "uniquear1": "DA_DyePack_Scav_01",
+  "uniquear_burst_06": "DA_DyePack_SandF_01",
+  "uniquear_burst_05": "DA_DyePack_Slav_01",
+  "uniquear_burst_04": "DA_DyePack_SandF_01",
+  "uniquear_burst_03": "DA_DyePack_Slav_01",
+  "uniquear_burst_02": "DA_DyePack_Kirab_01",
+  "uniquear_burst_01": "DA_DyePack_Scav_01",
+  "smg_unique_largemag_06": "DA_DyePack_Choam_01",
+  "smg_unique_largemag_05": "DA_DyePack_MaasK_01",
+  "smg_unique_largemag_04": "DA_DyePack_Kirab_01",
+  "smg_unique_largemag_03": "DA_DyePack_Slav_01",
+  "smg_unique_largemag_02": "DA_DyePack_Kirab_01",
+  "shotgun_unique_explosive_06": "DA_DyePack_Kirab_01",
+  "shotgun_unique_explosive_05": "DA_DyePack_MaasK_01",
+  "shotgun_unique_explosive_04": "DA_DyePack_SandF_01",
+  "shotgun_unique_blood_06": "DA_DyePack_Choam_01",
+  "rocketlauncher_unique_homing_06": "DA_DyePack_Choam_01",
+  "longrifle_unique_poison_06": "DA_DyePack_Slav_01",
+  "longrifle_unique_poison_05": "DA_DyePack_MaasK_01",
+  "longrifle_unique_poison_04": "DA_DyePack_SandF_01",
+  "longrifle_unique_poison_03": "DA_DyePack_Slav_01",
+  "longrifle_unique_largemag_06": "DA_DyePack_Choam_01",
+  "longrifle_unique_largemag_05": "DA_DyePack_Scav_01",
+  "lmg_unique_rapidfire_06": "DA_DyePack_Choam_01",
+  "lmg_unique_rapidfire_05": "DA_DyePack_MaasK_01",
+  "lmg_unique_rapidfire_04": "DA_DyePack_SandF_01",
+  "lmg_unique_power_06": "DA_DyePack_Slav_01",
+  "kindjal_unique_stamina_06": "DA_DyePack_Choam_01",
+  "kindjal_unique_stamina_05": "DA_DyePack_MaasK_01",
+  "kindjal_unique_stamina_04": "DA_DyePack_Scav_01",
+  "kindjal_unique_stamina_03": "DA_DyePack_Scav_01",
+  "kindjal_unique_blood_06": "DA_DyePack_Scav_01",
+  "kindjal_unique_blood_05": "DA_DyePack_Kirab_01",
+  "kindjal_unique_blood_04": "DA_DyePack_SandF_01",
+  "kindjal_unique_blood_03": "DA_DyePack_Slav_01",
+  "kindjal_unique_blood_02": "DA_DyePack_Kirab_01",
+  "kindjal_unique_blood_01": "DA_DyePack_Scav_01",
+  "heavypistol_unique_headshot_06": "DA_DyePack_Slav_01",
+  "heavypistol_unique_headshot_05": "DA_DyePack_MaasK_01",
+  "heavypistol_unique_bleed_06": "DA_DyePack_Choam_01",
+  "heavypistol_unique_bleed_05": "DA_DyePack_Kirab_01",
+  "heavypistol_unique_bleed_04": "DA_DyePack_SandF_01",
+  "heavypistol_unique_bleed_03": "DA_DyePack_Slav_01",
+  "flamethrower_prototype_2": "DA_DyePack_SandF_01",
+  "flamethrower_prototype": "DA_DyePack_MaasK_01",
+  "choamlg2": "DA_DyePack_Choam_01",
+  "choamlg1": "DA_DyePack_MaasK_01",
+  "unique_sword_bleedyblocky_5": "DA_DyePack_Kirab_01",
+  "unique_sword_bleedyblocky_6": "DA_DyePack_Slav_01",
+  "fireballer_3": "DA_DyePack_Scav_01",
+  "uniquear6_electric": "DA_DyePack_Scav_01",
+  "uniquedualblades_6": "DA_DyePack_SandF_01",
+  "b1c4_unique_harkar1": "DA_DyePack_Moritani_01",
+  "b1c4_unique_harkar2": "DA_DyePack_Spinette_01",
+  "b1c4_unique_smg1": "DA_DyePack_Thorvald_01",
+  "b1c4_unique_shotgun1": "DA_DyePack_Wallach_01",
+  "b1c4_unique_scattergun1": "DA_DyePack_Kirab_01",
+  "b1c4_unique_lmg1": "DA_DyePack_Ecaz_01",
+  "b1c4_unique_lmg2": "DA_DyePack_Lindaren_01",
+  "b1c4_unique_sda1": "DA_DyePack_Imota_01",
+  "b1c4_unique_heavypistol1": "DA_DyePack_Wydras_01",
+  "b1c4_unique_smugdmr1": "DA_DyePack_Moritani_01",
+  "b1c4_unique_dirk1": "DA_DyePack_Tseida_01",
+  "sardaukarsword_1": "DA_DyePack_Choam_01",
+  "b1c4_unique_dirk2": "DA_DyePack_Varota_01",
+  "b1c4_unique_dualblades1": "DA_DyePack_Maros_01",
+  "b1c4_unique_dualblades2": "DA_DyePack_Mikarrol_01",
+  "b1c4_unique_rapier1": "DA_DyePack_Kenola_01",
+  "b1c4_unique_kindjal1": "DA_DyePack_Talgari_01",
+  "b1c4_unique_kindjal2": "DA_DyePack_Thorvald_01",
+  "b1c4_unique_sword1": "DA_DyePack_Vernius_01",
+  "b1c4_unique_sword2": "DA_DyePack_Wydras_01",
+  "b1c4_unique_heavypistol2": "DA_DyePack_Wydras_01",
+  "b1c4_unique_rapier2": "DA_DyePack_Kenola_01",
+  "b1c4_unique_smg2": "DA_DyePack_Kirab_01",
+  "b1c6_unique_harkar1": "DA_DyePack_Spinette_01",
+  "b1c6_unique_harkar2": "DA_DyePack_Thorvald_01",
+  "b1c6_unique_lmg2": "DA_DyePack_Varota_01",
+  "b1c6_unique_sda1": "DA_DyePack_Maros_01",
+  "b1c6_unique_scattergun1": "DA_DyePack_Vernius_01",
+  "b1c6_unique_scattergun2": "DA_DyePack_Tseida_01",
+  "b1c6_unique_shotgun1": "DA_DyePack_Novebruns_01",
+  "b1c6_unique_heavypistol1": "DA_DyePack_Novebruns_01",
+  "b1c6_unique_smg1": "DA_DyePack_Moritani_01",
+  "b1c6_unique_smg2": "DA_DyePack_Spinette_01",
+  "b1c6_unique_smugdmr1": "DA_DyePack_Varota_01"
+ },
+ "packs": {
+  "DA_DyePack_BloodLine_Reward": [
+   [
+    0.075,
+    0.15,
+    0.1375
+   ],
+   [
+    0.005,
+    0.01,
+    0.0075
+   ],
+   [
+    0.005,
+    0.01,
+    0.0075
+   ],
+   [
+    0.24,
+    0.4,
+    0.3467
+   ],
+   [
+    0.075,
+    0.15,
+    0.1375
+   ]
+  ],
+  "DA_DyePack_Bonus_Universal_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.1046,
+    0.0607,
+    0.0168
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.349,
+    0.098,
+    0.0118
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ]
+  ],
+  "DA_DyePack_ChoamFree_01": [
+   [
+    0.5,
+    0.4119,
+    0.276
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ],
+   [
+    0.5,
+    0.2417,
+    0
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_ConsolePS_01": [
+   [
+    0.5,
+    0.5,
+    0.5
+   ],
+   [
+    0.035,
+    0.0388,
+    0.05
+   ],
+   [
+    0.0638,
+    0.2096,
+    0.6376
+   ],
+   [
+    0.3188,
+    0.3998,
+    0.6376
+   ],
+   [
+    0.06,
+    0.121,
+    0.3
+   ]
+  ],
+  "DA_DyePack_ConsoleXbox_01": [
+   [
+    0.02,
+    0.02,
+    0.02
+   ],
+   [
+    0.0742,
+    0.0742,
+    0.0742
+   ],
+   [
+    0.0065,
+    0.2051,
+    0.0056
+   ],
+   [
+    0.2104,
+    0.3,
+    0.21
+   ],
+   [
+    0.01,
+    0.01,
+    0.01
+   ]
+  ],
+  "DA_DyePack_ContributorsBugs": [
+   [
+    0.3,
+    0.0995,
+    0.03
+   ],
+   [
+    0.025,
+    0.0208,
+    0.0147
+   ],
+   [
+    0.9271,
+    0.4701,
+    0.1662
+   ],
+   [
+    0.234,
+    0.5451,
+    0.6
+   ],
+   [
+    0.7,
+    0.3978,
+    0.21
+   ]
+  ],
+  "DA_DyePack_Deluxe_Sandbike_01": [
+   [
+    0.0208,
+    0.0403,
+    0.05
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.0561,
+    0.0578,
+    0.0648
+   ],
+   [
+    0.5,
+    0.1806,
+    0.15
+   ],
+   [
+    0.8,
+    0.14,
+    0.08
+   ]
+  ],
+  "DA_DyePack_Graben_01": [
+   [
+    0.0118,
+    0.0118,
+    0.0235
+   ],
+   [
+    0.0252,
+    0.0482,
+    0.0742
+   ],
+   [
+    0.1083,
+    0.1623,
+    0.2
+   ],
+   [
+    0.502,
+    0.0878,
+    0.0502
+   ],
+   [
+    0.0729,
+    0.0015,
+    0
+   ]
+  ],
+  "DA_DyePack_MaulaFree_01": [
+   [
+    0.075,
+    0.1095,
+    0.15
+   ],
+   [
+    0.2292,
+    0.1885,
+    0.1373
+   ],
+   [
+    0.1083,
+    0.1623,
+    0.2
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.2292,
+    0.1885,
+    0.1373
+   ]
+  ],
+  "DA_DyePack_Radiation_01": [
+   [
+    0.3564,
+    0.3182,
+    0.1274
+   ],
+   [
+    0.0513,
+    0.0529,
+    0.0284
+   ],
+   [
+    0.5089,
+    0.117,
+    0.1384
+   ],
+   [
+    0.5567,
+    0.5776,
+    0.1155
+   ],
+   [
+    1,
+    0.7333,
+    0.2
+   ]
+  ],
+  "DA_DyePack_RedD_01": [
+   [
+    0.1,
+    0.031,
+    0.0172
+   ],
+   [
+    0.0729,
+    0.0015,
+    0
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.0729,
+    0.0015,
+    0
+   ]
+  ],
+  "DA_DyePack_Sietch_01": [
+   [
+    0.4564,
+    0.3372,
+    0.1812
+   ],
+   [
+    0.1274,
+    0.0742,
+    0.0185
+   ],
+   [
+    0.2195,
+    0.0232,
+    0.007
+   ],
+   [
+    0.4564,
+    0.314,
+    0.0782
+   ],
+   [
+    0.2195,
+    0.0573,
+    0.0439
+   ]
+  ],
+  "DA_DyePack_Ultimate_Ornithopter_01": [
+   [
+    0.1083,
+    0.1623,
+    0.2
+   ],
+   [
+    0.08,
+    0.024,
+    0.0315
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ]
+  ],
+  "DA_DyePack_WaterFat_Ornithopter_01": [
+   [
+    0.5,
+    0.5,
+    0.5
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.349,
+    0.098,
+    0.0118
+   ],
+   [
+    0.349,
+    0.098,
+    0.0118
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_WikiContributors": [
+   [
+    0.05,
+    0.0125,
+    0.005
+   ],
+   [
+    0.1,
+    0.051,
+    0.05
+   ],
+   [
+    0.7,
+    0.4632,
+    0.21
+   ],
+   [
+    0.6654,
+    0.2271,
+    0.008
+   ],
+   [
+    0.7,
+    0.4632,
+    0.21
+   ]
+  ],
+  "DA_DyePack_Agrosaz_01": [
+   [
+    0.025,
+    0.0206,
+    0.0125
+   ],
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ],
+   [
+    0.55,
+    0.2365,
+    0.055
+   ],
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ],
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ]
+  ],
+  "DA_DyePack_Alexin_01": [
+   [
+    0.1,
+    0.0392,
+    0.03
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_Atre_01": [
+   [
+    0.0306,
+    0.05,
+    0.0229
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.2307,
+    0.2831,
+    0.0529
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_Choam_01": [
+   [
+    0.349,
+    0.098,
+    0.0118
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.0595,
+    0.0149,
+    0.0431
+   ],
+   [
+    0.349,
+    0.098,
+    0.0118
+   ],
+   [
+    0.0595,
+    0.0149,
+    0.0431
+   ]
+  ],
+  "DA_DyePack_Dyvetz_01": [
+   [
+    0.0802,
+    0.0908,
+    0.016
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.5,
+    0.1806,
+    0.15
+   ],
+   [
+    0.1083,
+    0.1623,
+    0.2
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Ecaz_01": [
+   [
+    0.0374,
+    0.07,
+    0.0245
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_Frem_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.5,
+    0.2417,
+    0
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Hagal_01": [
+   [
+    0.035,
+    0.0838,
+    0.1
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0,
+    0.075,
+    0.1
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ]
+  ],
+  "DA_DyePack_Hark_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.2,
+    0.04,
+    0.0467
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.2,
+    0.04,
+    0.0467
+   ]
+  ],
+  "DA_DyePack_Hurata_01": [
+   [
+    0.0865,
+    0.0723,
+    0.0561
+   ],
+   [
+    0.0285,
+    0.05,
+    0.02
+   ],
+   [
+    0.3589,
+    0.4,
+    0.08
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.0285,
+    0.05,
+    0.02
+   ]
+  ],
+  "DA_DyePack_Imota_01": [
+   [
+    0.1,
+    0.0103,
+    0.01
+   ],
+   [
+    0.1,
+    0.0103,
+    0.01
+   ],
+   [
+    0.2014,
+    0.4764,
+    0.58
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Ixian_01": [
+   [
+    0.314,
+    0.2502,
+    0.1946
+   ],
+   [
+    0.1,
+    0.1,
+    0.1
+   ],
+   [
+    0.28,
+    0.63,
+    0.7
+   ],
+   [
+    0.35,
+    0.2625,
+    0.175
+   ],
+   [
+    0.28,
+    0.63,
+    0.7
+   ]
+  ],
+  "DA_DyePack_Kenola_01": [
+   [
+    0.1083,
+    0.1623,
+    0.2
+   ],
+   [
+    0.1609,
+    0.16,
+    0.2
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.1609,
+    0.16,
+    0.2
+   ]
+  ],
+  "DA_DyePack_Kirab_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.02,
+    0.0588,
+    0.1
+   ],
+   [
+    0.2014,
+    0.4764,
+    0.58
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.02,
+    0.0588,
+    0.1
+   ]
+  ],
+  "DA_DyePack_Lindaren_01": [
+   [
+    0.03,
+    0.04,
+    0.1
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.03,
+    0.04,
+    0.1
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.03,
+    0.04,
+    0.1
+   ]
+  ],
+  "DA_DyePack_MaasK_01": [
+   [
+    0.05,
+    0.0201,
+    0.0416
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.2552,
+    0.1207,
+    0.3
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_Maros_01": [
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ],
+   [
+    0.25,
+    0.1482,
+    0.0375
+   ]
+  ],
+  "DA_DyePack_Mikarrol_01": [
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.5,
+    0.15,
+    0.2825
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ]
+  ],
+  "DA_DyePack_Moritani_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.3646,
+    0.3175,
+    0.1291
+   ],
+   [
+    0.3646,
+    0.3175,
+    0.1291
+   ]
+  ],
+  "DA_DyePack_Mutelli_01": [
+   [
+    0.1,
+    0.02,
+    0.02
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.6654,
+    0.366,
+    0.2662
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_Novebruns_01": [
+   [
+    0.05,
+    0.02,
+    0.032
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.3,
+    0.1075,
+    0.03
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.3,
+    0.1075,
+    0.03
+   ]
+  ],
+  "DA_DyePack_Ordos_01": [
+   [
+    0.0306,
+    0.05,
+    0.0229
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.2014,
+    0.4764,
+    0.58
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ]
+  ],
+  "DA_DyePack_PolarGuards": [
+   [
+    0.04,
+    0.07,
+    0.1
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.2,
+    0.04,
+    0.04
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.0075,
+    0.0217,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Richese_01": [
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.2014,
+    0.4764,
+    0.58
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ],
+   [
+    0.6875,
+    0.2407,
+    0.0609
+   ]
+  ],
+  "DA_DyePack_SandF_01": [
+   [
+    0.1,
+    0.016,
+    0.015
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.1,
+    0.016,
+    0.015
+   ],
+   [
+    0.1,
+    0.016,
+    0.015
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ]
+  ],
+  "DA_DyePack_Sard_01": [
+   [
+    0.15,
+    0.15,
+    0.15
+   ],
+   [
+    0.1,
+    0.1,
+    0.1
+   ],
+   [
+    0.4635,
+    0.4635,
+    0.4635
+   ],
+   [
+    0.45,
+    0.3314,
+    0.09
+   ],
+   [
+    0.3,
+    0.06,
+    0.06
+   ]
+  ],
+  "DA_DyePack_Scav_01": [
+   [
+    0.0865,
+    0.0723,
+    0.0561
+   ],
+   [
+    0.0865,
+    0.0723,
+    0.0561
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.1,
+    0.0103,
+    0.01
+   ],
+   [
+    0.1,
+    0.0103,
+    0.01
+   ]
+  ],
+  "DA_DyePack_Slav_01": [
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.1,
+    0.02,
+    0.0333
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.05,
+    0.05,
+    0.05
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_SmugTech_01": [
+   [
+    0.107,
+    0.0865,
+    0.0685
+   ],
+   [
+    0.3968,
+    0.3564,
+    0.314
+   ],
+   [
+    0.1,
+    0.1,
+    0.1
+   ],
+   [
+    0.5,
+    0.275,
+    0.05
+   ],
+   [
+    0.5,
+    0.275,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Smug_01": [
+   [
+    0.0375,
+    0.0656,
+    0.15
+   ],
+   [
+    0.0025,
+    0.01,
+    0.025
+   ],
+   [
+    0.5,
+    0.2375,
+    0.05
+   ],
+   [
+    0.3,
+    0.165,
+    0.03
+   ],
+   [
+    0.7,
+    0.5729,
+    0.42
+   ]
+  ],
+  "DA_DyePack_Sor_01": [
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.3,
+    0.03,
+    0.03
+   ],
+   [
+    0.1,
+    0.02,
+    0.02
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ]
+  ],
+  "DA_DyePack_Spinette_01": [
+   [
+    0.075,
+    0.024,
+    0.0038
+   ],
+   [
+    0.025,
+    0.008,
+    0.0013
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_Talgari_01": [
+   [
+    0.0123,
+    0.0296,
+    0.0262
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.09,
+    0.3,
+    0.2597
+   ],
+   [
+    0.3646,
+    0.3175,
+    0.1291
+   ],
+   [
+    0.3646,
+    0.3175,
+    0.1291
+   ]
+  ],
+  "DA_DyePack_Thorvald_01": [
+   [
+    0.55,
+    0.2365,
+    0.055
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.0709,
+    0.0522,
+    0.1927
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ]
+  ],
+  "DA_DyePack_Tseida_01": [
+   [
+    0.2,
+    0.1053,
+    0.0145
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.6445,
+    0.3763,
+    0.0844
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ]
+  ],
+  "DA_DyePack_Varota_01": [
+   [
+    0.075,
+    0.024,
+    0.0038
+   ],
+   [
+    0.03,
+    0.04,
+    0.1
+   ],
+   [
+    0.03,
+    0.04,
+    0.1
+   ],
+   [
+    0.15,
+    0.1022,
+    0.0953
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_Vernius_01": [
+   [
+    0.0595,
+    0.0149,
+    0.0431
+   ],
+   [
+    0.3,
+    0.1075,
+    0.03
+   ],
+   [
+    0.108,
+    0.08,
+    0.2
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.3,
+    0.1075,
+    0.03
+   ]
+  ],
+  "DA_DyePack_Wallach_01": [
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.1,
+    0.0392,
+    0.03
+   ],
+   [
+    0.3,
+    0.03,
+    0.03
+   ],
+   [
+    0.03,
+    0.04,
+    0.1
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ]
+  ],
+  "DA_DyePack_WaterS_01": [
+   [
+    0.35,
+    0.3286,
+    0.2975
+   ],
+   [
+    0.01,
+    0.03,
+    0.05
+   ],
+   [
+    0.25,
+    0.175,
+    0.1375
+   ],
+   [
+    0.2,
+    0.0167,
+    0
+   ],
+   [
+    0.01,
+    0.03,
+    0.05
+   ]
+  ],
+  "DA_DyePack_Wayku_01": [
+   [
+    0.0225,
+    0.03,
+    0.075
+   ],
+   [
+    0.3,
+    0.3,
+    0.3
+   ],
+   [
+    0.3,
+    0.03,
+    0.03
+   ],
+   [
+    0.6,
+    0.6,
+    0.6
+   ],
+   [
+    0.1,
+    0.016,
+    0.015
+   ]
+  ],
+  "DA_DyePack_Wydras_01": [
+   [
+    0.09,
+    0.15,
+    0.106
+   ],
+   [
+    0.5,
+    0.405,
+    0.3
+   ],
+   [
+    0.08,
+    0.2,
+    0.08
+   ],
+   [
+    0.025,
+    0.025,
+    0.025
+   ],
+   [
+    0.09,
+    0.15,
+    0.106
+   ]
+  ],
+  "DA_DyePack_DebugRGB": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    0.8784,
+    0,
+    0.6911
+   ]
+  ],
+  "DA_DyePack_Placeholder01": [
+   [
+    0.6941,
+    0.6627,
+    0.6353
+   ],
+   [
+    0,
+    0.2118,
+    0.5569
+   ],
+   [
+    0.0033,
+    0.0666,
+    0.147
+   ],
+   [
+    0.8235,
+    0.6431,
+    0.4118
+   ],
+   [
+    0.6941,
+    0.6627,
+    0.6353
+   ]
+  ],
+  "DA_DyePack_Placeholder02": [
+   [
+    0.9255,
+    0.7804,
+    0.6863
+   ],
+   [
+    0.6302,
+    0.2303,
+    0.0656
+   ],
+   [
+    0.0033,
+    0.0666,
+    0.147
+   ],
+   [
+    0.0033,
+    0.0666,
+    0.147
+   ],
+   [
+    0.9255,
+    0.7804,
+    0.6863
+   ]
+  ],
+  "DA_DyePack_Placeholder03": [
+   [
+    0.1176,
+    0.149,
+    0.0392
+   ],
+   [
+    0.0196,
+    0.0353,
+    0.0078
+   ],
+   [
+    0.9255,
+    0.7804,
+    0.6863
+   ],
+   [
+    0.7216,
+    0.3569,
+    0.1137
+   ],
+   [
+    0.1176,
+    0.149,
+    0.0392
+   ]
+  ]
+ },
+ "teintures": [
+  {
+   "id": "Choam_01",
+   "nom": "CHOM",
+   "maison": true,
+   "hex": [
+    "A0581C",
+    "959595",
+    "45203A",
+    "A0581C",
+    "45203A"
+   ],
+   "dyes": [
+    [
+     0.349,
+     0.098,
+     0.0118
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.0595,
+     0.0149,
+     0.0431
+    ],
+    [
+     0.349,
+     0.098,
+     0.0118
+    ],
+    [
+     0.0595,
+     0.0149,
+     0.0431
+    ]
+   ]
+  },
+  {
+   "id": "SandF_01",
+   "nom": "Diptères des Sables",
+   "maison": true,
+   "hex": [
+    "592220",
+    "6C5A57",
+    "592220",
+    "592220",
+    "6C5A57"
+   ],
+   "dyes": [
+    [
+     0.1,
+     0.016,
+     0.015
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.1,
+     0.016,
+     0.015
+    ],
+    [
+     0.1,
+     0.016,
+     0.015
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ]
+   ]
+  },
+  {
+   "id": "Slav_01",
+   "nom": "Esclavagistes",
+   "maison": true,
+   "hex": [
+    "2B2B2B",
+    "592633",
+    "CCCCCC",
+    "3F3F3F",
+    "CCCCCC"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.1,
+     0.02,
+     0.0333
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "Frem_01",
+   "nom": "Fremen",
+   "maison": true,
+   "hex": [
+    "2B2B2B",
+    "2B2B2B",
+    "3F3F3F",
+    "BC8700",
+    "3F3F3F"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.5,
+     0.2417,
+     0
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "Kirab_01",
+   "nom": "Kirab",
+   "maison": true,
+   "hex": [
+    "2B2B2B",
+    "264459",
+    "7CB8C9",
+    "2B2B2B",
+    "264459"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.02,
+     0.0588,
+     0.1
+    ],
+    [
+     0.2014,
+     0.4764,
+     0.58
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.02,
+     0.0588,
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "MaasK_01",
+   "nom": "Maas Kharet",
+   "maison": true,
+   "hex": [
+    "3F2639",
+    "2B2B2B",
+    "8A6195",
+    "CCCCCC",
+    "CCCCCC"
+   ],
+   "dyes": [
+    [
+     0.05,
+     0.0201,
+     0.0416
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.2552,
+     0.1207,
+     0.3
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "Alexin_01",
+   "nom": "Maison Alexin",
+   "maison": true,
+   "hex": [
+    "593730",
+    "BCAB95",
+    "D2A552",
+    "959595",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.1,
+     0.0392,
+     0.03
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "Agrosaz_01",
+   "nom": "Maison Argosaz",
+   "maison": true,
+   "hex": [
+    "2B271D",
+    "896B36",
+    "C48642",
+    "896B36",
+    "896B36"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.0206,
+     0.0125
+    ],
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ],
+    [
+     0.55,
+     0.2365,
+     0.055
+    ],
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ],
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ]
+   ]
+  },
+  {
+   "id": "Atre_01",
+   "nom": "Maison Atréides",
+   "maison": true,
+   "hex": [
+    "313F29",
+    "959595",
+    "849141",
+    "BCAB95",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.0306,
+     0.05,
+     0.0229
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.2307,
+     0.2831,
+     0.0529
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "Dyvetz_01",
+   "nom": "Maison Dyvetz",
+   "maison": true,
+   "hex": [
+    "505522",
+    "3F3F3F",
+    "BC766C",
+    "5C707C",
+    "3F3F3F"
+   ],
+   "dyes": [
+    [
+     0.0802,
+     0.0908,
+     0.016
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.5,
+     0.1806,
+     0.15
+    ],
+    [
+     0.1083,
+     0.1623,
+     0.2
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "Ecaz_01",
+   "nom": "Maison Ecaz",
+   "maison": true,
+   "hex": [
+    "364B2B",
+    "BCAB95",
+    "D2A552",
+    "BCAB95",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.0374,
+     0.07,
+     0.0245
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "Hagal_01",
+   "nom": "Maison Hagal",
+   "maison": true,
+   "hex": [
+    "345259",
+    "6C5A57",
+    "004D59",
+    "2B2B2B",
+    "6C5A57"
+   ],
+   "dyes": [
+    [
+     0.035,
+     0.0838,
+     0.1
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0,
+     0.075,
+     0.1
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ]
+   ]
+  },
+  {
+   "id": "Hark_01",
+   "nom": "Maison Harkonnen",
+   "maison": true,
+   "hex": [
+    "2B2B2B",
+    "3F3F3F",
+    "7C383D",
+    "2B2B2B",
+    "7C383D"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.2,
+     0.04,
+     0.0467
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.2,
+     0.04,
+     0.0467
+    ]
+   ]
+  },
+  {
+   "id": "Hurata_01",
+   "nom": "Maison Hurata",
+   "maison": true,
+   "hex": [
+    "534C43",
+    "2F3F26",
+    "A2AA50",
+    "2B2B2B",
+    "2F3F26"
+   ],
+   "dyes": [
+    [
+     0.0865,
+     0.0723,
+     0.0561
+    ],
+    [
+     0.0285,
+     0.05,
+     0.02
+    ],
+    [
+     0.3589,
+     0.4,
+     0.08
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.0285,
+     0.05,
+     0.02
+    ]
+   ]
+  },
+  {
+   "id": "Imota_01",
+   "nom": "Maison Imota",
+   "maison": true,
+   "hex": [
+    "591A19",
+    "591A19",
+    "7CB8C9",
+    "3F3F3F",
+    "3F3F3F"
+   ],
+   "dyes": [
+    [
+     0.1,
+     0.0103,
+     0.01
+    ],
+    [
+     0.1,
+     0.0103,
+     0.01
+    ],
+    [
+     0.2014,
+     0.4764,
+     0.58
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "Kenola_01",
+   "nom": "Maison Kenola",
+   "maison": true,
+   "hex": [
+    "5C707C",
+    "706F7C",
+    "CCCCCC",
+    "959595",
+    "706F7C"
+   ],
+   "dyes": [
+    [
+     0.1083,
+     0.1623,
+     0.2
+    ],
+    [
+     0.1609,
+     0.16,
+     0.2
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.1609,
+     0.16,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "Lindaren_01",
+   "nom": "Maison Lindaren",
+   "maison": true,
+   "hex": [
+    "303859",
+    "3F3F3F",
+    "303859",
+    "2B2B2B",
+    "303859"
+   ],
+   "dyes": [
+    [
+     0.03,
+     0.04,
+     0.1
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.03,
+     0.04,
+     0.1
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.03,
+     0.04,
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "Maros_01",
+   "nom": "Maison Maros",
+   "maison": true,
+   "hex": [
+    "896B36",
+    "2B2B2B",
+    "2B2B2B",
+    "896B36",
+    "896B36"
+   ],
+   "dyes": [
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ],
+    [
+     0.25,
+     0.1482,
+     0.0375
+    ]
+   ]
+  },
+  {
+   "id": "Mikarrol_01",
+   "nom": "Maison Mikarrol",
+   "maison": true,
+   "hex": [
+    "959595",
+    "3F3F3F",
+    "BC6C91",
+    "6C5A57",
+    "6C5A57"
+   ],
+   "dyes": [
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.5,
+     0.15,
+     0.2825
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ]
+   ]
+  },
+  {
+   "id": "Moritani_01",
+   "nom": "Maison Moritani",
+   "maison": true,
+   "hex": [
+    "2B2B2B",
+    "3F3F3F",
+    "D2A552",
+    "A39964",
+    "A39964"
+   ],
+   "dyes": [
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.3646,
+     0.3175,
+     0.1291
+    ],
+    [
+     0.3646,
+     0.3175,
+     0.1291
+    ]
+   ]
+  },
+  {
+   "id": "Mutelli_01",
+   "nom": "Maison Mutelli",
+   "maison": true,
+   "hex": [
+    "592626",
+    "3F3F3F",
+    "CCCCCC",
+    "D5A38D",
+    "CCCCCC"
+   ],
+   "dyes": [
+    [
+     0.1,
+     0.02,
+     0.02
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.6654,
+     0.366,
+     0.2662
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "Novebruns_01",
+   "nom": "Maison Novebruns",
+   "maison": true,
+   "hex": [
+    "3F2632",
+    "2B2B2B",
+    "955C30",
+    "CCCCCC",
+    "955C30"
+   ],
+   "dyes": [
+    [
+     0.05,
+     0.02,
+     0.032
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.3,
+     0.1075,
+     0.03
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.3,
+     0.1075,
+     0.03
+    ]
+   ]
+  },
+  {
+   "id": "Ordos_01",
+   "nom": "Maison Ordos",
+   "maison": true,
+   "hex": [
+    "313F29",
+    "3F3F3F",
+    "7CB8C9",
+    "D88746",
+    "D88746"
+   ],
+   "dyes": [
+    [
+     0.0306,
+     0.05,
+     0.0229
+    ],
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.2014,
+     0.4764,
+     0.58
+    ],
+    [
+     0.6875,
+     0.2407,
+     0.0609
+    ],
+    [
+     0.6875,
+     0.2407,
+     0.0609
+    ]
+   ]
+  },
+  {
+   "id": "Richese_01",
+   "nom": "Maison Richèse",
+   "maison": true,
+   "hex": [
+    "3F3F3F",
+    "959595",
+    "7CB8C9",
+    "D88746",
+    "D88746"
+   ],
+   "dyes": [
+    [
+     0.05,
+     0.05,
+     0.05
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.2014,
+     0.4764,
+     0.58
+    ],
+    [
+     0.6875,
+     0.2407,
+     0.0609
+    ],
+    [
+     0.6875,
+     0.2407,
+     0.0609
+    ]
+   ]
+  },
+  {
+   "id": "Sor_01",
+   "nom": "Maison Sor",
+   "maison": true,
+   "hex": [
+    "6C5A57",
+    "6C5A57",
+    "953030",
+    "592626",
+    "6C5A57"
+   ],
+   "dyes": [
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.3,
+     0.03,
+     0.03
+    ],
+    [
+     0.1,
+     0.02,
+     0.02
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ]
+   ]
+  },
+  {
+   "id": "Spinette_01",
+   "nom": "Maison Spinette",
+   "maison": true,
+   "hex": [
+    "4D2B0C",
+    "2B1604",
+    "CCCCCC",
+    "CCCCCC",
+    "CCCCCC"
+   ],
+   "dyes": [
+    [
+     0.075,
+     0.024,
+     0.0038
+    ],
+    [
+     0.025,
+     0.008,
+     0.0013
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "Talgari_01",
+   "nom": "Maison Taligari",
+   "maison": true,
+   "hex": [
+    "1D302D",
+    "BCAB95",
+    "54958B",
+    "A39964",
+    "A39964"
+   ],
+   "dyes": [
+    [
+     0.0123,
+     0.0296,
+     0.0262
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.09,
+     0.3,
+     0.2597
+    ],
+    [
+     0.3646,
+     0.3175,
+     0.1291
+    ],
+    [
+     0.3646,
+     0.3175,
+     0.1291
+    ]
+   ]
+  },
+  {
+   "id": "Thorvald_01",
+   "nom": "Maison Thorvald",
+   "maison": true,
+   "hex": [
+    "C48642",
+    "D2A552",
+    "2B2B2B",
+    "4B4079",
+    "2B2B2B"
+   ],
+   "dyes": [
+    [
+     0.55,
+     0.2365,
+     0.055
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.0709,
+     0.0522,
+     0.1927
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ]
+   ]
+  },
+  {
+   "id": "Tseida_01",
+   "nom": "Maison Tseida",
+   "maison": true,
+   "hex": [
+    "7C5B20",
+    "6C5A57",
+    "D2A552",
+    "6C5A57",
+    "CCCCCC"
+   ],
+   "dyes": [
+    [
+     0.2,
+     0.1053,
+     0.0145
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "Varota_01",
+   "nom": "Maison Varota",
+   "maison": true,
+   "hex": [
+    "4D2B0C",
+    "303859",
+    "303859",
+    "6C5A57",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.075,
+     0.024,
+     0.0038
+    ],
+    [
+     0.03,
+     0.04,
+     0.1
+    ],
+    [
+     0.03,
+     0.04,
+     0.1
+    ],
+    [
+     0.15,
+     0.1022,
+     0.0953
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "Vernius_01",
+   "nom": "Maison Vernius",
+   "maison": true,
+   "hex": [
+    "45203A",
+    "955C30",
+    "5C507C",
+    "2B2B2B",
+    "955C30"
+   ],
+   "dyes": [
+    [
+     0.0595,
+     0.0149,
+     0.0431
+    ],
+    [
+     0.3,
+     0.1075,
+     0.03
+    ],
+    [
+     0.108,
+     0.08,
+     0.2
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.3,
+     0.1075,
+     0.03
+    ]
+   ]
+  },
+  {
+   "id": "Wallach_01",
+   "nom": "Maison Wallach",
+   "maison": true,
+   "hex": [
+    "959595",
+    "593730",
+    "953030",
+    "303859",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.1,
+     0.0392,
+     0.03
+    ],
+    [
+     0.3,
+     0.03,
+     0.03
+    ],
+    [
+     0.03,
+     0.04,
+     0.1
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "Wayku_01",
+   "nom": "Maison Wayku",
+   "maison": true,
+   "hex": [
+    "29304D",
+    "959595",
+    "953030",
+    "CCCCCC",
+    "592220"
+   ],
+   "dyes": [
+    [
+     0.0225,
+     0.03,
+     0.075
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.3,
+     0.03,
+     0.03
+    ],
+    [
+     0.6,
+     0.6,
+     0.6
+    ],
+    [
+     0.1,
+     0.016,
+     0.015
+    ]
+   ]
+  },
+  {
+   "id": "Wydras_01",
+   "nom": "Maison Wydras",
+   "maison": true,
+   "hex": [
+    "546C5B",
+    "BCAB95",
+    "507C50",
+    "2B2B2B",
+    "546C5B"
+   ],
+   "dyes": [
+    [
+     0.09,
+     0.15,
+     0.106
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.08,
+     0.2,
+     0.08
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.09,
+     0.15,
+     0.106
+    ]
+   ]
+  },
+  {
+   "id": "Smug_01",
+   "nom": "Mercenaires",
+   "maison": true,
+   "hex": [
+    "36486C",
+    "08192B",
+    "BC863F",
+    "957130",
+    "DAC8AE"
+   ],
+   "dyes": [
+    [
+     0.0375,
+     0.0656,
+     0.15
+    ],
+    [
+     0.0025,
+     0.01,
+     0.025
+    ],
+    [
+     0.5,
+     0.2375,
+     0.05
+    ],
+    [
+     0.3,
+     0.165,
+     0.03
+    ],
+    [
+     0.7,
+     0.5729,
+     0.42
+    ]
+   ]
+  },
+  {
+   "id": "Scav_01",
+   "nom": "Pilleurs d'épaves",
+   "maison": true,
+   "hex": [
+    "534C43",
+    "534C43",
+    "D2A552",
+    "591A19",
+    "591A19"
+   ],
+   "dyes": [
+    [
+     0.0865,
+     0.0723,
+     0.0561
+    ],
+    [
+     0.0865,
+     0.0723,
+     0.0561
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.1,
+     0.0103,
+     0.01
+    ],
+    [
+     0.1,
+     0.0103,
+     0.01
+    ]
+   ]
+  },
+  {
+   "id": "Sietch_01",
+   "nom": "Sietch fremen",
+   "maison": true,
+   "hex": [
+    "B49D76",
+    "644D25",
+    "812A14",
+    "B4984F",
+    "81433B"
+   ],
+   "dyes": [
+    [
+     0.4564,
+     0.3372,
+     0.1812
+    ],
+    [
+     0.1274,
+     0.0742,
+     0.0185
+    ],
+    [
+     0.2195,
+     0.0232,
+     0.007
+    ],
+    [
+     0.4564,
+     0.314,
+     0.0782
+    ],
+    [
+     0.2195,
+     0.0573,
+     0.0439
+    ]
+   ]
+  },
+  {
+   "id": "Ixian_01",
+   "nom": "Vêtement ixien",
+   "maison": true,
+   "hex": [
+    "98897A",
+    "595959",
+    "90D0DA",
+    "A08C74",
+    "90D0DA"
+   ],
+   "dyes": [
+    [
+     0.314,
+     0.2502,
+     0.1946
+    ],
+    [
+     0.1,
+     0.1,
+     0.1
+    ],
+    [
+     0.28,
+     0.63,
+     0.7
+    ],
+    [
+     0.35,
+     0.2625,
+     0.175
+    ],
+    [
+     0.28,
+     0.63,
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "ConsoleXbox_01",
+   "nom": "Autel Votif Noir",
+   "maison": false,
+   "hex": [
+    "262626",
+    "4D4D4D",
+    "137D11",
+    "7E957E",
+    "191919"
+   ],
+   "dyes": [
+    [
+     0.02,
+     0.02,
+     0.02
+    ],
+    [
+     0.0742,
+     0.0742,
+     0.0742
+    ],
+    [
+     0.0065,
+     0.2051,
+     0.0056
+    ],
+    [
+     0.2104,
+     0.3,
+     0.21
+    ],
+    [
+     0.01,
+     0.01,
+     0.01
+    ]
+   ]
+  },
+  {
+   "id": "ChoamFree_01",
+   "nom": "CHOM (variante)",
+   "maison": false,
+   "hex": [
+    "BCAC8F",
+    "BCAB95",
+    "D88746",
+    "BC8700",
+    "BCAB95"
+   ],
+   "dyes": [
+    [
+     0.5,
+     0.4119,
+     0.276
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ],
+    [
+     0.6875,
+     0.2407,
+     0.0609
+    ],
+    [
+     0.5,
+     0.2417,
+     0
+    ],
+    [
+     0.5,
+     0.405,
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "SmugTech_01",
+   "nom": "Couleurs de contrebande",
+   "maison": false,
+   "hex": [
+    "5C534A",
+    "A9A198",
+    "595959",
+    "BC8F3F",
+    "BC8F3F"
+   ],
+   "dyes": [
+    [
+     0.107,
+     0.0865,
+     0.0685
+    ],
+    [
+     0.3968,
+     0.3564,
+     0.314
+    ],
+    [
+     0.1,
+     0.1,
+     0.1
+    ],
+    [
+     0.5,
+     0.275,
+     0.05
+    ],
+    [
+     0.5,
+     0.275,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "WaterS_01",
+   "nom": "Couleurs utilitaires des convoyeurs d'eau",
+   "maison": false,
+   "hex": [
+    "A09B94",
+    "19303F",
+    "897468",
+    "7C2200",
+    "19303F"
+   ],
+   "dyes": [
+    [
+     0.35,
+     0.3286,
+     0.2975
+    ],
+    [
+     0.01,
+     0.03,
+     0.05
+    ],
+    [
+     0.25,
+     0.175,
+     0.1375
+    ],
+    [
+     0.2,
+     0.0167,
+     0
+    ],
+    [
+     0.01,
+     0.03,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "RedD_01",
+   "nom": "Désert Rouge",
+   "maison": false,
+   "hex": [
+    "593123",
+    "4C0400",
+    "D2A552",
+    "959595",
+    "4C0400"
+   ],
+   "dyes": [
+    [
+     0.1,
+     0.031,
+     0.0172
+    ],
+    [
+     0.0729,
+     0.0015,
+     0
+    ],
+    [
+     0.6445,
+     0.3763,
+     0.0844
+    ],
+    [
+     0.3,
+     0.3,
+     0.3
+    ],
+    [
+     0.0729,
+     0.0015,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "Radiation_01",
+   "nom": "Irradiation",
+   "maison": false,
+   "hex": [
+    "A19964",
+    "40412F",
+    "BD6068",
+    "C5C85F",
+    "FFDF7C"
+   ],
+   "dyes": [
+    [
+     0.3564,
+     0.3182,
+     0.1274
+    ],
+    [
+     0.0513,
+     0.0529,
+     0.0284
+    ],
+    [
+     0.5089,
+     0.117,
+     0.1384
+    ],
+    [
+     0.5567,
+     0.5776,
+     0.1155
+    ],
+    [
+     1,
+     0.7333,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "ContributorsBugs",
+   "nom": "Loyauté et communauté",
+   "maison": false,
+   "hex": [
+    "955930",
+    "2B2720",
+    "F7B771",
+    "85C3CC",
+    "DAA97E"
+   ],
+   "dyes": [
+    [
+     0.3,
+     0.0995,
+     0.03
+    ],
+    [
+     0.025,
+     0.0208,
+     0.0147
+    ],
+    [
+     0.9271,
+     0.4701,
+     0.1662
+    ],
+    [
+     0.234,
+     0.5451,
+     0.6
+    ],
+    [
+     0.7,
+     0.3978,
+     0.21
+    ]
+   ]
+  },
+  {
+   "id": "MaulaFree_01",
+   "nom": "Maulas",
+   "maison": false,
+   "hex": [
+    "4D5D6C",
+    "847867",
+    "5C707C",
+    "2B2B2B",
+    "847867"
+   ],
+   "dyes": [
+    [
+     0.075,
+     0.1095,
+     0.15
+    ],
+    [
+     0.2292,
+     0.1885,
+     0.1373
+    ],
+    [
+     0.1083,
+     0.1623,
+     0.2
+    ],
+    [
+     0.025,
+     0.025,
+     0.025
+    ],
+    [
+     0.2292,
+     0.1885,
+     0.1373
+    ]
+   ]
+  },
+  {
+   "id": "Graben_01",
+   "nom": "Ornithoptère de séraphin resplendissant",
+   "maison": false,
+   "hex": [
+    "1C1C2A",
+    "2C3E4D",
+    "5C707C",
+    "BC533F",
+    "4C0400"
+   ],
+   "dyes": [
+    [
+     0.0118,
+     0.0118,
+     0.0235
+    ],
+    [
+     0.0252,
+     0.0482,
+     0.0742
+    ],
+    [
+     0.1083,
+     0.1623,
+     0.2
+    ],
+    [
+     0.502,
+     0.0878,
+     0.0502
+    ],
+    [
+     0.0729,
+     0.0015,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "WikiContributors",
+   "nom": "Scribes",
+   "maison": false,
+   "hex": [
+    "3F1D0F",
+    "59403F",
+    "DAB57E",
+    "D58316",
+    "DAB57E"
+   ],
+   "dyes": [
+    [
+     0.05,
+     0.0125,
+     0.005
+    ],
+    [
+     0.1,
+     0.051,
+     0.05
+    ],
+    [
+     0.7,
+     0.4632,
+     0.21
+    ],
+    [
+     0.6654,
+     0.2271,
+     0.008
+    ],
+    [
+     0.7,
+     0.4632,
+     0.21
+    ]
+   ]
+  },
+  {
+   "id": "BloodLine_Reward",
+   "nom": "Serviteur du palais",
+   "maison": false,
+   "hex": [
+    "4D6C68",
+    "0F1915",
+    "0F1915",
+    "86AA9F",
+    "4D6C68"
+   ],
+   "dyes": [
+    [
+     0.075,
+     0.15,
+     0.1375
+    ],
+    [
+     0.005,
+     0.01,
+     0.0075
+    ],
+    [
+     0.005,
+     0.01,
+     0.0075
+    ],
+    [
+     0.24,
+     0.4,
+     0.3467
+    ],
+    [
+     0.075,
+     0.15,
+     0.1375
+    ]
+   ]
+  },
+  {
+   "id": "Sard_01",
+   "nom": "Tactique de Sardaukar",
+   "maison": false,
+   "hex": [
+    "6C6C6C",
+    "595959",
+    "B5B5B5",
+    "B39C54",
+    "954545"
+   ],
+   "dyes": [
+    [
+     0.15,
+     0.15,
+     0.15
+    ],
+    [
+     0.1,
+     0.1,
+     0.1
+    ],
+    [
+     0.4635,
+     0.4635,
+     0.4635
+    ],
+    [
+     0.45,
+     0.3314,
+     0.09
+    ],
+    [
+     0.3,
+     0.06,
+     0.06
+    ]
+   ]
+  },
+  {
+   "id": "ConsolePS_01",
+   "nom": "Temple Blanc",
+   "maison": false,
+   "hex": [
+    "BCBCBC",
+    "34373F",
+    "477ED1",
+    "99AAD1",
+    "456195"
+   ],
+   "dyes": [
+    [
+     0.5,
+     0.5,
+     0.5
+    ],
+    [
+     0.035,
+     0.0388,
+     0.05
+    ],
+    [
+     0.0638,
+     0.2096,
+     0.6376
+    ],
+    [
+     0.3188,
+     0.3998,
+     0.6376
+    ],
+    [
+     0.06,
+     0.121,
+     0.3
+    ]
+   ]
+  }
+ ]
+}

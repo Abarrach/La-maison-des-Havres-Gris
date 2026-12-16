@@ -9,6 +9,13 @@
 <script src="hg-design.js"></script>
 <script src="hg-header.js" data-page="optimiseur" data-sous-titre="Armes · Armures · Augments · Capacités &amp; Techniques — données du jeu (datamine) et gaming.tools" defer></script>
 <link rel="stylesheet" href="style.css">
+<!-- Cabine d'essayage 3D (2026-12-14) : Three.js en module, comme la page Fosse Polaire -->
+<script type="importmap">
+{ "imports": {
+    "three":         "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
 <style>
 :root{
   /* Refonte Sable & Givre (lot 4) : les noms historiques restent (le script s'en sert),
@@ -477,6 +484,202 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
 @media (max-width:1100px){.bt-tiers{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:640px){.bt-tabs{flex-basis:100%;order:3;}.bt-tiers{grid-template-columns:minmax(0,1fr);}.bt-wrow{grid-template-columns:minmax(0,1fr);}.bt-var{grid-template-columns:minmax(0,1fr);gap:4px;}.bt-cmp-act{margin-left:0;}}
 @media (max-width:1280px){.opt-layout{grid-template-columns:300px minmax(0,1fr);}.bilan-col{grid-column:1 / -1;position:static;}.tn-row{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));}}
+/* ── Cabine d'essayage 3D (2026-12-14) ─────────────────────────────────────────────────────── */
+.cabine{padding:0;overflow:hidden;margin-bottom:18px;position:relative;}
+.cab-head{display:flex;align-items:center;gap:10px 14px;padding:11px 14px;flex-wrap:wrap;border-bottom:1px solid var(--hg-line);}
+.cab-titre{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.cab-titre h2{margin:0;}
+.cab-bilan{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
+.cab-k{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:var(--hg-r-pill);background:var(--hg-surface-strong);border:1px solid var(--hg-line);font-size:.78rem;color:var(--hg-text-2);white-space:nowrap;}
+.cab-k b{font-family:var(--hg-font-data);color:var(--hg-text);font-size:.86rem;}
+.cab-k.froid b{color:#9fd8ff;} .cab-k.chaud b{color:#ffb070;}
+.cab-outils{display:flex;gap:4px;}
+.cab-o{width:32px;height:32px;border-radius:8px;border:1px solid var(--hg-line);background:var(--hg-surface-strong);color:var(--hg-text-2);cursor:pointer;display:inline-grid;place-items:center;font-size:15px;line-height:1;transition:color .2s,border-color .2s,background .2s;}
+.cab-o:hover{color:var(--hg-accent-hi);border-color:var(--hg-line-strong);}
+.cab-o[aria-pressed="true"]{color:var(--hg-accent-ink);background:var(--hg-accent);border-color:var(--hg-accent);}
+.cab-o svg{width:16px;height:16px;fill:currentColor;}
+.cabine.repliee .cab-corps{display:none;}
+.cabine.repliee .cab-head{border-bottom:0;}
+.cabine.repliee .cab-titre{cursor:pointer;}
+.cab-scene{position:relative;height:clamp(400px,58vh,580px);--cab-fond-1:color-mix(in srgb,var(--hg-accent) 16%,var(--hg-bg-1));--cab-fond-2:var(--hg-bg-0);
+  background:radial-gradient(ellipse 70% 62% at 50% 46%,var(--cab-fond-1),var(--cab-fond-2) 78%);overflow:hidden;user-select:none;}
+.cab-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 18%,transparent 82%,rgba(0,0,0,.35));}
+.cab-scene:fullscreen{height:100vh;}
+/* Plein écran (2026-12-14) : toute la cabine passe en plein écran. Scène au centre, tenues complètes
+   et teintures en bas, et à droite l'arsenal (pièces de remplacement) dès qu'on choisit une pièce. */
+.cabine.plein{display:flex;flex-direction:column;width:100vw;height:100vh;margin:0;border-radius:0;border:0;background:var(--hg-bg-0);}
+.cabine.plein #cab-o-rep{display:none;}
+.cabine.plein .cab-corps{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;}
+.cabine.plein .cab-scene{grid-column:1;grid-row:1;height:auto;min-height:0;}
+.cabine.plein .cab-bas{grid-column:1;grid-row:2;padding:8px 14px 10px;}
+.cabine.plein .cab-bas-head{margin-bottom:6px;}
+.cabine.plein .cab-teintes{margin-bottom:6px;}
+.cab-cote{display:none;}
+/* Plein écran : bas compact (cartes de tenue réduites à icônes + nom) pour laisser la place au personnage,
+   et repliable entièrement (bouton « Masquer », mémorisé). */
+.cabine.plein .cab-bas{padding:6px 12px 8px;}
+.cabine.plein .cab-bas-head{margin-bottom:4px;gap:8px;}
+.cabine.plein .cab-teintes{margin-bottom:4px;gap:6px;}
+.cabine.plein .cab-sets{grid-auto-columns:minmax(128px,1fr);gap:6px;padding-bottom:4px;}
+.cabine.plein .cab-set{padding:6px 8px;gap:3px;border-radius:9px;}
+.cabine.plein .cab-set:hover{transform:translateY(-2px);}
+.cabine.plein .cab-set .ics{height:32px;}
+.cabine.plein .cab-set .ics img{width:24px;height:24px;}
+.cabine.plein .cab-set .ics img.grand{width:32px;height:32px;}
+.cabine.plein .cab-set .nm{font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cabine.plein .cab-set .meta{display:none;}
+.cabine.plein .cab-set.porte::after{top:5px;right:6px;font-size:.56rem;}
+.cab-bas-x{display:none;}
+.cabine.plein .cab-bas-x{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:.7rem;padding:3px 9px;border-radius:999px;border:1px solid var(--hg-line);background:transparent;color:var(--hg-text-2);cursor:pointer;}
+.cabine.plein .cab-bas-x:hover{color:var(--hg-accent-hi);border-color:var(--hg-line-strong);}
+.cabine.plein.bas-cache .cab-teintes,.cabine.plein.bas-cache #cab-strip,.cabine.plein.bas-cache .cab-bas-head .seg,.cabine.plein.bas-cache .cab-bas-head .note{display:none;}
+.cabine.plein.bas-cache .cab-bas-head{margin-bottom:0;}
+.cabine.plein .cab-cote{grid-column:2;grid-row:1 / 3;width:min(380px,34vw);min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--hg-line);background:var(--hg-bg-1);position:relative;}
+.cabine.plein .cab-cote[hidden]{display:none;}
+.cab-cote .arsenal{flex:1;min-height:0;max-height:none;margin:0;border:0;border-radius:0;}
+.cab-cote-x{position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border-radius:7px;border:1px solid var(--hg-line);background:var(--hg-surface-strong);color:var(--hg-text-2);cursor:pointer;}
+.cab-cote-x:hover{color:var(--hg-accent-hi);border-color:var(--hg-line-strong);}
+.cab-toile{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;}
+.cab-toile:active{cursor:grabbing;}
+.cab-traits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
+.cab-traits path{fill:none;stroke:var(--rc,var(--hg-accent));stroke-width:1.1;opacity:.6;transition:opacity .2s;}
+.cab-traits path.vise{opacity:1;stroke-width:1.8;}
+.cab-traits path.essai{stroke-dasharray:4 3;opacity:.95;}
+.cab-traits circle{fill:var(--rc,var(--hg-accent));filter:drop-shadow(0 0 4px var(--rc,var(--hg-accent)));}
+.cab-etiquettes{position:absolute;inset:0;pointer-events:none;z-index:3;}
+.cab-et{position:absolute;left:0;top:0;width:178px;height:50px;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 11px;border-radius:9px;
+  background:rgba(10,7,4,.8);border:1px solid color-mix(in srgb,var(--rc) 50%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.45);backdrop-filter:blur(6px);
+  color:var(--hg-text);text-align:left;font:inherit;cursor:pointer;overflow:hidden;transition:border-color .2s,box-shadow .2s;will-change:transform;}
+.cab-et::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--rc);}
+.cab-et:hover,.cab-et.vise{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc),0 0 22px color-mix(in srgb,var(--rc) 45%,transparent);}
+.cab-et .ic{flex:0 0 36px;height:36px;border-radius:7px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 30%,transparent),rgba(0,0,0,.3));display:grid;place-items:center;}
+.cab-et .ic img{width:34px;height:34px;object-fit:contain;}
+.cab-et .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2;}
+.cab-et .sl{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--hg-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cab-et .sl b{color:var(--hg-accent-hi);letter-spacing:.12em;}
+.cab-et .sl i{font-style:normal;color:var(--hg-text-3);opacity:.85;}
+.cab-et .nm{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cab-et .li{font-size:.7rem;color:var(--rc);font-family:var(--hg-font-data);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cab-et.essai{border-style:dashed;border-color:var(--hg-accent-hi);animation:cabPulse 1.6s ease-in-out infinite;}
+.cab-et.compact{width:44px;height:44px;padding:4px;justify-content:center;}
+.cab-et.compact::before{display:none;}
+/* Emplacement occupé par une autre pièce (combinaison de distille sur les jambes…) : carte en retrait. */
+.cab-et.couvert{opacity:.62;border-style:dashed;background:rgba(10,7,4,.55);}
+.cab-et.couvert .ic{color:var(--hg-text-3);font-size:1.1rem;}
+.cab-et.couvert .nm{font-weight:500;font-style:italic;color:var(--hg-text-2);}
+.cab-et.couvert .li{color:var(--hg-text-3);font-family:inherit;}
+@keyframes cabPulse{50%{box-shadow:0 0 0 1px var(--hg-accent-hi),0 0 24px var(--hg-accent-glow);}}
+.cab-charge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font-size:.85rem;color:var(--hg-text-2);letter-spacing:.06em;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.45);}
+.cab-vide{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:4;text-align:center;pointer-events:none;width:min(400px,86%);padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.62);border:1px solid var(--hg-line-strong);backdrop-filter:blur(4px);}
+.cab-vide b{display:block;font-family:var(--hg-font-display);font-size:.8rem;letter-spacing:.2em;color:var(--hg-accent-hi);text-transform:uppercase;margin-bottom:6px;text-shadow:0 0 18px var(--hg-accent-glow);}
+.cab-vide span{font-size:.82rem;color:var(--hg-text-2);}
+.cab-aide{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;font-size:.7rem;color:var(--hg-text-3);white-space:nowrap;pointer-events:none;letter-spacing:.03em;}
+.cab-essai{position:absolute;left:10px;right:10px;top:8px;z-index:5;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;justify-content:center;
+  padding:6px 12px;border-radius:10px;background:rgba(10,7,4,.82);border:1px dashed var(--hg-accent-hi);box-shadow:0 0 26px var(--hg-accent-glow);backdrop-filter:blur(6px);pointer-events:none;}
+.cab-essai[hidden]{display:none;}
+.cab-essai .t{font-size:.62rem;letter-spacing:.18em;font-weight:700;color:var(--hg-accent-hi);}
+.cab-essai .n{font-weight:600;font-size:.84rem;max-width:300px;margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cab-d{font-family:var(--hg-font-data);font-size:.76rem;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.06);white-space:nowrap;}
+.cab-d.pos{color:var(--hg-ok);background:color-mix(in srgb,var(--hg-ok) 14%,transparent);}
+.cab-d.neg{color:var(--hg-danger);background:color-mix(in srgb,var(--hg-danger) 14%,transparent);}
+.cab-d.eq{color:var(--hg-text-3);}
+.cab-bas{padding:12px 14px 14px;border-top:1px solid var(--hg-line);}
+.cab-teintes{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0;flex-wrap:wrap;}
+.cab-cibles{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
+.cab-ci{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:.7rem;padding:2px 8px 2px 3px;border-radius:999px;border:1px solid var(--hg-line);background:transparent;color:var(--hg-text-2);cursor:pointer;}
+.cab-ci.on{border-color:var(--hg-accent);color:var(--hg-accent-hi);background:color-mix(in srgb,var(--hg-accent) 12%,transparent);}
+.cab-ci .mini{display:grid;grid-template-columns:1fr 1fr;width:14px;height:14px;border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);}
+.cab-ci .mini span{display:block;}
+.cab-ci.perso{font-weight:700;}
+.cab-teintes .ligne2{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 100%;}
+.cab-teintes .lab{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hg-text-3);font-weight:700;}
+.cab-teintes .nom{font-size:.78rem;font-weight:600;color:var(--hg-accent-hi);min-width:110px;white-space:nowrap;}
+.cab-tzs{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:3px 2px 5px;min-width:0;flex:1;}
+.cab-tzs .sep{font-size:.62rem;color:var(--hg-text-3);white-space:nowrap;padding:0 4px 0 8px;}
+.cab-tz{flex:none;display:grid;grid-template-columns:1fr 1fr;width:26px;height:26px;padding:0;border-radius:7px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);transition:transform .12s,box-shadow .12s;}
+.cab-tz span{display:block;}
+.cab-tz b{grid-column:1/3;display:grid;place-items:center;font-size:.8rem;color:var(--hg-text-2);}
+.cab-tz:hover{transform:translateY(-2px);}
+.cab-tz.on{box-shadow:0 0 0 2px var(--hg-accent),0 0 12px color-mix(in srgb,var(--hg-accent) 50%,transparent);}
+.cab-filtres{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+.cab-f{font:inherit;font-size:.74rem;padding:3px 10px;border-radius:999px;border:1px solid var(--hg-line);background:transparent;color:var(--hg-text-2);cursor:pointer;}
+.cab-f i{font-style:normal;color:var(--hg-text-3);font-size:.68rem;}
+.cab-f.on{border-color:var(--hg-accent);color:var(--hg-accent-hi);background:color-mix(in srgb,var(--hg-accent) 12%,transparent);}
+.cab-bas-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.cab-bas-head .hg-eyebrow{margin-right:4px;}
+.cab-bas-head .note{font-size:.72rem;color:var(--hg-text-3);margin-left:auto;}
+.cab-sets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;}
+.cab-set{scroll-snap-align:start;position:relative;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;cursor:pointer;text-align:left;font:inherit;color:var(--hg-text);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 14%,var(--hg-surface-strong)),var(--hg-surface-strong) 60%);border:1px solid color-mix(in srgb,var(--rc) 35%,var(--hg-line));
+  transition:transform .25s var(--hg-ease-out),border-color .2s,box-shadow .2s;}
+.cab-set:hover,.cab-set:focus-visible{transform:translateY(-3px);border-color:var(--rc);box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 18px color-mix(in srgb,var(--rc) 30%,transparent);}
+.cab-set.porte{border-color:var(--hg-ok);}
+.cab-set.porte::after{content:"✓ porté";position:absolute;top:8px;right:8px;font-size:.62rem;font-weight:700;letter-spacing:.06em;color:var(--hg-ok);}
+.cab-set .ics{display:flex;gap:2px;align-items:flex-end;height:50px;}
+.cab-set .ics img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));}
+.cab-set .ics img.grand{width:50px;height:50px;}
+.cab-set .nm{font-weight:600;font-size:.82rem;line-height:1.25;}
+.cab-set .meta{display:flex;flex-wrap:wrap;gap:4px;font-size:.68rem;}
+.cab-set .meta span{padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--hg-text-2);}
+.cab-set .meta .sil{color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent);}
+.cab-set .chf{display:flex;gap:10px;font-family:var(--hg-font-data);font-size:.74rem;color:var(--hg-text-2);}
+.cab-set .chf b{color:var(--hg-text);}
+.cab-set .go{font-size:.68rem;color:var(--hg-accent-hi);letter-spacing:.04em;opacity:0;transition:opacity .2s;}
+.cab-set:hover .go{opacity:1;}
+.cab-armes{display:flex;flex-wrap:wrap;gap:8px;max-height:236px;overflow-y:auto;padding:2px 2px 4px;}
+.cab-arme{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:10px;cursor:pointer;font:inherit;color:var(--hg-text);text-align:left;
+  background:var(--hg-surface-strong);border:1px solid color-mix(in srgb,var(--rc) 35%,var(--hg-line));transition:border-color .2s,transform .2s var(--hg-ease-out);}
+.cab-arme:hover{border-color:var(--rc);transform:translateY(-2px);}
+.cab-arme.porte{border-color:var(--hg-ok);}
+.cab-arme img{width:54px;height:30px;object-fit:contain;}
+.cab-arme .nm{font-size:.78rem;font-weight:600;display:block;}
+.cab-arme .cl{font-size:.66rem;color:var(--hg-text-3);display:block;}
+.tn-card.cab-vise{border-color:var(--hg-accent);box-shadow:0 0 0 1px var(--hg-accent),0 0 18px var(--hg-accent-glow);}
+.pi-3d{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:.6rem;font-weight:700;letter-spacing:.06em;color:var(--hg-signal);border:1px solid color-mix(in srgb,var(--hg-signal) 60%,transparent);vertical-align:middle;}
+.cab-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:9999;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;
+  background:var(--hg-surface-strong);border:1px solid var(--hg-line-strong);box-shadow:0 12px 30px rgba(0,0,0,.5);transition:opacity .25s,transform .25s var(--hg-ease-out);font-size:.86rem;}
+.cab-toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+.cab-toast button{font:inherit;font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid var(--hg-accent);background:transparent;color:var(--hg-accent-hi);cursor:pointer;}
+/* Liste de loot */
+.loot-panel .panel-title{flex-wrap:wrap;}
+.loot-prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--hg-text-2);font-weight:500;}
+.loot-prog .bar{width:130px;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;}
+.loot-prog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--hg-accent),var(--hg-ok));border-radius:99px;transition:width .4s var(--hg-ease-out);}
+.loot-list{display:grid;gap:8px;}
+.loot-it{display:grid;grid-template-columns:34px 52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--hg-surface-strong);border:1px solid var(--hg-line);border-left:3px solid var(--rc);transition:opacity .25s;}
+.loot-it.ok{opacity:.55;}
+.loot-it.ok .loot-nm{text-decoration:line-through;text-decoration-color:var(--hg-ok);}
+.loot-ck{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--hg-line-strong);background:transparent;color:var(--hg-ok);cursor:pointer;font-size:16px;font-weight:700;display:grid;place-items:center;margin-top:10px;}
+.loot-ck[aria-pressed="true"]{background:color-mix(in srgb,var(--hg-ok) 18%,transparent);border-color:var(--hg-ok);}
+.loot-ic{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 26%,transparent),rgba(0,0,0,.25));}
+.loot-ic img{width:46px;height:46px;object-fit:contain;}
+.loot-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.loot-nm{font-weight:600;font-size:.92rem;}
+.loot-sl{font-size:.7rem;color:var(--hg-text-3);text-transform:uppercase;letter-spacing:.08em;}
+.loot-src{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+.loot-s{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;font-size:.76rem;background:rgba(255,255,255,.045);border:1px solid var(--hg-line);color:var(--hg-text-2);line-height:1.3;}
+.loot-s b{color:var(--hg-text);font-weight:600;}
+.loot-s.fab{border-color:color-mix(in srgb,var(--hg-accent) 40%,var(--hg-line));}
+.loot-s.plan{border-color:color-mix(in srgb,var(--hg-rar-unique) 55%,var(--hg-line));color:var(--hg-rar-unique);}
+.loot-s.but{border-color:color-mix(in srgb,var(--hg-signal) 40%,var(--hg-line));}
+.loot-s .r3{color:#f3c44f;font-weight:700;} .loot-s .r2{color:#69a7e0;} .loot-s .r1{color:var(--hg-text-3);}
+.loot-s button,.loot-a{font:inherit;font-size:.72rem;padding:1px 7px;border-radius:6px;border:1px solid var(--hg-line-strong);background:transparent;color:var(--hg-accent-hi);cursor:pointer;text-decoration:none;}
+.loot-s button:hover,.loot-a:hover{border-color:var(--hg-accent);}
+.loot-vide{padding:18px;text-align:center;color:var(--hg-text-3);font-size:.86rem;}
+.loot-note{margin-top:10px;font-size:.72rem;color:var(--hg-text-3);}
+.cab-modal{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.66);display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px);}
+.cab-modal[hidden]{display:none;}
+.cab-modal .box{width:min(720px,100%);max-height:92vh;overflow:auto;background:var(--hg-surface-strong);border:1px solid var(--hg-line-strong);border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);}
+.cab-modal .box h3{margin:0 0 4px;font-size:1rem;}
+.cab-modal .box .s{font-size:.78rem;color:var(--hg-text-3);margin-bottom:10px;}
+.cab-modal .x{float:right;font:inherit;background:transparent;border:1px solid var(--hg-line);color:var(--hg-text-2);border-radius:8px;width:30px;height:30px;cursor:pointer;}
+.cab-carte{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--hg-line);}
+.cab-carte img{display:block;width:100%;}
+.cab-pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--hg-accent);border:2px solid #1d1006;box-shadow:0 0 0 3px color-mix(in srgb,var(--hg-accent) 40%,transparent),0 0 14px var(--hg-accent-glow);animation:cabPin 1.8s ease-in-out infinite;}
+@keyframes cabPin{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--hg-accent) 10%,transparent),0 0 18px var(--hg-accent-glow);}}
+.cab-lieux{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:.78rem;}
+.cab-lieux span{padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.05);}
+@media (max-width:860px){.cab-bilan{margin-left:0;}.cab-aide{display:none;}}
 @media (max-width:860px){.opt-layout{grid-template-columns:minmax(0,1fr);}.opt-col-sticky{position:static;}.arsenal{max-height:72vh;}.weapon-top{grid-template-columns:1fr;justify-items:center;text-align:center;}.weapon-id h2{margin-right:0;}.weapon-top .tags,.hero-kpi{justify-content:center;}.stats{grid-template-columns:repeat(2,1fr);}.opt-grid2{grid-template-columns:1fr;}.tn-row{grid-template-columns:repeat(2,minmax(0,1fr));}.opt-actions{margin-left:0;}.hero-x{top:-34px;}}
 </style>
 </head>
@@ -584,6 +787,39 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
 
       <!-- BUILD : fiche d'arme + tenue -->
       <section class="opt-center">
+        <!-- Cabine d'essayage 3D (2026-12-14) : le build en 3D, essai au survol de l'arsenal, sets en un clic -->
+        <div class="hg-panel cabine" id="cabine">
+          <div class="cab-head">
+            <div class="cab-titre" onclick="if(CAB_OPTS.repliee)cabReplier(false)"><span class="hg-eyebrow">Cabine d'essayage</span><h2 class="hg-h2">Votre tenue en 3D</h2></div>
+            <div class="cab-bilan" id="cab-bilan"></div>
+            <div class="cab-outils">
+              <button type="button" class="cab-o" id="cab-o-rot" aria-pressed="true" onclick="cabOption('rotation')" data-tip="Rotation automatique">⟳</button>
+              <button type="button" class="cab-o" id="cab-o-et" aria-pressed="true" onclick="cabOption('etiquettes')" data-tip="Étiquettes des pièces">🏷</button>
+              <button type="button" class="cab-o" onclick="window.Cabine&&Cabine.recentrer()" data-tip="Recentrer la vue (ou double-clic sur la scène)">◎</button>
+              <button type="button" class="cab-o" onclick="cabPhoto()" data-tip="Photo de la tenue (image PNG, à coller sur Discord)">📷</button>
+              <button type="button" class="cab-o" onclick="cabPleinEcran()" data-tip="Plein écran">⛶</button>
+              <button type="button" class="cab-o" id="cab-o-rep" aria-pressed="false" onclick="cabReplier()" data-tip="Replier la cabine">▾</button>
+            </div>
+          </div>
+          <div class="cab-corps">
+            <div class="cab-scene" id="cab-scene">
+              <div class="cab-essai" id="cab-essai" hidden></div>
+              <div class="cab-vide" id="cab-vide" hidden><b>Cabine vide</b><span>Survolez un objet de l'arsenal pour l'essayer, ou un set ci-dessous. Cliquez pour l'équiper.</span></div>
+              <div class="cab-aide">Glisser : tourner · Molette : zoom · Clic sur une pièce : la changer · Double-clic : recentrer</div>
+            </div>
+            <div class="cab-bas">
+              <div class="cab-bas-head">
+                <span class="hg-eyebrow">Essayer</span>
+                <div class="seg" role="tablist"><button class="seg-b" id="cab-t-sets" onclick="cabOnglet('sets')">Tenues complètes</button><button class="seg-b" id="cab-t-armes" onclick="cabOnglet('armes')">Armes</button></div>
+                <span class="note" id="cab-note"></span>
+                <button type="button" class="cab-bas-x" id="cab-bas-x" onclick="cabBas()" aria-pressed="false">▾ Masquer</button>
+              </div>
+              <div class="cab-teintes" id="cab-teintes"></div>
+              <div id="cab-strip"></div>
+            </div>
+            <aside class="cab-cote" id="cab-cote" hidden><button type="button" class="cab-cote-x" onclick="cabCote(false)" data-tip="Fermer l'arsenal" aria-label="Fermer l'arsenal">✕</button></aside>
+          </div>
+        </div>
         <div class="hg-panel hg-reticle weapon" id="weapon-hero"></div>
         <div class="tn-title"><h2 class="hg-h2">Tenue</h2><span class="hg-faint">Cliquez une pièce : l'arsenal propose ses remplaçants</span></div>
         <div class="tn-row" id="tenue"></div>
@@ -627,6 +863,17 @@ button.bt-chip.on{border-color:var(--hg-accent);color:var(--hg-text);background:
         <div id="recipe"><div class="empty-state">Sélectionne une arme ou une pièce pour voir sa recette.</div></div>
       </div>
     </div>
+
+    <!-- Liste de loot (2026-12-14) : comment obtenir chaque objet du build, cochable -->
+    <div class="panel loot-panel" style="margin-top:18px">
+      <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6h-3V4c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM9 4h6v2H9V4zm11 15H4V8h16v11z"/></svg>Liste de loot — où trouver votre équipement
+        <span class="loot-prog" id="loot-prog"></span>
+        <button type="button" class="loot-a" onclick="lootCopier()" data-tip="Copier la liste en texte, à coller sur Discord">📋 Copier pour Discord</button>
+      </div>
+      <div class="loot-list" id="loot-list"></div>
+      <div class="loot-note">Cochez ce que vous avez déjà : c'est mémorisé sur cet appareil. Sources des objets de la Fosse Polaire : tables de butin et recettes du jeu (ce qui PEUT tomber, pas les chances). « Lieu nommé » : probabilité dataminée par ouverture du coffre de plus haut palier.</div>
+    </div>
+    <div class="cab-modal" id="cab-modal" hidden onclick="if(event.target===this)this.hidden=true"><div class="box" id="cab-modal-box"></div></div>
 
     <div class="panel" style="margin-top:18px">
       <div class="panel-title"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21.4 8 14 2 9.4h7.6z"/></svg>Capacités &amp; Techniques</div>
@@ -858,9 +1105,11 @@ function buildToParam(){try{return btoa(unescape(encodeURIComponent(JSON.stringi
 function paramToBuild(s){try{s=s.replace(/-/g,'+').replace(/_/g,'/');const b=JSON.parse(decodeURIComponent(escape(atob(s))));return (b&&typeof b==='object')?b:null;}catch(e){return null;}}
 function loadBuild(){
   const m=(location.hash||'').match(/[#&]b=([^&]+)/);
-  if(m){const b=paramToBuild(m[1]);if(b){BUILD=b;if(!BUILD.skills)BUILD.skills=[];saveBuild();return;}}
+  if(m){const b=paramToBuild(m[1]);if(b){BUILD=b;if(!BUILD.skills)BUILD.skills=[];appliquerCouverture(BUILD);saveBuild();return;}}
   try{BUILD=JSON.parse(localStorage.getItem('stuffBuild')||'{}')||{};}catch(e){BUILD={};}
   if(!BUILD.skills)BUILD.skills=[];
+  // Build enregistré avant la règle des emplacements : combinaison + pantalon → on garde la combinaison.
+  if(appliquerCouverture(BUILD).length)saveBuild();
 }
 function shareBuild(){
   const url=location.origin+location.pathname+'#b='+buildToParam();
@@ -1780,7 +2029,7 @@ function renderSkills(){
 function skillLvl(id,d){const s=(BUILD.skills||[]).find(x=>x.id===id);if(!s)return;const sk=skillById(id);s.lvl=Math.max(1,Math.min(sk.maxLevel,s.lvl+d));saveBuild();renderAll();}
 function removeSkill(id){BUILD.skills=(BUILD.skills||[]).filter(x=>x.id!==id);saveBuild();renderAll();}
 
-function renderAll(){renderSlots();renderStats();renderSkills();renderBtCmp();if(dockReady&&pkSlot&&!document.getElementById('overlay').classList.contains('open'))renderPicker();}
+function renderAll(){renderSlots();renderStats();renderSkills();renderBtCmp();if(dockReady&&pkSlot&&!document.getElementById('overlay').classList.contains('open'))renderPicker();cabSync();}
 
 // ── Recette ───────────────────────────────────────────────────────────────────
 // Recette au grade g. Objets gradés (uniques T6, augments) : grades[g] DATAMINÉ, la recette change
@@ -1941,6 +2190,7 @@ function openPicker(slotKey,mode){
   renderPicker(); if(changed)scrollToEquippedGroup();
   if(mode==='close')return;
   renderSlots();
+  if(document.fullscreenElement)return;   // cabine en plein écran : l'arsenal est à droite de la scène
   if(mode==='show'||(!BUILD[slotKey]&&window.matchMedia('(max-width:860px)').matches))
     document.getElementById('arsenal').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2082,7 +2332,7 @@ function renderPicker(){
     else if(eqM&&m){const d=Math.round(m.val-eqM.val);const cls=d>0?'pos':(d<0?'neg':'eq');delta=`<div class="pi-delta ${cls}">${d>0?'+':''}${d.toLocaleString('fr-FR')}</div>`;}
     return `<div class="pick-item${it.id===eqId?' is-equipped':''}${isBest?' is-best':''}" data-item="${esc(it.id)}" onclick="equip('${esc(it.id)}')">
       <img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'">
-      <div class="pi-body"><div class="pi-name">${esc(it.name)}${tierBadge(it.id)}</div>
+      <div class="pi-body"><div class="pi-name">${esc(it.name)}${tierBadge(it.id)}${cabObj(it)?'<span class="pi-3d">3D</span>':''}</div>
         <div class="pi-meta"><span class="rar rar-${esc(it.rarity||'')}">${esc(it.rarity||'—')}</span> · ${it.tier?('T'+it.tier+' · '):''}${esc(it.cat.split('/').slice(1).join(' / '))}</div>${meter}</div>
       <div class="pi-right">${bestTag}<div class="pi-stat">${mainVal}</div>${delta}</div></div>`;
   };
@@ -2115,7 +2365,9 @@ function equip(id){
   if(!pkSlot)return;const slotKey=pkSlot.key;
   // Une AUTRE pièce arrive sans augment : ceux de l'emplacement appartenaient à l'objet remplacé (ils ne suivent pas).
   if(BUILD[slotKey]!==id&&BUILD.augments)delete BUILD.augments[slotKey];
-  BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];saveBuild();const it=itemById(id);closePicker();renderAll();flashSlot(slotKey);
+  BUILD[slotKey]=id;if(BUILD.grades)delete BUILD.grades[slotKey];const retires=appliquerCouverture(BUILD,slotKey);
+  saveBuild();const it=itemById(id);closePicker();renderAll();flashSlot(slotKey);
+  if(retires.length&&it)cabToast(`Retiré : ${retires.join(', ')} — en jeu, ne se porte pas avec ${it.name}`);
   if(it&&(it.group==='weapons'||it.group==='garment')){const sel=document.getElementById('recipe-select');if(sel)sel.value=slotKey;showRecipe(id,slotKey);}}
 function unequip(slotKey){delete BUILD[slotKey];if(BUILD.augments)delete BUILD.augments[slotKey];saveBuild();renderAll();}
 // Limite du jeu : 3 capacités + 3 techniques équipées (les attributs passifs ne sont pas limités).
@@ -2253,6 +2505,7 @@ function loadBT(id){
   for(const [sk,v] of Object.entries(bt.equip)){if(isWeaponSlot(sk))btSetWeapon(nb,sk,v);else nb[sk]=v;}
   for(const sk of ARMOR_SLOTS)if(nb[sk])btArmorAugs(nb,sk,bt.armorAugs||[]);
   nb.skills=bt.skills.map(sid=>{const s=skillById(sid);return s?{id:sid,lvl:s.maxLevel||1}:null;}).filter(Boolean);
+  appliquerCouverture(nb);
   const snap=btClone(nb);delete snap.opts;
   nb.ref={id:bt.id,snap};
   BUILD=nb;dockSlot=heroKey=nb.weapon1?'weapon1':'weapon2';
@@ -2287,6 +2540,16 @@ function btApplyVar(bi,vi,oi){
     const i=BUILD.skills.findIndex(x=>v.options.includes(x.id));const s=skillById(o);
     const e={id:o,lvl:(s&&s.maxLevel)||1};
     if(i>=0)BUILD.skills[i]=e;else BUILD.skills.push(e);
+  }
+  if(v.type==='piece'||v.type==='set'){
+    // Une combinaison antiradiations occupe les cinq emplacements : la quitter rend les pièces de la référence.
+    const snap=(BUILD.ref||{}).snap;
+    if(snap)for(const sk of ARMOR_SLOTS)if(!BUILD[sk]&&snap[sk]&&!ARMOR_SLOTS.some(o=>BUILD[o]&&couvreDe(BUILD[o]).includes(sk))){
+      BUILD[sk]=snap[sk];
+      if(snap.augments&&snap.augments[sk]){if(!BUILD.augments)BUILD.augments={};BUILD.augments[sk]=btClone(snap.augments[sk]);}
+      if(snap.grades&&snap.grades[sk]!=null){if(!BUILD.grades)BUILD.grades={};BUILD.grades[sk]=snap.grades[sk];}
+    }
+    appliquerCouverture(BUILD,v.type==='piece'?v.slot:'chest');
   }
   saveBuild();renderAll();
   if(v.slot&&!isWeaponSlot(v.slot))flashSlot(v.slot);
@@ -2366,7 +2629,21 @@ function tipHeadItem(it){
   if(it.group==='weapons'&&it.icon)return `<img class="tt-img" src="${esc(iconUrl(it.icon))}" alt="" onerror="this.remove()">${name}${sub?`<div class="tt-sub" style="margin:-3px 0 6px">${esc(sub)}</div>`:''}${tipTier(it.id)}`;
   return `<div class="tt-head">${tipImg(iconUrl(it.icon))}<div>${name}${sub?`<div class="tt-sub">${esc(sub)}</div>`:''}</div></div>${tipTier(it.id)}`;
 }
+// L'infobulle n'est reconstruite que quand on change d'objet survolé : la refaire à chaque mouvement de souris
+// rechargeait son image, sa hauteur passait par 0 puis revenait, et la bulle sautait (surtout en bas d'écran).
+let tipEl=null, tipCle='', tipX=0, tipY=0;
+function placeTip(){
+  const w=tip.offsetWidth,h=tip.offsetHeight,m=8;
+  let left=tipX+14, top=tipY+14;
+  if(left+w>window.innerWidth-m)left=Math.max(m,tipX-w-14);   // pas la place à droite : à gauche du curseur
+  if(top+h>window.innerHeight-m)top=Math.max(m,tipY-h-14);     // pas la place en dessous : au-dessus
+  tip.style.left=Math.round(left)+'px'; tip.style.top=Math.round(top)+'px';
+}
 function showTipFor(el,x,y){
+  tipX=x; tipY=y;
+  // Même élément mais autre objet (une carte de la cabine est réutilisée d'un objet à l'autre) : on reconstruit.
+  const cle=[el.dataset.item,el.dataset.skill,el.dataset.lvl,el.dataset.note].join('|');
+  if(el===tipEl&&cle===tipCle&&tip.style.display==='block'){placeTip();return;}
   let html='';
   if(el.dataset.item){const it=itemById(el.dataset.item);if(!it)return;
     const augA=AUGMENTS[it.id];
@@ -2392,16 +2669,410 @@ function showTipFor(el,x,y){
     html=`<div class="tt-name">Comment lire l'arbre ?</div>${CONTRIB_NOTE_TOPICS.map(t=>`<div class="tt-note-line">${t}</div>`).join('')}`;}
   else return;
   tip.classList.toggle('tip-wide',el.dataset.note==='stats'||el.dataset.note==='profile'||el.dataset.note==='contrib');
-  tip.innerHTML=html; tip.style.display='block';
-  const w=tip.offsetWidth,h=tip.offsetHeight;
-  tip.style.left=Math.min(x+14,window.innerWidth-w-8)+'px';
-  tip.style.top=Math.min(y+14,window.innerHeight-h-8)+'px';
+  tip.innerHTML=html; tip.style.display='block'; tipEl=el; tipCle=cle;
+  for(const im of tip.querySelectorAll('img'))if(!im.complete)im.addEventListener('load',()=>{if(tipEl===el)placeTip();},{once:true});
+  placeTip();
 }
-function hideTip(){tip.style.display='none';}
+function hideTip(){tip.style.display='none';tipEl=null;}
 document.addEventListener('mousemove',e=>{
   const el=e.target.closest('[data-item],[data-skill],[data-note]');
   if(el){showTipFor(el,e.clientX,e.clientY);}else hideTip();
 });
+// Molette (zoom de la cabine, défilement) : l'objet sous le curseur bouge sans mousemove → la bulle resterait
+// en place, décalée de son objet. On la masque ; elle revient au prochain mouvement de souris.
+document.addEventListener('wheel',hideTip,{passive:true,capture:true});
+window.addEventListener('scroll',hideTip,{passive:true,capture:true});
+
+// ── Cabine d'essayage 3D (2026-12-14) ─────────────────────────────────────────────
+// Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et armes en set ou pièce
+// par pièce, et se faire une liste de loot avec les emplacements ». La scène est dans
+// optimiseur-cabine.js (module Three.js) ; ici on décide quoi montrer, avec les calculs de la page.
+// Modèles 3D (optimiseur_cabine.json, tools/build_cabine.js) : TOUTES les tenues du jeu, DLC compris
+// (cabine/models/), et toutes les armes (carcasse + modules, d'après les blueprints du jeu).
+// Teintures de maison : les packs du jeu, appliqués couche par couche comme le jeu (LayerCategories),
+// pièce par pièce et arme par arme comme en jeu.
+let CAB=null, CAB_ITEMS=new Map(), cabOngletCourant=localStorage.getItem('optim_cab_onglet')||'sets', cabMonte=false, cabEssaiCle='';
+let cabFiltre=localStorage.getItem('optim_cab_filtre')||'tout', cabFiltreArme=localStorage.getItem('optim_cab_farme')||'tout';
+// Teintures : une pour tout (tout), et des choix pièce par pièce (slots : emplacement → id, '' = couleurs
+// d'origine de l'objet). Comme en jeu, où chaque pièce et chaque arme se teint à part.
+const cabTeinte=(()=>{try{const j=JSON.parse(localStorage.getItem('optim_cab_teintes')||'null');if(j&&typeof j==='object')return {tout:j.tout||'',slots:j.slots||{}};}catch(e){}
+  return {tout:localStorage.getItem('optim_cab_teinte')||'',slots:{}};})();
+let cabCible='tout';
+// Cabine dépliée à la première visite, puis dans l'état où le joueur l'a laissée (mémorisé sur l'appareil).
+// Repliée, la scène 3D n'est pas montée (aucun modèle .glb téléchargé) : elle l'est au premier dépliage.
+const CAB_OPTS=(()=>{const d={rotation:true,etiquettes:true,repliee:false};try{return Object.assign(d,JSON.parse(localStorage.getItem('optim_cab')||'{}'));}catch(e){return d;}})();
+const CAB_SIL_CAT={heavyarmor:'lourde',lightarmor:'eclaireur',stillsuits:'distille'};
+const CAB_SIL_FR={lourde:'Armure lourde',eclaireur:'Armure légère',distille:'Distille'};
+const CAB_RAR_COFFRE=['','','coffre rare','★ coffre ultra-rare'];   // 1 = coffre courant : rien à signaler
+// Lieux nommés de stuff_loot.json (libellés du datamine) → noms de la page Fosse Polaire, pour fusionner les deux sources.
+const CAB_LIEU_FR={'B1C4 Dungeon TheFacility':'Donjon « The Facility »','B1C4 Dungeon ThePit':'Gouffre « La Crevasse » (The Pit)'};
+const CAB_LIEU_TIP={'Coffres uniques':'Coffres à objets uniques répartis dans la Fosse Polaire : le jeu ne donne pas leur position','Trésors enfouis':'Trésors enfouis de la Fosse Polaire : pas de position dans les fichiers du jeu'};
+const cabLieu=l=>CAB_LIEU_FR[l]||l;
+const cabN=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
+function cabItem(idLower){return CAB_ITEMS.get(String(idLower||'').toLowerCase())||null;}
+function cabObj(it){return (CAB&&it)?CAB.objets[(it.id||'').toLowerCase()]||null:null;}
+// Emplacements occupés en jeu (EquipLocation, masque de bits lu dans les fichiers du jeu) : une combinaison
+// de distille prend le torse ET les jambes, une antiradiations les cinq. Le jeu retire les pièces qui se
+// chevauchent ; l'optimiseur fait de même, sinon l'armure du pantalon s'ajoutait à celle de la combinaison
+// (et la cabine montrait un pantalon par-dessus). La pièce de l'emplacement prioritaire reste.
+function couvreDe(id){const o=(id&&CAB)?CAB.objets[String(id).toLowerCase()]:null;return (o&&o.couvre)||[];}
+function appliquerCouverture(b,prio){
+  const retires=[], p=ARMOR_SLOTS.includes(prio)?prio:'chest', ordre=[p,...ARMOR_SLOTS.filter(k=>k!==p)];
+  const retirer=k=>{const it=itemById(b[k]);retires.push(it?it.name:b[k]);delete b[k];if(b.augments)delete b.augments[k];if(b.grades)delete b.grades[k];};
+  for(const k of ordre){
+    if(!b[k])continue;
+    for(const c of couvreDe(b[k]))if(b[c])retirer(c);
+    for(const o of ARMOR_SLOTS)if(o!==k&&b[o]&&couvreDe(b[o]).includes(k))retirer(o);
+  }
+  return retires;
+}
+function cabLigne(it,slotKey,essai){
+  if(!it)return '';
+  const g=essai?maxGrade(it):getGrade(slotKey,it);
+  if(isWeaponSlot(slotKey)){const v=weaponDpsView(it,g,slotKey);return v?`${v.body.toLocaleString('fr-FR')} ${isMelee(it)?'dégâts/coup':'DPS'}`:(it.tier?'Tier '+it.tier:'');}
+  const av=wStat(it,g,'armorValue'), c=statVal(it,'coldProtection'), h=statVal(it,'heatProtection');
+  return [av!=null?'🛡 '+Math.round(av).toLocaleString('fr-FR'):'', c?'❄ '+cabN(c):'', h?'☀ '+cabN(h):''].filter(Boolean).join(' · ');
+}
+function cabEntree(it,slotKey,essai){
+  if(!it)return null;
+  const o=cabObj(it);
+  const tz=o&&o.tz&&CAB.packs?CAB.packs[o.tz]||null:null, t=cabTeinture(cabTeinteId(slotKey));
+  return {id:it.id,nom:it.name,m:o?o.m:null,b:o?o.b:null,fm:o?o.fm||null:null,couvre:(o&&o.couvre)||null,d:t?t.d:tz,sil:(o&&o.sil)||CAB_SIL_CAT[subOf(it)]||'eclaireur',col:rarCol(it),icone:iconUrl(it.icon),ligne:cabLigne(it,slotKey,essai),essai:!!essai};
+}
+// Calcul « et si » : le build avec l'essai à la place (grade max, sans les augments de l'objet remplacé).
+function cabAvecEssai(map,fn){
+  const sv={}, g=BUILD.grades, a=BUILD.augments;
+  BUILD.grades=Object.assign({},g); BUILD.augments=Object.assign({},a);
+  for(const k of new Set([...Object.keys(map),...ARMOR_SLOTS]))sv[k]=BUILD[k];
+  for(const [k,id] of Object.entries(map)){if(BUILD[k]!==id){BUILD[k]=id;delete BUILD.grades[k];delete BUILD.augments[k];}}
+  appliquerCouverture(BUILD,map.chest?'chest':Object.keys(map).find(k=>ARMOR_SLOTS.includes(k)));
+  try{return fn();}
+  finally{for(const k of Object.keys(sv)){if(sv[k]===undefined)delete BUILD[k];else BUILD[k]=sv[k];}
+    if(g===undefined)delete BUILD.grades;else BUILD.grades=g; if(a===undefined)delete BUILD.augments;else BUILD.augments=a;}
+}
+function cabDps(k){const it=BUILD[k]?itemById(BUILD[k]):null;if(!it)return null;const v=weaponDpsView(it,getGrade(k,it),k);return v?v.body:null;}
+function cabDelta(lab,d,unite,dec){
+  if(d==null)return '';
+  const r=dec?Math.round(d*10)/10:Math.round(d), cls=r>0?'pos':r<0?'neg':'eq';
+  return `<span class="cab-d ${cls}">${lab} ${r>0?'▲ +':r<0?'▼ ':'= '}${r?Math.abs(r).toLocaleString('fr-FR'):''}${r?unite:''}</span>`;
+}
+function cabBandeau(map,titre){
+  const el=document.getElementById('cab-essai'); if(!el)return;
+  if(!map){el.hidden=true;el.innerHTML='';return;}
+  const av=computeDefenseTotals(), ap=cabAvecEssai(map,computeDefenseTotals);
+  let h=`<span class="t">ESSAI</span><span class="n">${esc(titre)}</span>`;
+  const armes=Object.keys(map).filter(isWeaponSlot), tenue=Object.keys(map).filter(k=>!isWeaponSlot(k));
+  for(const k of armes){const a=cabDps(k), b=cabAvecEssai(map,()=>cabDps(k));
+    const it=itemById(map[k]); h+=cabDelta(it&&isMelee(it)?'Dégâts':'DPS',a==null?b:(b==null?null:b-a),'',false);}
+  if(tenue.length){
+    h+=cabDelta('Armure',ap.totalArmor-av.totalArmor,'',false)
+      +cabDelta('Réduction',(ap.dr-av.dr)*100,' pts',true)
+      +cabDelta('❄',ap.prot.cold-av.prot.cold,'',true)
+      +cabDelta('☀',ap.prot.heat-av.prot.heat,'',true);
+  }
+  el.innerHTML=h; el.hidden=false;
+}
+function cabEssayer(map,titre){
+  if(!window.Cabine||!cabMonte)return;
+  const cle=map?JSON.stringify(map):'';
+  if(cle===cabEssaiCle)return; cabEssaiCle=cle;
+  if(!map){Cabine.essayer(null);cabBandeau(null);cabVide();return;}
+  const e={};
+  for(const [k,id] of Object.entries(map)){const it=itemById(id);if(it)e[k]=cabEntree(it,k,true);}
+  Cabine.essayer(e);
+  const premier=itemById(Object.values(map)[0]);
+  cabBandeau(map,titre||(premier?premier.name:''));
+  cabVide();
+}
+function cabVide(){const v=document.getElementById('cab-vide');if(v)v.hidden=!!cabEssaiCle||[...ARMOR_SLOTS,'weapon1','weapon2'].some(k=>BUILD[k]);}
+function cabClasse(it){const c=compClass('weapon1',it);return String((c&&classLabel(c))||subLabel(subOf(it))||'');}
+function cabArmeCible(){return isWeaponSlot(dockSlot)?dockSlot:(heroKey||'weapon1');}
+function cabSync(){try{cabSyncNu();}catch(e){console.error('Cabine :',e);}}
+function cabSyncNu(){
+  if(!DB)return;
+  renderCabBilan(); renderCabStrip(); renderCabTeintes(); renderLoot();
+  if(!window.Cabine||!cabMonte)return;
+  const lo={};
+  for(const k of [...ARMOR_SLOTS,'weapon1','weapon2']){const it=BUILD[k]?itemById(BUILD[k]):null;if(it)lo[k]=cabEntree(it,k,false);}
+  Cabine.equiper(lo);
+  cabEssaiCle='___'; cabEssayer(null);
+}
+function renderCabBilan(){
+  const el=document.getElementById('cab-bilan'); if(!el)return;
+  const {totalArmor,dr,prot,pieces}=computeDefenseTotals();
+  const w=BUILD.weapon1?cabDps('weapon1'):null;
+  el.innerHTML=`<span class="cab-k" data-tip="Valeur d'armure totale de la tenue">Armure <b>${totalArmor.toLocaleString('fr-FR')}</b></span>`
+    +`<span class="cab-k" data-tip="Réduction des dégâts physiques (rendements décroissants, plafond 95 %)">Réduction <b>${Math.round(dr*100)} %</b></span>`
+    +`<span class="cab-k froid" data-tip="Protection contre le froid (Fosse Polaire)">❄ <b>${cabN(prot.cold)}</b></span>`
+    +`<span class="cab-k chaud" data-tip="Protection contre la chaleur">☀ <b>${cabN(prot.heat)}</b></span>`
+    +(w!=null?`<span class="cab-k" data-tip="Arme principale">DPS <b>${w.toLocaleString('fr-FR')}</b></span>`:'');
+}
+function cabOnglet(o){cabOngletCourant=o;localStorage.setItem('optim_cab_onglet',o);renderCabStrip();}
+// Le sélecteur est redessiné à chaque changement du build (équiper une tenue → renderAll) : sans ça, sa liste
+// défilante revenait au début. On garde la position de chaque vue (onglet + filtre) et on la rend après rendu.
+const CAB_DEFIL={};
+function cabVueCle(){return cabOngletCourant==='armes'?'armes|'+cabFiltreArme:'sets|'+cabFiltre;}
+function renderCabStrip(){
+  const el=document.getElementById('cab-strip'); if(!el)return;
+  const liste=()=>el.querySelector('.cab-sets,.cab-armes');
+  const avant=liste(); if(avant&&el.dataset.vue)CAB_DEFIL[el.dataset.vue]=[avant.scrollLeft,avant.scrollTop];
+  renderCabStripNu(el);
+  const cle=cabVueCle(), apres=liste(); el.dataset.vue=cle;
+  if(apres&&CAB_DEFIL[cle]){apres.scrollLeft=CAB_DEFIL[cle][0];apres.scrollTop=CAB_DEFIL[cle][1];}
+}
+function renderCabStripNu(el){
+  for(const o of ['sets','armes']){const b=document.getElementById('cab-t-'+o);if(b)b.classList.toggle('active',cabOngletCourant===o);}
+  const note=document.getElementById('cab-note');
+  if(!CAB){el.innerHTML='<div class="loot-vide">Données de la cabine indisponibles (optimiseur_cabine.json).</div>';if(note)note.textContent='';return;}
+  if(cabOngletCourant==='armes'){
+    const cible=cabArmeCible();
+    const toutes=Object.entries(CAB.objets).filter(([,o])=>o.slot==='arme').map(([id])=>cabItem(id)).filter(Boolean);
+    const cl=it=>compClass('weapon1',it), classes=CLASS_ORDER.filter(c=>toutes.some(it=>cl(it)===c));
+    if(cabFiltreArme!=='tout'&&!classes.includes(cabFiltreArme))cabFiltreArme='tout';
+    const armes=toutes.filter(it=>cabFiltreArme==='tout'||cl(it)===cabFiltreArme)
+      .sort((a,b)=>CLASS_ORDER.indexOf(cl(a))-CLASS_ORDER.indexOf(cl(b))||(b.tier||0)-(a.tier||0)||a.name.localeCompare(b.name,'fr'));
+    if(note)note.textContent=`Survol : essai · clic : équiper en ${cible==='weapon2'?'arme secondaire':'arme principale'}`;
+    const fa=[['tout','Toutes',toutes.length],...classes.map(c=>[c,classLabel(c),toutes.filter(it=>cl(it)===c).length])];
+    el.innerHTML=`<div class="cab-filtres">${fa.map(([k,l,n])=>`<button type="button" class="cab-f${cabFiltreArme===k?' on':''}" onclick="cabFiltrerArmes('${k}')">${esc(l)} <i>${n}</i></button>`).join('')}</div><div class="cab-armes">${armes.map(it=>`<button type="button" class="cab-arme${BUILD.weapon1===it.id||BUILD.weapon2===it.id?' porte':''}" style="--rc:${rarCol(it)}" data-cab-arme="${esc(it.id)}" data-item="${esc(it.id)}">
+      <img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'"><span><span class="nm">${esc(it.name)}</span><span class="cl">${esc(cabClasse(it))}</span></span></button>`).join('')}</div>`;
+    return;
+  }
+  if(note)note.textContent='Survol : essai complet · clic : équiper toute la tenue';
+  const nSil=k=>CAB.sets.filter(s=>k==='tout'||s.sil===k).length;
+  const filtres=[['tout','Toutes'],['lourde','Lourdes'],['eclaireur','Légères'],['distille','Distilles']];
+  el.innerHTML=`<div class="cab-filtres">${filtres.map(([k,l])=>`<button type="button" class="cab-f${cabFiltre===k?' on':''}" onclick="cabFiltrer('${k}')">${l} <i>${nSil(k)}</i></button>`).join('')}</div><div class="cab-sets">${CAB.sets.filter(s=>cabFiltre==='tout'||s.sil===cabFiltre).map(s=>{
+    const its=ARMOR_SLOTS.map(k=>s.pieces[k]?cabItem(s.pieces[k]):null);
+    const ok=its.filter(Boolean); if(!ok.length)return '';
+    const torse=its[1]||ok[0], col=rarCol(torse);
+    let arm=0,cold=0,heat=0; for(const it of ok){arm+=Number(wStat(it,maxGrade(it),'armorValue')||0);cold+=Number(statVal(it,'coldProtection')||0);heat+=Number(statVal(it,'heatProtection')||0);}
+    const porte=ARMOR_SLOTS.every(k=>!s.pieces[k]||BUILD[k]===cabItem(s.pieces[k])?.id);
+    const ics=[its[1],its[0],its[2],its[3],its[4]].filter(Boolean).map((it,i)=>`<img class="${i?'':'grand'}" src="${esc(iconUrl(it.icon))}" alt="" onerror="this.remove()">`).join('');
+    return `<button type="button" class="cab-set${porte?' porte':''}" style="--rc:${col}" data-cab-set="${esc(s.cle)}">
+      <span class="ics">${ics}</span><span class="nm">${esc(s.nom)}</span>
+      <span class="meta"><span class="sil">${esc(CAB_SIL_FR[s.sil]||'')}</span>${s.palier?`<span>T${s.palier}</span>`:''}<span>${ok.length} pièces</span><span>${esc(RAR_FR[torse.rarity]||torse.rarity||'')}</span></span>
+      <span class="chf"><span>🛡 <b>${Math.round(arm).toLocaleString('fr-FR')}</b></span><span>❄ <b>${cabN(cold)}</b></span>${heat?`<span>☀ <b>${cabN(heat)}</b></span>`:''}</span>
+      <span class="go">${porte?'Déjà portée':'Cliquer pour équiper →'}</span></button>`;
+  }).join('')}</div>`;
+}
+function cabFiltrer(k){cabFiltre=k;localStorage.setItem('optim_cab_filtre',k);renderCabStrip();}
+function cabFiltrerArmes(k){cabFiltreArme=k;localStorage.setItem('optim_cab_farme',k);renderCabStrip();}
+// Teintures : celles du jeu (packs de 5 couleurs ; les 4 premières vont sur les couches de catégorie 1 à 4).
+const CAB_CIBLES=[['tout','Tout'],['head','Tête'],['chest','Torse'],['hands','Mains'],['legs','Jambes'],['feet','Pieds'],['weapon1','Arme 1'],['weapon2','Arme 2']];
+function cabTeinture(id){return id?(CAB&&CAB.teintures||[]).find(t=>t.id===id)||null:null;}
+// Teinture choisie pour un emplacement : son choix propre, sinon celle de « Tout » ('' = origine).
+function cabTeinteId(k){return (k&&k in cabTeinte.slots)?cabTeinte.slots[k]:cabTeinte.tout;}
+function cabTeinteSauver(){localStorage.setItem('optim_cab_teintes',JSON.stringify(cabTeinte));}
+function cabChoisirCible(k){cabCible=k;renderCabTeintes();}
+function cabTeindre(id){
+  id=cabTeinture(id)?id:'';
+  // « Tout » repeint tout et efface les choix pièce par pièce ; sinon, seule la pièce visée change.
+  if(cabCible==='tout'){cabTeinte.tout=id;cabTeinte.slots={};}
+  else cabTeinte.slots[cabCible]=id;
+  cabTeinteSauver(); cabRepeindre(); renderCabTeintes();
+}
+function cabRepeindre(){
+  if(!window.Cabine||!cabMonte)return;
+  const lo={};
+  for(const k of [...ARMOR_SLOTS,'weapon1','weapon2']){const it=BUILD[k]?itemById(BUILD[k]):null;if(it)lo[k]=cabEntree(it,k,false);}
+  Cabine.equiper(lo);
+  if(cabEssaiCle&&cabEssaiCle!=='___'){const e={};for(const [k,id] of Object.entries(JSON.parse(cabEssaiCle))){const it=itemById(id);if(it)e[k]=cabEntree(it,k,true);}Cabine.essayer(e);}
+}
+function renderCabTeintes(){
+  const el=document.getElementById('cab-teintes'); if(!el)return;
+  const p=el.querySelector('.cab-tzs'), x=p?p.scrollLeft:0;
+  renderCabTeintesNu(el);
+  const q=el.querySelector('.cab-tzs'); if(q)q.scrollLeft=x;   // même raison : choisir une teinture redessine la palette
+}
+function renderCabTeintesNu(el){
+  const ts=(CAB&&CAB.teintures)||[]; if(!ts.length){el.innerHTML='';return;}
+  const idCur=cabCible==='tout'?cabTeinte.tout:cabTeinteId(cabCible), cur=cabTeinture(idCur);
+  const mini=t=>`<span class="mini">${t?t.hex.slice(0,4).map(h=>`<span style="background:#${esc(h)}"></span>`).join(''):''}</span>`;
+  const cibles=CAB_CIBLES.map(([k,l])=>{
+    const t=cabTeinture(k==='tout'?cabTeinte.tout:cabTeinteId(k)), perso=k!=='tout'&&k in cabTeinte.slots;
+    const it=k!=='tout'&&BUILD[k]?itemById(BUILD[k]):null;
+    const tip=k==='tout'?'Toute la tenue et les armes (efface les choix pièce par pièce)':`${l}${it?' : '+it.name:' (vide)'} — ${t?t.nom:'couleurs d\'origine'}${perso?' (choix propre)':''}`;
+    return `<button type="button" class="cab-ci${cabCible===k?' on':''}${perso?' perso':''}" onclick="cabChoisirCible('${k}')" data-tip="${esc(tip)}">${mini(t)}${esc(l)}</button>`;
+  }).join('');
+  const pastille=t=>`<button type="button" class="cab-tz${(t?t.id:'')===idCur?' on':''}" onclick="cabTeindre('${t?esc(t.id):''}')" data-tip="${t?esc(t.nom):'Couleurs d\'origine : celles de l\'objet en jeu (les uniques ont leur propre teinture)'}">${t?t.hex.slice(0,4).map(h=>`<span style="background:#${esc(h)}"></span>`).join(''):'<b>∅</b>'}</button>`;
+  const maisons=ts.filter(t=>t.maison), autres=ts.filter(t=>!t.maison);
+  const lib=CAB_CIBLES.find(c=>c[0]===cabCible)[1];
+  el.innerHTML=`<span class="lab" data-tip="Teintures du jeu, pièce par pièce comme en jeu : choisissez la pièce (ou cliquez-la sur le mannequin), puis la teinture. La couleur n du pack va sur les couches de catégorie n de chaque matériau.">Teinture</span>
+    <div class="cab-cibles">${cibles}</div>
+    <div class="ligne2"><span class="nom">${esc(lib)} : ${esc(cur?cur.nom:'Origine')}</span>
+    <div class="cab-tzs">${pastille(null)}<span class="sep">Maisons et factions</span>${maisons.map(pastille).join('')}<span class="sep">Autres</span>${autres.map(pastille).join('')}</div></div>`;
+}
+function cabMapSet(cle){const s=CAB&&CAB.sets.find(x=>x.cle===cle);if(!s)return null;const m={};for(const [k,idl] of Object.entries(s.pieces)){const it=cabItem(idl);if(it)m[k]=it.id;}return {s,m};}
+function cabToast(txt,annuler){
+  let t=document.getElementById('cab-toast');
+  if(!t){t=document.createElement('div');t.id='cab-toast';t.className='cab-toast';(document.fullscreenElement||document.body).appendChild(t);}
+  t.innerHTML=`<span>${esc(txt)}</span>${annuler?'<button type="button">Annuler</button>':''}`;
+  if(annuler)t.querySelector('button').onclick=()=>{annuler();t.classList.remove('on');};
+  t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),annuler?6000:3500);
+}
+function cabEquiper(map,txt){
+  const avant=JSON.stringify(BUILD);
+  for(const [k,id] of Object.entries(map)){if(BUILD[k]!==id){BUILD[k]=id;if(BUILD.augments)delete BUILD.augments[k];if(BUILD.grades)delete BUILD.grades[k];}}
+  const retires=appliquerCouverture(BUILD,map.chest?'chest':Object.keys(map).find(k=>ARMOR_SLOTS.includes(k)));
+  if(retires.length)txt+=` · retiré : ${retires.join(', ')}`;
+  saveBuild(); renderAll();
+  cabToast(txt,()=>{BUILD=JSON.parse(avant);if(!BUILD.skills)BUILD.skills=[];saveBuild();renderAll();});
+}
+document.addEventListener('mouseover',e=>{
+  if(!cabMonte)return;
+  const row=e.target.closest('#pk-list .pick-item[data-item]');
+  if(row){if(pkSlot&&!pkAugTarget&&!pkSkillType)cabEssayer({[pkSlot.key]:row.dataset.item});return;}
+  const st=e.target.closest('[data-cab-set]');
+  if(st){const r=cabMapSet(st.dataset.cabSet);if(r)cabEssayer(r.m,'Tenue : '+r.s.nom);return;}
+  const ar=e.target.closest('[data-cab-arme]');
+  if(ar){cabEssayer({[cabArmeCible()]:ar.dataset.cabArme});return;}
+  if(cabEssaiCle&&!e.target.closest('#cab-scene,#pk-list,#cab-strip'))cabEssayer(null);
+});
+document.addEventListener('click',e=>{
+  const st=e.target.closest('[data-cab-set]');
+  if(st){const r=cabMapSet(st.dataset.cabSet);if(r)cabEquiper(r.m,`Tenue « ${r.s.nom} » équipée`);return;}
+  const ar=e.target.closest('[data-cab-arme]');
+  if(ar){const k=cabArmeCible(),it=itemById(ar.dataset.cabArme);heroKey=k;cabEquiper({[k]:ar.dataset.cabArme},`${it?it.name:'Arme'} équipée en ${k==='weapon2'?'arme secondaire':'arme principale'}`);}
+});
+function cabOption(k){
+  CAB_OPTS[k]=!CAB_OPTS[k]; localStorage.setItem('optim_cab',JSON.stringify(CAB_OPTS));
+  const b=document.getElementById(k==='rotation'?'cab-o-rot':'cab-o-et'); if(b)b.setAttribute('aria-pressed',String(CAB_OPTS[k]));
+  if(window.Cabine&&cabMonte)Cabine.option(k,CAB_OPTS[k]);
+}
+function cabReplier(force){
+  if(typeof force==='boolean')CAB_OPTS.repliee=force;else CAB_OPTS.repliee=!CAB_OPTS.repliee;
+  localStorage.setItem('optim_cab',JSON.stringify(CAB_OPTS));
+  document.getElementById('cabine').classList.toggle('repliee',CAB_OPTS.repliee);
+  const b=document.getElementById('cab-o-rep'); if(b){b.setAttribute('aria-pressed',String(CAB_OPTS.repliee));b.textContent=CAB_OPTS.repliee?'▸':'▾';b.dataset.tip=CAB_OPTS.repliee?'Déplier la cabine':'Replier la cabine';}
+  if(!CAB_OPTS.repliee&&!cabMonte&&DB){
+    cabMonter();
+    setTimeout(()=>{if(!cabMonte){const sc=document.getElementById('cab-scene');if(sc&&!sc.querySelector('.cab-charge'))sc.insertAdjacentHTML('beforeend','<div class="cab-charge">La 3D n\'a pas pu se charger (Three.js indisponible ?). Le reste de l\'optimiseur fonctionne.</div>');}},15000);
+  }
+}
+function cabPleinEcran(){
+  if(document.fullscreenElement){document.exitFullscreen();return;}
+  const c=document.getElementById('cabine'); if(!c.requestFullscreen)return;
+  if(CAB_OPTS.repliee)cabReplier(false);
+  c.requestFullscreen().catch(()=>{});
+}
+// Plein écran : l'arsenal (et les infobulles, la notification, la fenêtre de détail) sont déplacés DANS
+// la cabine, seul élément affiché par le navigateur ; ils retrouvent leur place en sortant.
+const cabPlein=()=>document.fullscreenElement===document.getElementById('cabine');
+function cabBas(force){
+  CAB_OPTS.basCache=typeof force==='boolean'?force:!CAB_OPTS.basCache;
+  localStorage.setItem('optim_cab',JSON.stringify(CAB_OPTS));
+  document.getElementById('cabine').classList.toggle('bas-cache',!!CAB_OPTS.basCache);
+  const b=document.getElementById('cab-bas-x'); if(b){b.textContent=CAB_OPTS.basCache?'▴ Tenues et teintures':'▾ Masquer';b.setAttribute('aria-pressed',String(!!CAB_OPTS.basCache));}
+  cabCadrer();
+}
+// Recadre le personnage quand la scène change de taille en plein écran (après le redimensionnement).
+function cabCadrer(){if(window.Cabine&&cabMonte)setTimeout(()=>Cabine.option('plein',cabPlein()),60);}
+function cabCote(ouvrir){
+  const cote=document.getElementById('cab-cote'); if(!cote)return;
+  cote.hidden=!(ouvrir&&cabPlein());
+}
+function cabFlottants(hote){
+  ['tip','dune-tip','cab-toast','cab-modal'].forEach(id=>{const e=document.getElementById(id);if(e&&e.parentNode!==hote)hote.appendChild(e);});
+}
+document.addEventListener('fullscreenchange',()=>{
+  const cab=document.getElementById('cabine'), cote=document.getElementById('cab-cote');
+  const panneau=document.querySelector('.hg-panel.arsenal'), ars=document.getElementById('arsenal');
+  if(!cab||!cote||!panneau||!ars)return;
+  if(cabPlein()){
+    cab.classList.add('plein'); cote.appendChild(panneau); cabFlottants(cab); cabBas(!!CAB_OPTS.basCache);
+    cote.hidden=true;   // fermé à l'entrée : il s'ouvre quand on choisit une pièce
+  }else{
+    cab.classList.remove('plein'); if(panneau.parentNode!==ars)ars.appendChild(panneau);
+    cote.hidden=true; cabFlottants(document.body); cabCadrer();
+  }
+});
+// L'infobulle commune (dune-tip.js) n'est créée qu'au premier survol : on la rapatrie si besoin.
+document.addEventListener('mouseover',()=>{if(cabPlein()){const t=document.getElementById('dune-tip');if(t&&t.parentNode!==document.fullscreenElement)document.fullscreenElement.appendChild(t);}},true);
+async function cabPhoto(){
+  if(!window.Cabine||!cabMonte)return;
+  const {totalArmor,dr,prot}=computeDefenseTotals();
+  const w=BUILD.weapon1?itemById(BUILD.weapon1):null;
+  const url=await Cabine.photo({titre:'Cabine d\'essayage',ligne:`Armure ${totalArmor.toLocaleString('fr-FR')} · Réduction ${Math.round(dr*100)} % · ❄ ${cabN(prot.cold)} · ☀ ${cabN(prot.heat)}${w?' · '+w.name:''}`});
+  if(!url)return;
+  const telecharger=()=>{const a=document.createElement('a');a.href=url;a.download='tenue-havres-gris.png';document.body.appendChild(a);a.click();a.remove();};
+  try{
+    const blob=await (await fetch(url)).blob();
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    cabToast('Photo copiée : collez-la sur Discord (Ctrl+V)');
+  }catch(e){telecharger();cabToast('Photo téléchargée : tenue-havres-gris.png');}
+}
+function cabMonter(){
+  if(cabMonte||CAB_OPTS.repliee||!window.Cabine||!DB)return;   // repliée : on attend le premier dépliage
+  const scene=document.getElementById('cab-scene'); if(!scene)return;
+  try{
+    Cabine.monter(scene,{modeles:CAB?CAB.modeles:'/polarcap/models/',
+      surClic:s=>{cabCible=s;renderCabTeintes();openPicker(s,'show');cabCote(true);},
+      surSurvol:s=>{document.querySelectorAll('.tn-card.cab-vise').forEach(x=>x.classList.remove('cab-vise'));if(s){const c=document.querySelector('.tn-card[data-slot="'+s+'"]');if(c)c.classList.add('cab-vise');}}});
+  }catch(e){scene.insertAdjacentHTML('beforeend','<div class="cab-charge">La 3D n\'a pas pu démarrer sur ce navigateur (WebGL).</div>');return;}
+  cabMonte=true;
+  Cabine.option('rotation',CAB_OPTS.rotation); Cabine.option('etiquettes',CAB_OPTS.etiquettes);
+  cabSync();
+}
+window.addEventListener('cabine:prete',cabMonter);
+// Liste de loot : comment obtenir chaque objet du build (cochable, mémorisé sur l'appareil).
+const LOOT_OK=(()=>{try{return JSON.parse(localStorage.getItem('optim_loot_ok')||'{}')||{};}catch(e){return {};}})();
+function lootBascule(id){if(LOOT_OK[id])delete LOOT_OK[id];else LOOT_OK[id]=1;localStorage.setItem('optim_loot_ok',JSON.stringify(LOOT_OK));renderLoot();}
+function lootLignes(){
+  const vus=new Set(), out=[];
+  for(const k of ['weapon1','weapon2',...ARMOR_SLOTS]){const id=BUILD[k];if(!id||vus.has(id))continue;const it=itemById(id);if(!it)continue;vus.add(id);out.push({k,it,o:cabObj(it),spots:LOOT[(id||'').toLowerCase()]||null});}
+  return out;
+}
+function renderLoot(){
+  const el=document.getElementById('loot-list'), pr=document.getElementById('loot-prog'); if(!el)return;
+  const L=lootLignes();
+  if(!L.length){el.innerHTML='<div class="loot-vide">Équipez des objets (ou essayez une tenue dans la cabine) : la liste de ce qu\'il faut aller chercher apparaîtra ici.</div>';if(pr)pr.innerHTML='';return;}
+  const n=L.filter(l=>LOOT_OK[l.it.id]).length;
+  if(pr)pr.innerHTML=`<span>${n} / ${L.length} obtenus</span><span class="bar"><i style="width:${Math.round(n/L.length*100)}%"></i></span>`;
+  el.innerHTML=L.map(({k,it,o,spots})=>{
+    const ok=!!LOOT_OK[it.id], src=[];
+    if(o&&o.plan)src.push(`<span class="loot-s plan">📜 <b>Plan requis</b> — il tombe en butin, puis se fabrique</span>`);
+    if(o&&o.fab){const ing=(o.fab.ing||[]).map(([n,q])=>`${n} ×${q}`).join(' · ');
+      src.push(`<span class="loot-s fab" data-tip="${esc(ing)}${o.fab.eau?' · eau '+o.fab.eau:''}">🔨 <b>Fabrication</b> ${esc((o.fab.st||[]).join(' ou '))} · ${(o.fab.ing||[]).length} composants</span>`);}
+    const restants=(spots||[]).slice(), voir=(lieu)=>CAB&&CAB.lieux&&CAB.lieux[lieu]?` <button type="button" onclick="cabCarte(${esc(JSON.stringify(lieu))},${esc(JSON.stringify(it.name))})">🗺 voir</button>`:'';
+    if(o&&o.butin)for(const [lieu,rar,plan] of o.butin){
+      const i=restants.findIndex(x=>cabLieu(x.location)===lieu), ch=i>=0?restants.splice(i,1)[0].chance:null;   // même lieu dans les deux sources : une seule pastille
+      src.push(`<span class="loot-s but"${CAB_LIEU_TIP[lieu]?` data-tip="${esc(CAB_LIEU_TIP[lieu])}"`:''}>📦 <b>${esc(lieu)}</b>${CAB_RAR_COFFRE[rar]?` <span class="r${rar}">${CAB_RAR_COFFRE[rar]}</span>`:''}${plan?' · plan':''}${ch!=null?` · ~${ch} %`:''}${voir(lieu)}</span>`);}
+    if(o&&!o.butin&&o.region)src.push(`<span class="loot-s but">📍 <b>${esc(o.region.join(', '))}</b></span>`);
+    for(const s of restants)src.push(`<span class="loot-s but">📍 <b>${esc(cabLieu(s.location))}</b> coffre ${esc(s.tier)} · ~${s.chance} %${voir(cabLieu(s.location))}</span>`);
+    if(!src.length)src.push(`<span class="loot-s">Source non répertoriée ici : voir la recette (fabrication, vendeur)</span>`);
+    src.push(`<button type="button" class="loot-a" onclick="lootRecette('${k}')">Recette</button>`);
+    if(o)src.push(`<a class="loot-a" href="polarcap.html#fiche=${encodeURIComponent(o.fiche)}" target="_blank" rel="noopener">Fiche Fosse Polaire ↗</a>`);
+    return `<div class="loot-it${ok?' ok':''}" style="--rc:${rarCol(it)}">
+      <button type="button" class="loot-ck" aria-pressed="${ok}" onclick="lootBascule('${esc(it.id)}')" data-tip="${ok?'Obtenu — cliquer pour décocher':'Marquer comme obtenu'}">${ok?'✓':''}</button>
+      <div class="loot-ic" data-item="${esc(it.id)}"><img src="${esc(iconUrl(it.icon))}" alt="" onerror="this.style.visibility='hidden'"></div>
+      <div><div class="loot-hd"><span class="loot-nm">${esc(it.name)}</span><span class="loot-sl">${esc(SLOTS.find(s=>s.key===k).label)} · ${esc(RAR_FR[it.rarity]||it.rarity||'')}${it.tier?' · T'+it.tier:''}</span></div>
+      <div class="loot-src">${src.join('')}</div></div></div>`;
+  }).join('');
+}
+function lootRecette(k){const sel=document.getElementById('recipe-select');if(sel)sel.value=k;showRecipe(BUILD[k],k);document.getElementById('recipe').scrollIntoView({behavior:'smooth',block:'center'});}
+function cabCarte(lieu,nom){
+  const pts=(CAB&&CAB.lieux[lieu])||[], box=document.getElementById('cab-modal-box');
+  box.innerHTML=`<button type="button" class="x" onclick="document.getElementById('cab-modal').hidden=true" aria-label="Fermer">✕</button>
+    <h3>${esc(nom)} — ${esc(lieu)}</h3><div class="s">${esc(CAB.carte.nom)} · ${pts.length} lieu${pts.length>1?'x':''} sur la carte</div>
+    <div class="cab-carte"><img src="${esc(CAB.carte.fond)}" alt="Carte de la ${esc(CAB.carte.nom)}">${pts.map(([x,y,n,c])=>`<span class="cab-pin" style="left:${x*100}%;top:${y*100}%" data-tip="${esc(n)}${c?' · case '+esc(c):''}"></span>`).join('')}</div>
+    <div class="cab-lieux">${pts.map(([,,n,c])=>`<span>${esc(n)}${c?' · '+esc(c):''}</span>`).join('')}</div>`;
+  document.getElementById('cab-modal').hidden=false;
+}
+function lootCopier(){
+  const L=lootLignes(); if(!L.length)return;
+  const lignes=L.map(({k,it,o,spots})=>{
+    const s=[];
+    if(o&&o.plan)s.push('plan en butin');
+    if(o&&o.butin)s.push(o.butin.map(([l,r])=>l+(r===3?' (ultra-rare)':'')).join(', '));
+    const autres=(spots||[]).filter(x=>!(o&&o.butin||[]).some(([l])=>l===cabLieu(x.location)));
+    if(autres.length)s.push(autres.map(x=>`${cabLieu(x.location)} ~${x.chance} %`).join(', '));
+    if(o&&o.fab)s.push('fabrication : '+(o.fab.st||[]).join(' ou '));
+    return `${LOOT_OK[it.id]?'✅':'⬜'} **${it.name}** (${SLOTS.find(x=>x.key===k).label})${s.length?' — '+s.join(' · '):''}`;
+  });
+  const txt=`**Ma liste de loot** (Optimiseur Havres Gris)\n`+lignes.join('\n');
+  const done=()=>cabToast('Liste copiée : collez-la sur Discord');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>prompt('Copiez cette liste :',txt));
+  else prompt('Copiez cette liste :',txt);
+}
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 (async function(){
@@ -2413,12 +3084,16 @@ document.addEventListener('mousemove',e=>{
     try{const sd=await rs.json();SKILLS=sd.skills||[];}catch(e){SKILLS=[];}
     try{if(ra&&ra.ok){const ad=await ra.json();AUGMENTS=ad.augments||{};}}catch(e){AUGMENTS={};}
     try{if(rlo&&rlo.ok){const ld=await rlo.json();LOOT=ld.loot||{};}}catch(e){LOOT={};}
+    try{const rc=await fetch('optimiseur_cabine.json');if(rc.ok)CAB=await rc.json();}catch(e){CAB=null;}
+    CAB_ITEMS=new Map(DB.map(i=>[String(i.id).toLowerCase(),i]));
     loadBuild();
     migrateLegacyAugments();
     document.getElementById('boot').style.display='none';
     document.getElementById('app').style.display='block';
     syncUiMode();
     if(!BUILD.weapon1&&BUILD.weapon2){dockSlot=heroKey='weapon2';}
+    cabReplier(!!CAB_OPTS.repliee);
+    for(const k of ['rotation','etiquettes']){const b=document.getElementById(k==='rotation'?'cab-o-rot':'cab-o-et');if(b)b.setAttribute('aria-pressed',String(CAB_OPTS[k]));}
     renderAll();
     openPicker(dockSlot,'close');
     loadBuildsTypes();
@@ -2440,5 +3115,6 @@ document.addEventListener('mousemove',e=>{
   }
 })();
 </script>
+<script type="module" src="optimiseur-cabine.js?v=9"></script>
 </body>
 </html>

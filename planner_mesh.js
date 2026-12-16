@@ -48,8 +48,8 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
   let couchesP = null;
   function chargerCouches() {
     if (couchesP) return couchesP;
-    couchesP = fetch(modelsBase + 'couches.json').then(r => r.ok ? r.json() : null).then(async liste => {
-      const noms = (liste && liste.textures) || [];
+    // Une texture-tableau par liste de JPEG (couleurs des couches ; reliefs de matière, cabine 2026-12-14).
+    const tableau = async (noms, dossier) => {
       if (!noms.length) return null;
       const n = noms.length, data = new Uint8Array(TAILLE_COUCHE * TAILLE_COUCHE * 4 * n);
       const toile = document.createElement('canvas');
@@ -67,7 +67,7 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
           res();
         };
         img.onerror = () => res();
-        img.src = modelsBase + 'couches/' + nom + '.jpg';
+        img.src = modelsBase + dossier + '/' + nom + '.jpg';
       })));
       if (!index.size) return null;
       const tex = new THREE.DataArrayTexture(data, TAILLE_COUCHE, TAILLE_COUCHE, n);
@@ -76,9 +76,15 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.generateMipmaps = true;
       tex.anisotropy = 4;
-      tex.colorSpace = THREE.NoColorSpace;     // sRGB décodé dans le shader
+      tex.colorSpace = THREE.NoColorSpace;     // sRGB décodé dans le shader (couleurs) ; reliefs : données
       tex.needsUpdate = true;
       return { tex, index };
+    };
+    couchesP = fetch(modelsBase + 'couches.json').then(r => r.ok ? r.json() : null).then(async liste => {
+      const c = await tableau((liste && liste.textures) || [], 'couches');
+      if (!c) return null;
+      const n = await tableau((liste && liste.normales) || [], 'couches_n');
+      return { tex: c.tex, index: c.index, ntex: n ? n.tex : null, nindex: n ? n.index : new Map() };
     }).catch(() => null);
     return couchesP;
   }
@@ -135,22 +141,97 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
   }
   // Matériau texturé d'une primitive : sa table de couches (texture + teinte) en uniforms,
   // partagé par toutes les copies de la pièce (rangé sur la géométrie, qui l'est aussi).
+  // propre = true : matériau à soi (teintes indépendantes), pour la cabine d'essayage où deux copies
+  // du même modèle peuvent porter deux teintures (deux armes identiques, essai et pièce portée).
   const MAX_COUCHES = 16;
-  function materiauCouches(geo, opacity) {
+  // Relief propre d'une pièce (cabine d'essayage, 2026-12-14) : carte « Mesh Normal » du jeu, JPEG de
+  // reliefs/ (tools/build_colored_models.js --reliefs). R/V = relief (Z reconstruit dans le shader),
+  // B = occlusion ambiante. Lue sur les UV propres de la pièce (TEXCOORD_1 → uv1). Une texture par
+  // carte, partagée par toutes les copies.
+  const reliefs = new Map();
+  const chargeurTex = new THREE.TextureLoader();
+  function texRelief(nom) {
+    if (!reliefs.has(nom)) {
+      const t = chargeurTex.load(modelsBase + 'reliefs/' + nom + '.jpg');
+      t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 1; t.anisotropy = 4;
+      reliefs.set(nom, t);
+    }
+    return reliefs.get(nom);
+  }
+  const RELIEF_NORMALE = THREE.ShaderChunk.normal_fragment_maps.replace(
+    'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+    'vec3 mapN = vec3( texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0, 0.0 );\n\tmapN.z = sqrt( max( 0.0, 1.0 - dot( mapN.xy, mapN.xy ) ) );') + '\n// fin relief piece';
+  const RELIEF_OCCLUSION = THREE.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'texture2D( aoMap, vAoMapUv ).b');
+  // Relief de matière (grain du cuir, tissage, matelassage) : couche par couche, sur les coordonnées
+  // répétées des couches, repère tangent tiré des dérivées (pas de tangentes dans les modèles).
+  // Couches de VERRE (visières) : sombres et lisses, comme le verre teinté du jeu.
+  const RELIEF_COUCHE = `
+if ( vNormCouche >= 0.0 ) {
+  vec3 qx = dFdx( - vViewPosition ), qy = dFdy( - vViewPosition );
+  vec2 sx = dFdx( vUvCouche ), sy = dFdy( vUvCouche );
+  vec3 qyp = cross( qy, normal ), qxp = cross( normal, qx );
+  vec3 Tc = qyp * sx.x + qxp * sy.x, Bc = qyp * sx.y + qxp * sy.y;
+  float dc = max( dot( Tc, Tc ), dot( Bc, Bc ) );
+  if ( dc > 0.0 ) {
+    vec3 nc = vec3( texture( uNormales, vec3( vUvCouche, vNormCouche ) ).xy * 2.0 - 1.0, 0.0 );
+    nc.z = sqrt( max( 0.0, 1.0 - dot( nc.xy, nc.xy ) ) );
+    nc.xy *= vec2( 1.0, -1.0 ) * vForceN;
+    float sc = inversesqrt( dc );
+    normal = normalize( mat3( Tc * sc, Bc * sc, normal ) * nc );
+  }
+}`;
+  function materiauCouches(geo, opacity, propre) {
     const mats = geo.userData.materiaux || (geo.userData.materiaux = new Map());
-    if (mats.has(opacity)) return mats.get(opacity);
+    if (!propre && mats.has(opacity)) return mats.get(opacity);
     const texs = new Float32Array(MAX_COUCHES).fill(-1), teintes = [];
+    const norms = new Float32Array(MAX_COUCHES).fill(-1), forces = new Float32Array(MAX_COUCHES).fill(1), verres = new Float32Array(MAX_COUCHES);
     geo.userData.couches.forEach((c, i) => {
       if (i >= MAX_COUCHES) return;
       texs[i] = c.t && couches.index.has(c.t) ? couches.index.get(c.t) : -1;
+      if (couches.ntex && c.n && couches.nindex.has(c.n)) { norms[i] = couches.nindex.get(c.n); forces[i] = c.ns ?? 1; }
+      if (c.v) verres[i] = 1;
     });
+    const avecNormales = norms.some(v => v >= 0), avecVerre = verres.some(Boolean);
     for (let i = 0; i < MAX_COUCHES; i++) {
       const c = geo.userData.couches[i];
       teintes.push(new THREE.Vector3(...((c && c.c) || [1, 1, 1])));
     }
     const m = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
       transparent: opacity < 1, opacity });
+    // Table des couches et teintes VIVANTES (mêmes Vector3 que l'uniform) : la cabine d'essayage
+    // de l'optimiseur y applique les teintures de maison sans recompiler (couche.k = catégorie).
+    m.userData.couches = geo.userData.couches; m.userData.teintes = teintes;
+    const relief = geo.userData.relief && geo.attributes.uv1 ? texRelief(geo.userData.relief) : null;
+    if (relief) { m.normalMap = relief; m.aoMap = relief; m.normalScale.set(1, -1); }
     m.onBeforeCompile = sh => {
+      if (relief) sh.fragmentShader = sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', RELIEF_NORMALE)
+        .replace('#include <aomap_fragment>', RELIEF_OCCLUSION);
+      if (avecNormales || avecVerre) {
+        sh.uniforms.uNormC = { value: norms }; sh.uniforms.uForceN = { value: forces }; sh.uniforms.uVerre = { value: verres };
+        sh.uniforms.uNormales = { value: couches.ntex || couches.tex };
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', `#include <common>
+uniform float uNormC[${MAX_COUCHES}];
+uniform float uForceN[${MAX_COUCHES}];
+uniform float uVerre[${MAX_COUCHES}];
+flat varying float vNormCouche;
+flat varying float vForceN;
+flat varying float vVerre;`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+{ int nk = int(couleurCouche.a * 255.0 + 0.5);
+  vNormCouche = -1.0; vForceN = 1.0; vVerre = 0.0;
+  if (nk < ${MAX_COUCHES}) { vNormCouche = uNormC[nk]; vForceN = uForceN[nk]; vVerre = uVerre[nk]; } }`);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+uniform highp sampler2DArray uNormales;
+flat varying float vNormCouche;
+flat varying float vForceN;
+flat varying float vVerre;`)
+          .replace(relief ? '// fin relief piece' : '#include <normal_fragment_maps>', (relief ? '// fin relief piece' : '#include <normal_fragment_maps>') + RELIEF_COUCHE)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif ( vVerre > 0.5 ) roughnessFactor = 0.06;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\nif ( vVerre > 0.5 ) diffuseColor.rgb = vTeinteCouche * 0.08;');   // après la couleur de couche (insérée juste après l'include)
+      }
       sh.uniforms.uCouches = { value: couches.tex };
       sh.uniforms.uTexCouche = { value: texs };
       sh.uniforms.uTeinte = { value: teintes };
@@ -187,20 +268,20 @@ if (vTexCouche >= 0.0) {
 }
 diffuseColor.rgb *= couleurCouche;`);
     };
-    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES;
-    mats.set(opacity, m);
+    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES + (relief ? '_relief' : '') + (avecNormales || avecVerre ? '_matiere' : '');
+    if (!propre) mats.set(opacity, m);
     return m;
   }
   // Couleurs propres de la pièce : textures des couches si elles sont chargées, sinon couleur
   // moyenne par sommet. (Nom historique : appelé partout où la pièce quitte l'argile.)
-  function couleursDesSommets(obj, opacity = 1) {
+  function couleursDesSommets(obj, opacity = 1, propre = false) {
     obj.traverse(o => {
       if (!o.isMesh) return;
       // Morceau texturé par son propre matériau glTF (feuillage d'hologramme des jardins de
       // Kaitain, aperçu Fosse Polaire 2026-11-30) : il garde sa texture et sa transparence.
       if (o.userData.texturePropre || (o.material && o.material.map)) { o.userData.texturePropre = true; return; }
       o.material = (couches && o.geometry.userData.couches && o.geometry.attributes.uvCouche)
-        ? materiauCouches(o.geometry, opacity) : materiauCouleurs(opacity);
+        ? materiauCouches(o.geometry, opacity, propre) : materiauCouleurs(opacity);
     });
   }
   function tint(obj, color, opacity) {

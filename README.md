@@ -832,6 +832,280 @@ Principes : **déterministe** (pas de LLM dans l'optimiseur), **pas de score glo
 - **Phase 3 — assistant** : ⑦ suggestions déterministes (caps gaspillés, meilleur swap) ; ⑧ Δ par grade ; ⑨ coût total du build (somme recettes + regroupement ressources).
 - **Hors roadmap numérotée (retours joueur 2026-07-03)** : **résistances de la cible par type de dégâts** dans la barre d'options (voir *Barre d'options* ci-dessus) — répond au besoin « combattant avec réduction aiguilles, etc. » pour un TTK réaliste en PvP.
 
+#### Cabine d'essayage 3D et liste de loot (2026-12-14)
+
+Demande de la guilde : « comme l'addon Pawn de WoW, essayer équipements et armes en set ou pièce par pièce,
+puis se faire une liste de loot avec les emplacements ». Choix de l'utilisateur : dans l'optimiseur,
+Fosse Polaire d'abord, **sans teintures** pour cette première version. Puis (même jour) : **toutes les tenues du jeu, DLC
+compris, et les teintures de maison**, cherchées dans les fichiers du jeu (voir « Toutes les tenues et teintures » plus bas).
+Puis : **toutes les armes en 3D et la teinture pièce par pièce** (voir « Toutes les armes, teinture par pièce » plus bas).
+
+- **Où** : panneau « Cabine d'essayage » en tête de la colonne centrale de `optimiseur.html` (repliable),
+  et panneau « Liste de loot » sous « Dégâts / Recette ».
+- **Fichiers** :
+  - `optimiseur-cabine.js` : module Three.js, la scène seule (socle, poussière, armes, fantômes, étiquettes, photo).
+    API `window.Cabine` décrite en tête du fichier. Chargé par `<script type="module" src="optimiseur-cabine.js?v=9">` :
+    **bumper ce `?v=`** à chaque modification du module (même piège que le planner).
+  - `optimiseur_cabine.json` : généré par `node tools/build_cabine.js`, **à relancer après chaque régénération de
+    `polarcap/data.json`**. Il contient la table objet → modèle, les 9 tenues, les recettes, les lieux de butin et les points de la carte.
+  - Les `.glb` des tenues et des armes sont dans `cabine/models/` (gitignoré comme tout dossier `models/`) ; seules les
+    silhouettes fantômes viennent encore de `polarcap/models/`.
+    `planner_mesh.js` est partagé avec la page Fosse Polaire ; la cabine le charge en `?v=lot58relief` (teintes exposées,
+    matériaux propres à chaque pièce, reliefs et verre ; sans effet sur le planner, dont les modèles n'en portent pas).
+- **Ce qu'on voit** :
+  - Le build en 3D sur un socle, avec une étiquette par pièce (icône, nom, armure/froid ou DPS) reliée par un trait.
+  - Les armes debout de part et d'autre des jambes.
+  - Un bilan en pastilles (armure, réduction, froid, chaleur, DPS).
+- **Essai façon Pawn** : survoler une ligne de l'arsenal, une tenue complète ou une arme de la bande « Essayer ».
+  L'objet apparaît sur le mannequin (effet de scan), et un bandeau en haut donne les écarts : armure, réduction, ❄, ☀ ou DPS.
+  Le calcul passe par `cabAvecEssai()` : grade max, sans les augments de l'objet remplacé, et le build est restauré ensuite.
+  Clic = équiper. Une tenue complète équipée propose « Annuler » pendant 6 s.
+- **Clic sur une pièce en 3D** (ou sur son étiquette) : zoom dessus, et l'arsenal s'ouvre sur cet emplacement. Double-clic : recentrer.
+- **Objets sans modèle 3D** (tout ce qui n'est pas de la Fosse Polaire) : silhouette hologramme de leur classe
+  (lourde / légère / distille, d'après `cat`), teintée de leur rareté, mention « sans 3D ».
+  Un emplacement vide = hologramme bleu pâle. Pas de jambes fantômes sous une combinaison de distille (elle les couvre).
+- **Outils** : rotation auto, étiquettes, recentrer, photo, plein écran, replier. Les réglages sont dans `localStorage.optim_cab`.
+- **Plein écran** (2026-12-14) : c'est toute la cabine qui passe en plein écran, pas seulement la scène. Tenues complètes,
+  armes et teintures restent en bas ; cliquer une pièce (sur le modèle ou son étiquette) ouvre à droite l'**arsenal** de
+  la page, filtré sur cet emplacement, pour la remplacer sans quitter le plein écran (✕ pour le refermer). Le navigateur
+  n'affiche que l'élément en plein écran : l'arsenal, les infobulles (`#tip`, `#dune-tip`), la notification et la fenêtre
+  de détail sont donc déplacés dans la cabine à l'entrée et rendus à la page à la sortie (`fullscreenchange`). Non
+  testable en vrai plein écran par le navigateur piloté (Chrome refuse le plein écran sans geste de l'utilisateur) :
+  vérifié en simulant l'état.
+  Place laissée au personnage (retour joueur, « trop réduit ») : en plein écran les cartes de tenue se réduisent à
+  icônes + nom, le bas entier se masque (« ▾ Masquer », mémorisé dans `optim_cab.basCache`), et la caméra se rapproche
+  (`Cabine.option('plein', true)` : personnage + socle sur la hauteur, recul seulement si la largeur manque pour les
+  socles d'armes) ; cadrage normal rétabli à la sortie.
+  La photo est un PNG : la scène plus les étiquettes redessinées sur une toile 2D, sans les icônes (gaming.tools est un autre domaine :
+  elles « saliraient » la toile). Elle part dans le presse-papiers pour un Ctrl+V sur Discord, sinon en téléchargement.
+- **Liste de loot** : une ligne par objet équipé, avec :
+  - plan requis ;
+  - fabrication (stations, composants en infobulle) ;
+  - lieux de butin, avec la rareté du coffre et la carte de la Fosse Polaire en fenêtre (🗺) ;
+  - lieux nommés de `stuff_loot.json` avec leur %. Ils sont fusionnés avec le butin quand c'est le même lieu (`CAB_LIEU_FR`).
+  Chaque ligne est cochable « obtenu » (`localStorage.optim_loot_ok`). Le bouton « Copier pour Discord » copie la liste en texte.
+- **Limites assumées** :
+  - (Dépassé le jour même : toutes les tenues ont leur modèle et les uniques leur teinture par défaut, voir plus bas.)
+    Première version : 3 silhouettes d'armure (lourde, éclaireur, distille isolé), uniques au rendu de leur set de base. C'est la suite logique (voir
+    « Teintures des maisons » plus haut : la correspondance couleur → couche est à caler armure par armure ; le shader
+    de `planner_mesh.js` a déjà une teinte par couche, `uTeinte`).
+  - (Dépassé : toutes les armes ont leur modèle, voir plus bas.) Première version : 11 armes en 3D. LMG1, Kindjal1 et Sword1 ont un modèle mais ne sont pas dans la base de l'optimiseur. Le découpeur « Spécialiste »
+    est un outil, pas une arme.
+  - La plupart du butin polaire est « Coffres uniques », sans position dans les fichiers du jeu : pas de carte pour ceux-là.
+- **Pièges rencontrés** :
+  - `Matrix4.makeBasis(a, b, c)` avec un déterminant de −1 (un miroir) donne un quaternion faux : les armes sortaient couchées.
+    Garder une base directe (commentaire dans `placerArme`).
+  - Les étiquettes occupent les côtés de la scène : des armes posées loin du mannequin finissaient dessous.
+    Elles sont maintenant au bord du socle, le long des jambes.
+  - `cabSync()` est appelée par `renderAll()` : elle est enveloppée dans un `try/catch`. Une erreur de la cabine (vue avec
+    une arme sans catégorie, `classLabel(null)`) bloquait sinon TOUT l'optimiseur, et l'onglet mémorisé la rejouait à chaque visite.
+  - Les gardes d'accès empêchent le test en local : copie jetable sans `auth-guard.js` ni `page-guard.js`, servie par `php -S`,
+    et vue dans Claude in Chrome (le canvas y rend vraiment). Une console `Cabine._etat` donne l'état de la scène.
+  - **Chemins absolus obligatoires** (`/polarcap/models/`, `/polarcap/img/…`) : en `/v2/` il n'y a pas de dossier `polarcap/`, un chemin
+    relatif donnait des 404 sur tous les `.glb` et un socle vide (vu au premier déploiement /v2). Si les modèles ne répondent pas,
+    la scène affiche maintenant « Modèles 3D introuvables » au lieu de rester muette.
+- **Déployer** : `optimiseur.html`, `optimiseur-cabine.js`, `optimiseur_cabine.json`, `planner_mesh.js` et le dossier
+  **`cabine/models/`** entier (gitignoré, ~93 Mo : 196 `.glb` dont 66 armes + `couches/` + `couches_n/` + `reliefs/` + `couches.json`), à la RACINE du
+  site (chemin absolu `/cabine/models/`, valable aussi depuis /v2). Les silhouettes fantômes restent dans `polarcap/models/`, déjà en prod.
+
+##### Toutes les tenues et teintures (2026-12-14, suite)
+
+Demande : « l'ensemble des sets du jeu y compris ceux liés à des DLC », et les teintures « forcément dans le code ».
+
+- **Chaîne** : `node tools/build_cabine_modeles.js` puis `node tools/build_cabine.js`.
+  1. Export du jeu (DuneExtract) : `CDT_Items_Wearables` (objet → ligne Mutable), `CDT_BaseItems` (teinture par défaut de
+     chaque objet), `Systems/Customization/` (packs de teinture, nuanciers, noms en jeu).
+  2. Export des meshes « corps entier » listés dans **`tools/cabine_tenues.json`** (LOD1 : moitié moins de sommets, invisible à
+     cette taille ; le LOD0 pesait ~4 Mo par tenue), dans `J:/Download/dune_extract/cabine/brut` (hors dépôt, `--brut=`).
+  3. Découpage par matériau, une pièce par emplacement (`build_apercu_composites.js`) → `CAB_<set>_<emplacement>`.
+  4. Coloration à couches (`build_colored_models.js --surcharges --teinte-brute --reliefs`) dans `cabine/models/`, avec la catégorie de teinture
+     de chaque couche. Index écrit dans `tools/cabine_modeles.json` (généré, commité : `build_cabine.js` le lit).
+- **Résultat** : les 313 vêtements de l'optimiseur ont un modèle 3D (30 meshes, 130 pièces), 55 tenues complètes dans la bande
+  « Essayer », filtrables Lourdes / Légères / Distilles.
+- **Lien objet → mesh** : il n'est PAS lisible dans le client. Il est compilé dans le programme Mutable
+  (`Characters/Player/MutableDev/CharacterCustomizer_RigUpdate`), que CUE4Parse ne décode pas pour cette version du moteur
+  (« Read size is smaller than zero » dans `FState.ReadFString`). Les `Customization/Clothing/MeshVariants/*_MeshData`
+  ne renvoient qu'à la ligne Mutable. D'où la table `tools/cabine_tenues.json`, choisie par le nom et **vérifiée à l'œil contre
+  les icônes**. Piège : « ScavengerRags02 » n'est PAS `Scavenger_Kit2` (chapeau large) mais `Smug_ScavengerSuit` (capuche,
+  masque, chiffon rouge). Une entrée `"meme"` reprend le mesh d'une autre (lignes `_Footwear`, `_Tier3`, `_Mask`…).
+- **Teintures, mécanisme du jeu** (tout vient des fichiers) :
+  - Pack : `DyePacks/*/DA_DyePack_*`, `m_Dyes` = 5 couleurs (linéaires + hex).
+  - Chaque matériau à couches porte `StaticParametersRuntime.StaticLayerData[0].LayerCategories` : une valeur par couche,
+    enum `ETransmogPerLayerCategory` (0 = pas de teinture, 1..4 = TransmogLayer1..4). **La couleur n du pack va sur les couches
+    de catégorie n** (paramètre `Transmog Override - ColorTint`). Contrôle : les surcharges par défaut du matériau tombent
+    juste (cat. 1 = rouge, 2 = blanc, 3 = brun, 4 = bleu sur WaterS). La 5e couleur des packs n'a pas de catégorie.
+  - Teinture par défaut d'un objet : `CDT_BaseItems.DefaultCustomization.DyePack` (198 vêtements sur 313). C'est elle qui donne
+    leur couleur aux uniques sur le même mesh que la version commune (Exécuteur = pack Kirab, bleu-noir ; Auditeur = PolarGuards ;
+    serviteur du palais = BloodLine_Reward, vert). Sans elle, le rendu ne correspondait pas aux icônes.
+  - Nuanciers en vente : `Clothing/Swatches/DA_Swatch_Cloth_<Maison>_<ArmorHeavy|ArmorLight|Stillsuit>_01`, **même pack pour les
+    trois classes**. 51 teintures de vêtements proposées (38 maisons et factions, 13 autres), dédupliquées par pack, nom en jeu
+    (« Skin de la Maison Atréides » → « Maison Atréides »). Les fichiers montrent un PNJ `Landsraad_CosmVendor_Arrakeen`
+    (marchand de cosmétiques du Landsraad à Arrakeen) : prix et conditions de vente non cherchés.
+  - Rendu : `build_colored_models.js` ajoute à chaque couche `k` (catégorie).
+    `planner_mesh.js` garde sur le matériau `userData.couches` + `userData.teintes` (les Vector3 de l'uniform), et
+    la teinture remplace la teinte de la couche : texture × couleur (voir « Couleurs fidèles au jeu » plus bas ;
+    la division par `l`, luminance de la texture, des premières versions est abandonnée).
+    Choix « ∅ Origine » = la teinture par défaut de chaque objet. (Première version : une teinture pour toute la tenue,
+    armes non teintes ; remplacé par la teinture pièce par pièce, voir ci-dessous.)
+- **Limites** :
+  - Mesh masculin seulement.
+  - Certaines textures de couche manquent à l'extraction (`T_MLS_Neut_Ceramic_Glazed_01_D`) : couleur moyenne à la place.
+  - Les objets dont le mesh n'existe que dans un pak de DLC non monté resteraient en silhouette : aucun pour l'instant.
+
+##### Toutes les armes, teinture par pièce (2026-12-14, suite)
+
+Retour joueur : « erreur sur l'arme secondaire » (l'Archet de Halleck, une rapière, s'affichait en fusil fantôme : toute arme hors
+Fosse Polaire prenait le fantôme du fusil Harkonnen), et « affecter une teinture sur une pièce, c'est possible dans le jeu ».
+
+- **Toutes les armes en 3D, d'après le jeu** (rien n'est choisi à la main, contrairement aux tenues) : objet →
+  `DT_ItemTableWeapons.WeaponStats.HandheldRef` (blueprint) → `m_DefaultModID_*` du `Default__` (carcasse, canon, chargeur,
+  viseur…) → `Weapons/CDT_WeaponsAndMods` → meshes. Carcasse (SK) + modules posés sur leurs os `wpn_mod_<module>`, comme la
+  page Fosse Polaire. **Les armes de mêlée passent par le même chemin** (carcasse seule, `Unique_Rapier_Frame_3`…) ;
+  `DT_MeleeWeaponDataTable.m_MeleeWeaponMesh` donne le même mesh. Résultat : 194 armes sur 195, 66 modèles (107 meshes,
+  ~26 Mo en LOD1), nommés `CABW_<carcasse>_<empreinte>` ou le mesh seul. La seule sans blueprint (épée de contrat
+  `ContractSeronVarlinDamaSteelSword`) prend le modèle d'une arme de sa catégorie en fantôme (`fm`).
+- **Les uniques partagent le modèle de leur arme de base** : 124 armes ont une teinture par défaut
+  (`CDT_BaseItems.DefaultCustomization.DyePack`), qui les distingue (Chœur de Melena = Thorvald, doré comme son icône ;
+  Archet de Halleck = CHOM).
+- **Les armes se teignent avec les mêmes packs** : nuanciers `DA_Swatch_Wpn_<Maison>_<Melee|Ranged>_01` → même `DA_DyePack`
+  que les vêtements de la maison. Une seule liste de teintures sert donc partout.
+- **Teinture pièce par pièce** : barre « Teinture » = cibles *Tout · Tête · Torse · Mains · Jambes · Pieds · Arme 1 · Arme 2*
+  (pastille de la teinture en cours sur chacune), puis la palette. « Tout » repeint tout et efface les choix par pièce ; une pièce
+  garde son choix propre (« ∅ » = couleurs d'origine de l'objet). Cliquer une pièce sur le mannequin la prend pour cible.
+  État `{tout, slots}` dans `localStorage.optim_cab_teintes` (l'ancien `optim_cab_teinte` est repris). La page résout la
+  teinture de chaque emplacement et la passe dans l'entrée (`d`) ; changer de teinture rappelle `Cabine.equiper()` sans recharger
+  la pièce. `Cabine.teindre()` n'existe plus.
+- **Piège : matériaux partagés.** `planner_mesh.js` range un matériau par géométrie, partagé par toutes les copies : deux rapières
+  identiques dans les deux mains prenaient la même teinture. `couleursDesSommets(obj, opacité, propre)` crée maintenant des
+  matériaux à soi quand `propre` est vrai (cabine seulement ; le planner et la Fosse Polaire gardent le partage).
+- **Onglet Armes** : filtre par classe (Fusils, Armes de poing, Fusils à dispersion, Armes lourdes, Lames), liste défilante.
+- **Vérifié** (Claude in Chrome, copie locale) : rapière réelle à la place du fusil fantôme ; torse Harkonnen + arme 2 Atréides,
+  le reste d'origine ; deux rapières identiques de deux teintures (matériaux distincts) ; « Tout » Ordos qui efface les choix ;
+  laser et lance-flammes (réservoir) bien assemblés ; aucune erreur console.
+
+##### Bulles qui tremblent (2026-12-14, suite)
+
+Retour joueur : « des tremblements sur les bulles d'information des objets, quand je zoome ou quand elles se chevauchent ».
+Mesuré image par image (Claude in Chrome) avant correction : en rotation et au zoom, les cartes de la cabine changeaient de
+colonne d'un coup, échangeaient leurs places et sautaient de plus de 20 px en une image.
+
+- **Côté avec hystérésis** (`majEtiquettes`, objet `PLACE` mémorisé d'une image à l'autre) : tête et torse sont ancrés pile au
+  milieu de l'écran, leur carte basculait de colonne à chaque image pendant un zoom. Une carte ne change plus de colonne que si
+  son ancre a passé le milieu de plus de 8 % de la largeur ; une ancre neuve dans la zone neutre va dans la colonne la moins
+  remplie, et une carte de la zone neutre change de colonne si l'écart atteint 3 (il retombe à 1, pas de va-et-vient).
+- **Rang avec hystérésis** : deux ancres à la même hauteur s'échangeaient la place en boucle quand les cartes se chevauchaient.
+  On garde l'ordre précédent ; deux voisines ne s'échangent que si leurs ancres sont inversées de plus de 14 px.
+- **Glissement** : la carte rejoint sa place en ~70 ms (`majEtiquettes(dt)`) au lieu d'y sauter.
+- **Ancre fixe des armes** : l'étiquette suivait le flottement de l'arme (±2 px) et poussait ses voisines ; elle vise maintenant
+  la hauteur du support.
+- **Bulle de stats** (`#tip`, page entière) : elle était reconstruite à chaque mouvement de souris, image comprise ; sa hauteur
+  passait par 0 le temps de l'image et elle sautait. Elle n'est refaite que si l'objet survolé change, se place à gauche ou
+  au-dessus du curseur faute de place, et se masque à la molette (l'objet bouge sans mouvement de souris).
+- **Vérifié** : plus aucun saut ni échange en zoom sur chaque pièce, en rotation (14 s, colonnes à 3/4) et en zoom molette ;
+  la bulle garde le même contenu sur le même objet et se reconstruit sur un autre ; aucune erreur console.
+
+##### Cabine dépliée à la première visite, puis mémorisée (2026-12-14, suite)
+
+Essayée repliée à chaque arrivée, puis demande inverse retenue : **dépliée à la première visite, puis dans l'état où le joueur
+l'a laissée** (`CAB_OPTS.repliee`, `localStorage.optim_cab`). On la déplie avec ▸ ou en cliquant son titre. **Repliée, la scène
+3D n'est pas montée** (`cabMonter()` attend, appelé depuis `cabReplier()` au premier dépliage) : aucun modèle `.glb` téléchargé
+pour qui la garde repliée ; le message « La 3D n'a pas pu se charger » part lui aussi du dépliage. Vérifié : première visite
+dépliée (7 étiquettes) ; repliée puis rechargée = repliée, 0 modèle chargé ; dépliée puis rechargée = dépliée ; aucune erreur.
+
+##### Combinaisons qui occupent plusieurs emplacements (2026-12-14, suite)
+
+Retour joueur : « sur les distilles, j'ai l'impression que c'est souvent le même pantalon ». C'était le pantalon du build,
+resté sous la combinaison : un set de distille n'a que 4 pièces (pas de jambes), l'essai laissait donc celles du build.
+
+- **La règle du jeu** : `CDT_Items_Wearables.EquipableStats.EquipLocation` est un **masque de bits** (1 tête, 2 torse,
+  4 jambes, 8 mains, 16 pieds). Toutes les combinaisons de distille valent **6 = torse + jambes** (24 objets), les
+  combinaisons antiradiations **31 = les cinq** (4 objets) ; tous les autres vêtements n'occupent que leur emplacement.
+  `build_cabine_modeles.js` exporte ces masques (`emplacements` de `tools/cabine_modeles.json`), `build_cabine.js` les
+  écrit en `couvre` (autres emplacements occupés) sur les objets de `optimiseur_cabine.json`.
+- **Cabine** : un emplacement couvert n'a plus de modèle ; sa carte, en retrait, dit « couvert par » et le nom de
+  la pièce qui le couvre. Une pièce essayée l'emporte sur celle du build qu'elle chevauche (essayer un pantalon sur une
+  distille équipée montre le pantalon sans la combinaison), comme en jeu où la dernière pièce équipée reste.
+- **Optimiseur** (`appliquerCouverture()`) : l'armure du pantalon s'ajoutait à celle de la combinaison, impossible en jeu.
+  Équiper une combinaison retire désormais les pièces qu'elle couvre, équiper une de ces pièces retire la combinaison
+  (message « Retiré : … »), au sélecteur comme depuis la cabine (essai « et si » compris). Un build enregistré ou partagé
+  qui avait les deux garde la combinaison. Dans les builds de la guilde, la variante combinaison antiradiations de
+  « Labos & donjons » vide donc les quatre autres emplacements ; revenir à un autre torse rend les pièces de la référence.
+- **Audit des 55 tenues affichées contre le jeu** : chaque pièce vient de la ligne Mutable que le jeu donne à l'objet. Les
+  sets qui partagent un mesh (Auditeur, Rik et Convoyeurs d'eau ; Exécuteur et CHOM…) le partagent **en jeu** : ce sont des
+  uniques sur le modèle d'un set de base, distingués par leur teinture par défaut. Les 313 vêtements ont un modèle ; les
+  seuls matériaux de mesh non attribués sont des variantes qu'aucun objet n'utilise (paliers 1-2 de Mentat, Ginaz et
+  Sœurs, variante Maas Kharet du mercenaire lourd, morceaux « _Slot » du pilleur d'épaves).
+- **Vérifié** (Claude in Chrome, copie locale) : essai de la Distille de Saturnin sur un CHOM lourd = jambes « couvert par »,
+  écart d'armure annoncé (−1 204) égal à l'écart réel une fois équipée (2 529 → 1 325, grèves retirées avec message) ;
+  pantalon essayé puis équipé sur la distille = combinaison retirée (1 325 → 1 168, comme annoncé) ; variante
+  antiradiations de « Labos & donjons » = quatre emplacements couverts (2 897 → 2 877), retour = référence et augments
+  rendus ; ancien build combinaison + pantalon rechargé = pantalon retiré ; Distille isolé montre ses propres jambes ; aucune
+  erreur console.
+
+##### Le sélecteur garde sa place (2026-12-14, suite)
+
+Retour joueur : « quand on met une tenue complète, le sélecteur revient tout au début ». Équiper redessine le sélecteur
+(`renderAll` → `renderCabStrip`), et sa liste défilante repartait de zéro. `renderCabStrip()` mémorise maintenant la
+position de chaque vue (onglet + filtre, `CAB_DEFIL`) et la rend après rendu ; un autre filtre a sa propre position. Même
+chose pour la palette de teintures (`renderCabTeintes`). Vérifié : tenue équipée à 1 504 px de défilement = toujours 1 504 ;
+liste des armes à 600 px après une arme équipée = 600 ; palette à 400 px après une teinture = 400 ; aucune erreur.
+
+##### Couleurs fidèles au jeu (2026-12-14, suite)
+
+Retour joueur : bleus bien plus clairs, rouges qui tirent sur l'orange, trop de rouge sur la distille de Shadrath, du rouge
+sur les Convoyeurs d'eau et sur la distille de Maraqeb. Comparaison avec la vérité terrain : **les icônes du jeu**, extraites
+des paks (`DuneExtract --textures`, chemins exacts lus dans `CDT_BaseItems`).
+- **L'affectation des couleurs était juste.** Catégorie de couche n → couleur n du pack (enum `ETransmogPerLayerCategory`,
+  1..4). Les icônes le confirment : bandeau rouge du masque de Maraqeb, liserés bordeaux des Convoyeurs, tout est dans le jeu.
+- **Ce qui était faux, c'est le rendu de ces couleurs** (deux causes, mesurées) :
+  1. Couches teintes divisées par la luminance moyenne de leur texture (0,17 à 0,46 pour les textures « Neut ») : elles
+     sortaient 2 à 6 fois plus claires que leurs voisines non teintes, qui suivent la règle du jeu texture × teinte. D'où les
+     bleus délavés. Désormais **texture × couleur pour toutes les couches** (option `--teinte-brute`, cabine seulement ; le
+     planner et la Fosse Polaire gardent leur règle).
+  2. Tone mapping ACES filmique (gain interne ×1,67, décale les rouges saturés vers l'orange) et lumières colorées (clé
+     ambrée, contre-jour cyan, latérale orangée). Désormais tone mapping **neutre** (Khronos PBR Neutral, garde la teinte) et
+     lumières **blanches**, intensités calées sur les icônes.
+- **Mesure** : moyenne RVB des pixels du torse seul (fond transparent, vue de face) contre celle de l'icône du torse :
+
+  | Tenue | Icône du jeu | Avant | Après |
+  |---|---|---|---|
+  | Convoyeurs d'eau | 112,114,121 | 134,126,128 | 124,123,129 |
+  | Plastron achéronien | 86,83,88 | 79,65,72 | 79,71,79 |
+  | Distille de Maraqeb | 82,75,68 | 108,90,71 | 77,65,52 |
+  | Distille de Shadrath | 78,61,62 | 107,57,54 | 77,47,46 |
+  | Distille d'autochtone | 51,45,41 | 129,112,101 | 85,76,72 |
+
+  Luminosité désormais à ±10 % (avant : jusqu'à +150 %), teinte conservée. Arme vérifiée de même (Rite du Misr, pack CHOM :
+  cuivre, coiffe orange, détails violets comme l'icône).
+- **Reste** (non modélisé) : saleté, usure et motifs des matériaux (`Surface Dirt/Wear`, masques à part). La distille
+  d'autochtone sort encore trop claire : son matériau porte une saleté par défaut très marquée (« Surface Dirt Override »
+  noir à 80 % sur le tricot, brun sombre à 70-80 % ailleurs). Les rouges (Shadrath) restent un peu plus francs que l'icône,
+  où l'usure éclaircit les arêtes. Une désaturation globale a été essayée et écartée : elle ne rapprochait pas les mesures.
+
+
+##### Reliefs et verre (2026-12-14, suite)
+
+Retour joueur, capture de la tenue Auditeur en jeu à l'appui : « c'est tout lisse, on s'y retrouve pas ». Les couleurs
+étaient justes, mais rien ne dessinait les formes. Le jeu les porte dans trois textures que la cabine ignorait :
+- **Relief propre de chaque pièce** (« Mesh Normal » du matériau, `T_SK_…_N`) : plis, coutures, biseaux des plaques,
+  côtes du plastron. Format du jeu : relief X/Y en rouge/vert (Z à reconstruire, le bleu n'est PAS la profondeur, ≈ 127 à
+  plat) et **occlusion ambiante en alpha**. Nouveau mode `DuneExtract --reliefs` : JPEG R = X, V = Y, B = occlusion,
+  1024 px pour les tenues, 512 px pour les armes, dans `cabine/models/reliefs/`. Le modèle garde ses UV propres en
+  `TEXCOORD_1` et le nom de sa carte (`extras.relief`) ; `planner_mesh.js` reconstruit Z et lit l'occlusion en bleu.
+- **Relief des matières** (« Layer Normal » par couche : grain du cuir, tissage, caoutchouc), et « Surface Edge - Normal »
+  là où le matériau lui donne une force : c'est le **matelassage en losanges** du pantalon des Convoyeurs d'eau / Auditeur
+  (`T_MLS_Fabic_Neut_Quilt_Pattern_02_N`, force 2). 256 px, dans `cabine/models/couches_n/`, listés dans `couches.json`
+  (`normales`) ; forces « Layer Normal Strength » du jeu (`ns`). Repère tangent tiré des dérivées (pas de tangentes).
+- **Verre** : couches au préréglage `MLP_Glass_*` (visières), marquées `v` ; rendues sombres et lisses, comme le verre
+  teinté du jeu (la visière de l'Auditeur était blanche, elle est noire sur l'icône).
+- Vérifié dans Claude in Chrome sur l'Auditeur : matelassage visible et à l'échelle (≈ 7 losanges sur la cuisse, 5-6 en jeu ;
+  « Surface Edge - Tiling Bias » 0,9 non appliqué), biseaux éclairés du bon côté, visière noire, aucune erreur.
+- Les bleus clairs du jeu sont justes : les icônes de l'Auditeur (teinture Kenola) ont les mêmes ; l'écran de personnage du
+  jeu est simplement plus sombre.
+- Poids : 19 Mo de reliefs de pièce (148 tenues, 10 armes) + 0,7 Mo de reliefs de matière ; chargés pièce par pièce, seulement pour
+  ce qui est affiché (~1 Mo pour une tenue complète). Les armes ont rarement un « Mesh Normal » dans le jeu (vide sur la
+  plupart) : elles gardent le relief des matières. Chemins du jeu à la casse fausse (« textures » au lieu de « Textures »,
+  distilles CHOAM et Convoyeurs) retrouvés sans tenir compte de la casse.
 ---
 
 ### Retours de Soirée — Épice (`epice/debrief.html`)
@@ -2143,9 +2417,8 @@ Passe « Modèles 3D » en fin de `build_apercu_polarcap.js` :
     par classe d'armure (37 maisons).
   - Teinture par défaut d'un objet : `CDT_BaseItems.DefaultCustomization.DyePack`.
     Exemples : `DA_DyePack_PolarGuards` pour la version de base, `Kenola` / `Tsei` / `Maask`… pour les uniques.
-  - **Ce qui manque** : quelle couleur (1 à 5) va sur quelle couche de l'armure. Le lien passe par Mutable (`MutableRowName`), compilé,
-    et les matériaux ne marquent « Tintable » que 2 couches de plastique.
-    Pour un rendu fidèle, il faudra caler la correspondance armure par armure contre les icônes teintes du jeu.
+  - ~~Ce qui manque : quelle couleur va sur quelle couche~~ **Trouvé le 2026-12-14** : `LayerCategories` des matériaux
+    (voir « Toutes les tenues et teintures » dans la section Optimiseur / cabine d'essayage).
   - `T_UI_Crafting_Icon_Modifier_Default_D`, `T_UI_PlaceholderIcon_D`, badge WIP.
   - L'icône de petite citerne sur les brevets `MTX_`/`Event_`/`Console_`.
   - 36 fiches concernées : la page rend leur vignette depuis le modèle 3D.

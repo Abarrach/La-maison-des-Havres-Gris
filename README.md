@@ -581,6 +581,16 @@ entière** d'une cellule (512 cm) dans le plan ou d'un niveau en hauteur.
   avant chaque mesure. Et se fier au **raycast** pour situer une pièce à l'écran, pas à une
   projection maison — les deux divergeaient d'une cellule.
 
+**Exporter / Importer un plan en fichier (2026-12-13) :** boutons **⬇ Exporter** et **⬆ Importer** dans la
+barre du bas du planner du site, à côté de Sauvegarder / Mes plans / Partager. Même format que l'édition publique
+(`{ app: 'dunemap-base-planner', format: 1, data }`, ou `data` brut), donc un plan passe d'une édition à l'autre.
+L'import demande confirmation, puis appelle `bpResetPlan()` avant `bpApplyPlanData()` : le plan importé est un
+**nouveau** plan, « Sauvegarder » en crée un au lieu d'écraser le plan serveur qui était ouvert. Code dans le
+`<script>` inline de `base_planner.html` (aucun changement de `base_planner.js`, donc pas de cache à monter).
+`tools/build_planner_standalone.js` retire ces boutons de l'édition publique, qui a les siens.
+Premier usage : une base générée hors du planner (« Spirale de Givre », Fosse Polaire) dont chaque pièce a été
+posée par `socketEngine.snapCandidates()` dans la page, puis exportée dans ce format.
+
 **Lot 38 — ergonomie de pose (comparaison avec `tinkertownhq.com/dune-base-builder`) :**
 - **Budget de stabilité corrigé : 9 pas, pas 10.** L'ancienne valeur additionnait les 9 pièces portées
   *et* la pièce de soubassement qui les ancre — or celle-ci est l'ancre, pas un pas. Valeur confirmée

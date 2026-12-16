@@ -55,7 +55,7 @@ html = remplacer(html, /<a href="account\.html" class="user-account-widget"[\s\S
   'compte + Menu');
 html = remplacer(html, /<script>\(function\(\)\{var u=localStorage\.getItem\("user"\)[^\n]*<\/script>\n?/,
   '', 'script du pseudo');
-html = remplacer(html, /[ \t]*<button[^>]*id="btn-save-plan"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-my-plans"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-share-plan"[^>]*>[^<]*<\/button>/,
+html = remplacer(html, /[ \t]*<button[^>]*id="btn-save-plan"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-my-plans"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-share-plan"[^>]*>[^<]*<\/button>(?:\n[ \t]*<button[^>]*id="btn-file-(?:export|import)"[^>]*>[^<]*<\/button>|\n[ \t]*<input[^>]*id="file-import-input"[^>]*>)*/,
   `    <button class="bp-action-btn share" id="btn-share-link" title="Copier un lien qui contient ce plan">🔗 Partager le lien</button>
     <button class="bp-action-btn primary" id="btn-export-plan" title="Télécharger ce plan en fichier .json">⬇ Exporter</button>
     <button class="bp-action-btn secondary" id="btn-import-plan" title="Charger un plan depuis un fichier .json">⬆ Importer</button>

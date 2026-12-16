@@ -1850,6 +1850,9 @@
     <button class="bp-action-btn primary" id="btn-save-plan">Sauvegarder</button>
     <button class="bp-action-btn secondary" id="btn-my-plans">Mes plans</button>
     <button class="bp-action-btn share" id="btn-share-plan">Partager</button>
+    <button class="bp-action-btn secondary" id="btn-file-export" data-tip="Télécharger ce plan en fichier .json">⬇ Exporter</button>
+    <button class="bp-action-btn secondary" id="btn-file-import" data-tip="Charger un plan depuis un fichier .json (export du planner ou de l'édition publique)">⬆ Importer</button>
+    <input type="file" id="file-import-input" accept="application/json,.json" hidden>
   </div>
 
 </footer>
@@ -2056,6 +2059,43 @@
   document.getElementById('btn-share-plan').addEventListener('click', function() {
     if (typeof bpOpenShareModal === 'function') return bpOpenShareModal();
     document.getElementById('modal-share').classList.add('open');
+  });
+  // Fichier .json : même format que l'édition publique ({ app, format, data } ou data brut),
+  // pour passer un plan d'une édition à l'autre ou en recevoir un tout fait.
+  document.getElementById('btn-file-export').addEventListener('click', function() {
+    if (typeof window.bpSerializePlanData !== 'function') { alert('Module non chargé — recharge la page (Ctrl+F5).'); return; }
+    var payload = { app: 'dunemap-base-planner', format: 1, exported_at: new Date().toISOString(), data: window.bpSerializePlanData() };
+    var url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'plan-base-dune-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  });
+  document.getElementById('btn-file-import').addEventListener('click', function() {
+    document.getElementById('file-import-input').click();
+  });
+  document.getElementById('file-import-input').addEventListener('change', function() {
+    var file = this.files && this.files[0];
+    this.value = '';   // permet de réimporter le même fichier
+    if (!file) return;
+    if (!confirm('Importer « ' + file.name + ' » remplace le plan affiché. Pense à sauvegarder le plan en cours avant si tu veux le garder.\n\nContinuer ?')) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var parsed = JSON.parse(e.target.result);
+        var data = (parsed && parsed.data) ? parsed.data : parsed;
+        if (!data || !Array.isArray(data.floors)) throw new Error('aucun étage trouvé (ce n\'est pas un plan du Constructeur de Base)');
+        if (typeof window.bpApplyPlanData !== 'function') { alert('Module non chargé — recharge la page (Ctrl+F5).'); return; }
+        // Plan importé = nouveau plan : on décroche l'éventuel plan serveur ouvert, sinon
+        // « Sauvegarder » écraserait ce dernier au lieu d'en créer un nouveau.
+        if (typeof window.bpResetPlan === 'function') window.bpResetPlan();
+        window.bpApplyPlanData(data);
+      } catch (err) {
+        alert('Fichier de plan invalide : ' + err.message);
+      }
+    };
+    reader.readAsText(file);
   });
   // Bouton Aide — légende des touches + tutoriel
   document.getElementById('tool-help').addEventListener('click', function() {

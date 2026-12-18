@@ -13,6 +13,8 @@
 .f-actu:hover { border-color: var(--accent); }
 .f-close { position: absolute; top: 12px; right: 56px; padding: 3px 10px; border-radius: 999px; background: #5a1d12; color: #ffd0c2; font-size: 12px; font-weight: 700; }
 
+.f-apercu { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--signal); background: rgba(10, 30, 48, .92); color: #cfe9ff; font-weight: 600; }
 .f-bloc { margin-bottom: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(20, 12, 6, .78); backdrop-filter: blur(6px); }
 .f-bloc h3 { margin: 0 0 10px; font-size: 15px; }
 .f-etiq { margin: 8px 0 6px; color: var(--text-2); font-size: 12px; font-weight: 600; }

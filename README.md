@@ -2852,6 +2852,19 @@ dans `users_SECURE_9x.json` (lié par discord_id) — mêmes règles que `dco_co
 inclure `discord_oauth.php` (il ouvre une session). Les fenêtres `confirm()` étant bloquées dans
 Discord, les confirmations sont des fenêtres maison.
 
+**Voir comme un membre** : bouton de la barre de composition ; la page s'affiche telle qu'un membre
+la voit (résumé Organisation au lieu des cases), avec la compo en cours. « Revenir à l'édition » en haut.
+
+**Sortie de démonstration** (`tools/sortie_demo.php`, en ligne de commande, **/v2 seulement**) : crée une
+sortie épice remplie — 16 inscrits fictifs sur tous les postes, chefs, base avancée, défense, groupes en jeu —
+et fait poster son encart par le bot, pour voir l'encart et l'interface comme un soir de grosse sortie.
+
+    php tools/sortie_demo.php --salon=<id du salon>   # crée et poste
+    php tools/sortie_demo.php --supprimer             # retire l'encart et les données
+
+Refuse de tourner hors d'un dossier `/v2/`, une seule démo à la fois, ne devient pas la sortie « vedette ».
+Inscrits fictifs : initiales en guise d'avatar ; les boutons de l'encart marchent pour les vrais comptes.
+
 **Infobulles** (`activite/infobulle.js`, chargé par `index.html`) : la version courte de dune-tip.js pour
 l'Activité (qui ne voit pas `/js`) — tout `[data-tip]`, plusieurs lignes, appui long au doigt, nom
 accessible prêté aux boutons qui n'affichent qu'une icône. Textes d'aide des rôles, groupes et postes

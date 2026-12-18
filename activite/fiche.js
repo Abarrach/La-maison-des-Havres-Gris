@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=9';
+import { api } from './discord.js?v=10';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -27,6 +27,7 @@ const sales = new Set();   // créneaux modifiés, pas encore enregistrés
 let choix = null;          // sélection en cours : { nom, slot } (slot = chemin d'origine, ou null pour la réserve)
 let brouillon = { poste: '', creneaux: null, chef: false };
 let modules = null;
+let apercuMembre = false;  // l'organisateur regarde la page comme un membre
 
 // confirm() est bloqué dans le cadre de Discord : petite fenêtre maison.
 function confirmer(texte, oui = 'Continuer') {
@@ -190,8 +191,16 @@ function dessiner() {
   const avant = $('.f-page', racine), res = $('.f-reserve', racine);
   const haut = avant ? avant.scrollTop : 0, resH = res ? res.scrollTop : 0, resG = res ? res.scrollLeft : 0;
   const page = el('div', 'f-page');
+  if (apercuMembre) {
+    const ban = el('div', 'f-apercu');
+    ban.append(el('span', null, '👁 Aperçu : la page telle qu\'un membre la voit (sans les outils de composition).'));
+    const ret = el('button', 's-chip', 'Revenir à l\'édition'); ret.type = 'button';
+    ret.onclick = () => { apercuMembre = false; dessiner(); };
+    ban.append(ret);
+    page.append(ban);
+  }
   page.append(entete(), reponse(), inscrits());
-  if (D.sortie.site) page.append(D.peut_composer ? editeur() : organisationLue());
+  if (D.sortie.site) page.append(D.peut_composer && !apercuMembre ? editeur() : organisationLue());
   racine.replaceChildren(page);
   page.scrollTop = haut;
   const r2 = $('.f-reserve', racine);
@@ -432,6 +441,8 @@ function editeur() {
   if (modules && modules.auto && modules.groupes) bt('✨ Proposer', 's-chip', proposer, 'Place les inscrits selon le poste choisi (créneaux compris). Rien n\'est enregistré avant « Enregistrer ».');
   if (modules && modules.groupes) bt('👥 Former les groupes', 's-chip', () => { compo.ingame = modules.groupes.build(compo); marquer(); dessiner(); }, 'Regroupe par quatre à partir des rôles : Récolte, Base, Défense, Patrouille…');
   bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; marquer(); dessiner(); });
+  bt('👁 Voir comme un membre', 's-chip', () => { apercuMembre = true; dessiner(); $('.f-page', racine).scrollTop = 0; },
+    'Affiche la page telle qu\'un membre la voit, avec la composition en cours (même non enregistrée).');
   const enr = bt(sales.size ? '💾 Enregistrer' : '✓ Enregistré', 's-publier f-enr', enregistrer);
   enr.disabled = !sales.size;
   tete.append(outils);

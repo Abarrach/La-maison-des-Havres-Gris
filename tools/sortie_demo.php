@@ -82,7 +82,9 @@ $compo = [
     'tactical_version' => 2,
     'commandement' => ['cs' => 'Aria', 'cdr' => 'Cyra', 'cp' => 'Elsk', 'cb' => 'Kael'],
     'base_avancee' => ['active' => true, 'constructeur' => 'Kael', 'buggy' => 'Lyss', 'sous_fief' => true, 'patrouilleurs' => ['Fenn', 'Gael']],
-    'briefing_notes' => "Couleurs de groupe — Récolte : jaune, Défense : bleu, Base : orange.\nRendez-vous à la base 15 min avant.",
+    'briefing_notes' => "Rendez-vous à la base 15 min avant.\nVocal : salon Sortie épice.",
+    // Couleurs de groupe par équipage (lues par l'Activité ; le site garde le champ tel quel).
+    'couleurs' => ['recolte' => ['jaune'], 'defense' => ['bleu'], 'patrouille' => 'rouge', 'base' => 'orange'],
     'recolte' => [['transporteur' => 'Aria', 'moissonneur' => 'Brann']],
     'defense' => [['nord' => $cardinal('Cyra', true, true), 'sud' => $cardinal('Dorin', false, true), 'est' => $cardinal('Hask', false, true),
                    'ouest' => $cardinal('Nesh'), 'assauts' => []]],

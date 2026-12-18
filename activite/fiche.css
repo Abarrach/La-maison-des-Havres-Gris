@@ -102,15 +102,36 @@ body.f-glisse, body.f-glisse * { cursor: grabbing !important; user-select: none;
 /* Schéma du dispositif (anneaux 3000 / 5000 m). */
 .f-dispo { min-width: 0; }
 .f-dispo-svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 4px auto 0; }
-.f-dispo-t { font: 600 18px/1 var(--font, system-ui), system-ui, sans-serif; fill: #e9eef5; paint-order: stroke; stroke: #0b0705; stroke-width: 5px; stroke-linejoin: round; }
+.f-dispo-t { font: 600 18px/1 var(--font, system-ui), system-ui, sans-serif; paint-order: stroke; stroke: #0b0705; stroke-width: 5px; stroke-linejoin: round; }
 .f-dispo-anneau { font-size: 16px; font-weight: 700; }
 .f-dispo-champ { font-size: 26px; stroke: none; }
 .f-dispo-rec { font-size: 15px; }
 .f-dispo-pied { font-size: 15px; }
+.f-dispo-lettre { fill: #ffcf70; font-weight: 800; }
+
+/* Couleurs de groupe + consignes, à côté du schéma. */
+.f-dispo-corps { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: center; }
+.f-dispo-corps.seul { grid-template-columns: 1fr; }
+.f-legende { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(11, 7, 5, .62); min-width: 0; }
+.f-legende-titre { margin: 2px 0 3px; color: var(--accent-hi); font-size: 12.5px; font-weight: 700; }
+.f-legende-titre:not(:first-child) { margin-top: 10px; }
+.f-coul { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; }
+button.f-coul { cursor: pointer; }
+button.f-coul:hover, button.f-coul[aria-expanded="true"] { background: rgba(255, 255, 255, .06); }
+.f-coul-lib { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-coul-nom { color: var(--text-2); font-size: 12px; }
+.f-pastille { flex: none; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .28); }
+.f-pastille.vide { border-style: dashed; background: transparent; }
+.f-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 8px 30px; }
+.f-palette .f-pastille { width: 22px; height: 22px; cursor: pointer; }
+.f-palette .f-pastille.choisie { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.f-consignes { padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 6px; background: rgba(235, 164, 67, .09); color: var(--text); font-size: 13.5px; line-height: 1.5; white-space: pre-line; }
+.f-legende .f-notes { min-height: 96px; }
 
 @media (max-width: 760px) {
   .f-boussole { grid-template-columns: 1fr; grid-template-areas: "n" "o" "e" "s"; }
   .f-cmp-c { display: none; }
+  .f-dispo-corps { grid-template-columns: 1fr; }
   .f-dispo-t { font-size: 24px; }
   .f-page { padding: 0 10px 24px; }
   .f-entete { min-height: 120px; padding: 14px; }

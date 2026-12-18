@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=12';
+import { api } from './discord.js?v=13';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -27,7 +27,8 @@ const sales = new Set();   // créneaux modifiés, pas encore enregistrés
 let choix = null;          // sélection en cours : { nom, slot } (slot = chemin d'origine, ou null pour la réserve)
 let brouillon = { poste: '', creneaux: null, chef: false };
 let modules = null;
-let apercuMembre = false;  // l'organisateur regarde la page comme un membre
+let apercuMembre = false;
+let paletteOuverte = null;  // équipage dont on choisit la couleur (éditeur)  // l'organisateur regarde la page comme un membre
 
 // confirm() est bloqué dans le cadre de Discord : petite fenêtre maison.
 function confirmer(texte, oui = 'Continuer') {
@@ -376,14 +377,91 @@ function svg(nom, attrs, texte) {
 const court = (s, n = 14) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const TEINTE = { recolte: '#e8b44a', defense: '#5aa9e6', patrouille: '#e0604a', reperage: '#b9a6e0' };
 
+// Couleurs de groupe par équipage (compo.couleurs, champ que le site conserve tel quel) :
+// { recolte: [..par groupe récolte], defense: [..par escouade], patrouille: '', base: '' }.
+const COULEURS = [['jaune', 'Jaune', '#f2c230'], ['orange', 'Orange', '#f08a24'], ['rouge', 'Rouge', '#e0483a'],
+  ['rose', 'Rose', '#e86aa6'], ['violet', 'Violet', '#9a6ee0'], ['bleu', 'Bleu', '#3d8fe0'], ['cyan', 'Cyan', '#38c6d9'],
+  ['vert', 'Vert', '#4cb85c'], ['blanc', 'Blanc', '#eef2f6']];
+const couleur = (id) => COULEURS.find(x => x[0] === id);
+function lireCoul(c, cle) {
+  const [t, i] = cle.split('.'); const v = (c.couleurs || {})[t];
+  return String((i == null ? v : Array.isArray(v) ? v[+i] : '') || '');
+}
+function ecrireCoul(c, cle, id) {
+  const [t, i] = cle.split('.');
+  if (!c.couleurs || typeof c.couleurs !== 'object') c.couleurs = {};
+  if (i == null) c.couleurs[t] = id;
+  else { if (!Array.isArray(c.couleurs[t])) c.couleurs[t] = []; while (c.couleurs[t].length <= +i) c.couleurs[t].push(''); c.couleurs[t][+i] = id; }
+}
+const teinte = (c, cle, defaut) => { const k = couleur(lireCoul(c, cle)); return k ? k[2] : defaut; };
+const qui = (l) => l.map(x => String(x || '').trim()).filter(Boolean).join(', ');
+function equipages(c) {
+  const l = [];
+  c.recolte.forEach((r, i) => l.push({ cle: 'recolte.' + i, lib: 'Récolte' + (c.recolte.length > 1 ? ' ' + (i + 1) : ''), qui: qui([r.transporteur, r.moissonneur]) }));
+  c.defense.forEach((sq, si) => l.push({ cle: 'defense.' + si, lib: 'Défense rapprochée' + (c.defense.length > 1 ? ' ' + (si + 1) : ''), qui: qui(DIRS.map(([k]) => sq[k] && sq[k].nom)) }));
+  l.push({ cle: 'patrouille', lib: 'Patrouille', qui: qui(c.distance.pilotes.map(p => p.nom)) });
+  if (c.base_avancee.active) l.push({ cle: 'base', lib: 'Base avancée', qui: qui([c.base_avancee.constructeur, c.base_avancee.buggy]) });
+  return l;
+}
+
+// Le panneau à côté du schéma : couleurs de groupe + consignes du soir, bien visibles.
+function panneauConsignes(c, edition) {
+  const p = el('aside', 'f-legende');
+  const eqs = equipages(c).filter(e => edition || lireCoul(c, e.cle));
+  if (eqs.length) {
+    const t = el('div', 'f-legende-titre', '🎨 Couleurs de groupe');
+    t.dataset.tip = edition ? 'La couleur de chaque équipage en jeu. Touche une ligne pour la choisir.' : 'La couleur de chaque équipage en jeu.';
+    p.append(t);
+  }
+  eqs.forEach(e => {
+    const id = lireCoul(c, e.cle), k = couleur(id);
+    const ligne = el(edition ? 'button' : 'div', 'f-coul');
+    const pastille = el('span', 'f-pastille' + (k ? '' : ' vide'));
+    if (k) pastille.style.background = k[2];
+    ligne.append(pastille, el('span', 'f-coul-lib', e.lib), el('span', 'f-coul-nom', k ? k[1] : 'choisir'));
+    if (e.qui) ligne.dataset.tip = e.qui;
+    if (edition) {
+      ligne.type = 'button';
+      ligne.setAttribute('aria-expanded', paletteOuverte === e.cle);
+      ligne.onclick = () => { paletteOuverte = paletteOuverte === e.cle ? null : e.cle; dessiner(); };
+    }
+    p.append(ligne);
+    if (edition && paletteOuverte === e.cle) {
+      const pal = el('div', 'f-palette');
+      const choisir = (v) => { ecrireCoul(c, e.cle, v); paletteOuverte = null; marquer(); dessiner(); };
+      COULEURS.forEach(([cid, lib, hex]) => {
+        const b = el('button', 'f-pastille' + (cid === id ? ' choisie' : ''));
+        b.type = 'button'; b.style.background = hex; b.dataset.tip = lib; b.setAttribute('aria-label', lib);
+        b.onclick = () => choisir(cid);
+        pal.append(b);
+      });
+      if (id) pal.append(petit('Aucune', () => {}, 'Retirer la couleur'));
+      if (id) pal.lastChild.onclick = () => choisir('');
+      p.append(pal);
+    }
+  });
+  if (edition) {
+    const t = el('div', 'f-legende-titre', '📣 Consignes du soir');
+    const notes = el('textarea', 's-zone f-notes');
+    notes.placeholder = 'Point de rendez-vous, consignes… Affichées aussi sur le site.';
+    notes.value = c.briefing_notes;
+    notes.oninput = () => { c.briefing_notes = notes.value; marquer(); majEnregistrer(); };
+    p.append(t, notes);
+  } else if (String(c.briefing_notes || '').trim()) {
+    p.append(el('div', 'f-legende-titre', '📣 Consignes du soir'), el('div', 'f-consignes', c.briefing_notes));
+  }
+  return p.childNodes.length ? p : null;
+}
+
 function dispositif(c) {
   const W = 820, H = 700, cx = W / 2, cy = H / 2, R5 = 310, R3 = Math.round(R5 * 3 / 5), RD = 78;
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'f-dispo-svg', role: 'img', 'aria-label': 'Schéma du dispositif' });
-  const anneau = (r, teinte, tiret) => s.append(svg('circle', { cx, cy, r, fill: 'none', stroke: teinte, 'stroke-opacity': .55, 'stroke-width': 2, 'stroke-dasharray': tiret }));
-  const texte = (x, y, t, o = {}) => s.append(svg('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'f-dispo-t' }, o), t));
-  anneau(R5, TEINTE.reperage, '3 9'); anneau(R3, TEINTE.patrouille, '10 8'); anneau(RD, TEINTE.defense, '');
+  const anneau = (r, tt, tiret) => s.append(svg('circle', { cx, cy, r, fill: 'none', stroke: tt, 'stroke-opacity': .55, 'stroke-width': 2, 'stroke-dasharray': tiret }));
+  const texte = (x, y, t, o = {}) => { const n = svg('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'f-dispo-t', fill: '#e9eef5' }, o), t); s.append(n); return n; };
+  const tPat = teinte(c, 'patrouille', TEINTE.patrouille);
+  anneau(R5, TEINTE.reperage, '3 9'); anneau(R3, tPat, '10 8'); anneau(RD, teinte(c, 'defense.0', TEINTE.defense), '');
   texte(cx, cy - R5 - 18, '👁️ Repérage ≈ 5000 m', { class: 'f-dispo-anneau', fill: TEINTE.reperage });
-  texte(cx, cy - R3 - 18, '🦅 Patrouille ≈ 3000 m', { class: 'f-dispo-anneau', fill: TEINTE.patrouille });
+  texte(cx, cy - R3 - 18, '🦅 Patrouille ≈ 3000 m', { class: 'f-dispo-anneau', fill: tPat });
   // Personnes sur un anneau, réparties en évitant le haut (où est le titre de l'anneau).
   const surAnneau = (noms, r, teinte, decal) => noms.forEach((n, i) => {
     const a = (-90 + (i + .5) * 360 / noms.length + decal) * Math.PI / 180, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
@@ -400,9 +478,9 @@ function dispositif(c) {
     if (pil.length > 1) {
       const x1 = cx + R3 * Math.cos(rad(a0)), y1 = cy + R3 * Math.sin(rad(a0)), a1 = a0 + pas * (pil.length - 1);
       s.append(svg('path', { d: `M${x1} ${y1} A${R3} ${R3} 0 0 1 ${cx + R3 * Math.cos(rad(a1))} ${cy + R3 * Math.sin(rad(a1))}`,
-        fill: 'none', stroke: TEINTE.patrouille, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-opacity': .3 }));
+        fill: 'none', stroke: tPat, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-opacity': .3 }));
     }
-    pil.forEach((_, i) => { const a = rad(a0 + i * pas); s.append(svg('circle', { cx: cx + R3 * Math.cos(a), cy: cy + R3 * Math.sin(a), r: 6, fill: TEINTE.patrouille })); });
+    pil.forEach((_, i) => { const a = rad(a0 + i * pas); s.append(svg('circle', { cx: cx + R3 * Math.cos(a), cy: cy + R3 * Math.sin(a), r: 6, fill: tPat })); });
     const xa = cx + R3 * Math.cos(rad(A)) + 16, ya = cy + R3 * Math.sin(rad(A)), h = 21;
     pil.forEach((n, i) => texte(xa, ya + (i - (pil.length - 1) / 2) * h, n, { 'text-anchor': 'start' }));
   }
@@ -421,29 +499,37 @@ function dispositif(c) {
   c.defense.forEach((sq, si) => DIRS.forEach(([k]) => {
     const d = sq[k] || {}; const [dx, dy, ancre] = POS[k];
     const a = Math.atan2(dy, dx) + (si ? Math.PI / 4 : 0), x = cx + RD * Math.cos(a), y = cy + RD * Math.sin(a);
-    s.append(svg('circle', { cx: x, cy: y, r: 7, fill: TEINTE.defense }));
+    s.append(svg('circle', { cx: x, cy: y, r: 7, fill: teinte(c, 'defense.' + si, TEINTE.defense) }));
     const nom = String(d.nom || '').trim();
     const L = { nord: 'N', sud: 'S', est: 'E', ouest: 'O' }[k] + (c.defense.length > 1 ? si + 1 : '');
-    const t = (nom ? L + ' · ' + court(nom, 12) : L) + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');
+    const reste = (nom ? ' ' + court(nom, 12) : '') + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');
     const co = Math.cos(a), so = Math.sin(a);
-    texte(x + (co > .3 ? 12 : co < -.3 ? -12 : 0), y + (Math.abs(co) <= .3 ? (so > 0 ? 20 : -20) : (si ? (so > 0 ? 14 : -14) : 0)), t,
+    // La lettre (N, S, E, O) dans la couleur de l'accent, le nom en clair : on la repère d'un coup d'œil.
+    const n = texte(x + (co > .3 ? 12 : co < -.3 ? -12 : 0), y + (Math.abs(co) <= .3 ? (so > 0 ? 20 : -20) : (si ? (so > 0 ? 14 : -14) : 0)), null,
       { 'text-anchor': co > .3 ? 'start' : co < -.3 ? 'end' : ancre, fill: nom ? '#e9eef5' : '#7d8a99' });
+    n.append(svg('tspan', { class: 'f-dispo-lettre' }, L), svg('tspan', {}, reste));
   }));
   // Le champ et la récolte au centre.
   s.append(svg('circle', { cx, cy, r: 26, fill: 'rgba(232,180,74,.18)', stroke: TEINTE.recolte, 'stroke-width': 2 }));
   texte(cx, cy + 1, '🌀', { class: 'f-dispo-champ' });
-  const rec = c.recolte.flatMap(r => [r.transporteur, r.moissonneur]).map(x => String(x || '').trim()).filter(Boolean);
-  if (rec.length) texte(cx, cy + 46, court(rec.join(' · '), 30), { fill: TEINTE.recolte, class: 'f-dispo-t f-dispo-rec' });
+  c.recolte.forEach((r, i) => {
+    const n = qui([r.transporteur, r.moissonneur]);
+    if (n) texte(cx, cy + 46 + i * 20, court(n.replace(', ', ' · '), 30), { fill: teinte(c, 'recolte.' + i, TEINTE.recolte), class: 'f-dispo-t f-dispo-rec' });
+  });
   const ba = c.base_avancee;
-  if (ba.active) texte(cx, H - 14, '🏗️ Base avancée près du champ' + ([ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).length ? ' : ' + [ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).map(x => court(x, 12)).join(', ') : ''), { fill: '#f0a24a', class: 'f-dispo-t f-dispo-pied' });
+  if (ba.active) texte(cx, H - 14, '🏗️ Base avancée près du champ' + ([ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).length ? ' : ' + [ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).map(x => court(x, 12)).join(', ') : ''), { fill: teinte(c, 'base', '#f0a24a'), class: 'f-dispo-t f-dispo-pied' });
   return s;
 }
 
-function blocDispositif(c) {
+function blocDispositif(c, edition) {
   const b = el('div', 'f-dispo');
   const t = el('div', 'f-sous-titre', '🗺️ Dispositif');
   t.dataset.tip = 'Le champ au centre, la Défense rapprochée en croix autour (N, S, E, O), la patrouille groupée à ≈ 3000 m (elle vole ensemble), les scouts à ≈ 5000 m.\nLes anneaux sont à l\'échelle ; la défense, collée au champ, est agrandie.\n🛡 Assaut · ⚔ CaC';
-  b.append(t, dispositif(c));
+  const corps = el('div', 'f-dispo-corps');
+  const pan = panneauConsignes(c, edition);
+  corps.append(dispositif(c));
+  if (pan) corps.append(pan); else corps.classList.add('seul');
+  b.append(t, corps);
   return b;
 }
 
@@ -462,7 +548,7 @@ function organisationLue() {
     cmd.forEach(([k, lib]) => { const n = c.commandement[k]; const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n), el('small', null, lib)); l.append(x); });
     b.append(l);
   }
-  b.append(blocDispositif(c));
+  b.append(blocDispositif(c, false));
   const g = el('div', 'f-groupes');
   groupes.forEach((gr, i) => {
     const carte = el('div', 'f-groupe');
@@ -471,7 +557,6 @@ function organisationLue() {
     g.append(carte);
   });
   b.append(g);
-  if (c.briefing_notes) b.append(el('p', 'f-desc', c.briefing_notes));
   return b;
 }
 
@@ -682,7 +767,7 @@ function plateau() {
     return groupe(lab.split(' · ')[0], g.membres.slice(0, 4).map((_, mi) => caseRole('', `ingame.${gi}.membres.${mi}`)),
       [petit('✕', () => c.ingame.splice(gi, 1), 'Retirer ce groupe')], lab.includes(' · ') ? 'Doit réunir : ' + lab.split(' · ')[1] : '');
   });
-  p.append(blocDispositif(c));
+  p.append(blocDispositif(c, true));
   const ig = el('div', 'f-ingame');
   const tig = el('div', 'f-sous-titre', '👥 Groupes en jeu (par 4)');
   tig.dataset.tip = 'Les groupes tels qu\'ils seront formés dans le jeu, quatre joueurs au plus.\n« Former les groupes » les déduit des rôles ; ajustables à la main.';
@@ -691,11 +776,6 @@ function plateau() {
   ig.append(gg, petit('+ Groupe', () => c.ingame.push({ label: 'Groupe ' + (c.ingame.length + 1), membres: ['', '', '', ''] })));
   p.append(ig);
 
-  const notes = el('textarea', 's-zone f-notes');
-  notes.placeholder = 'Consignes du soir (couleurs de groupe, point de rendez-vous…) — affichées aussi sur le site.';
-  notes.value = c.briefing_notes;
-  notes.oninput = () => { c.briefing_notes = notes.value; marquer(); majEnregistrer(); };
-  p.append(el('div', 'f-sous-titre', '📋 Consignes du soir'), notes);
   return p;
 }
 

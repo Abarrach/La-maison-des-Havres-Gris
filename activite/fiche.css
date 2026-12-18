@@ -90,7 +90,28 @@ body.f-glisse, body.f-glisse * { cursor: grabbing !important; user-select: none;
 .f-modal-boite p { margin: 0; }
 .f-modal-boite .f-actions { justify-content: flex-end; }
 
+/* Défense rapprochée en croix (boussole du site) : N en haut, O / E sur les côtés, S en bas. */
+.f-plateau > .f-def, .f-plateau > .f-dispo { grid-column: 1 / -1; }
+.f-boussole { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: ". n ." "o c e" ". s ."; gap: 6px 10px; }
+.f-boussole .f-case-role { flex-wrap: wrap; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: rgba(90, 169, 230, .06); }
+.f-boussole .f-lib { width: 100%; text-align: center; color: #8cc4ef; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+.f-cmp-nord { grid-area: n; } .f-cmp-sud { grid-area: s; } .f-cmp-est { grid-area: e; } .f-cmp-ouest { grid-area: o; }
+.f-cmp-c { grid-area: c; display: grid; place-items: center; font-size: 26px; border: 1px dashed var(--line-strong); border-radius: 50%; width: 64px; height: 64px; justify-self: center; align-self: center; }
+.f-def > .f-case-role { margin-top: 8px; }
+
+/* Schéma du dispositif (anneaux 3000 / 5000 m). */
+.f-dispo { min-width: 0; }
+.f-dispo-svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 4px auto 0; }
+.f-dispo-t { font: 600 18px/1 var(--font, system-ui), system-ui, sans-serif; fill: #e9eef5; paint-order: stroke; stroke: #0b0705; stroke-width: 5px; stroke-linejoin: round; }
+.f-dispo-anneau { font-size: 16px; font-weight: 700; }
+.f-dispo-champ { font-size: 26px; stroke: none; }
+.f-dispo-rec { font-size: 15px; }
+.f-dispo-pied { font-size: 15px; }
+
 @media (max-width: 760px) {
+  .f-boussole { grid-template-columns: 1fr; grid-template-areas: "n" "o" "e" "s"; }
+  .f-cmp-c { display: none; }
+  .f-dispo-t { font-size: 24px; }
   .f-page { padding: 0 10px 24px; }
   .f-entete { min-height: 120px; padding: 14px; }
   .f-entete h2 { font-size: 20px; }

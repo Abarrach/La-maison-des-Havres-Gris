@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=10';
+import { api } from './discord.js?v=11';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -120,8 +120,8 @@ const AIDE_ROLE = {
   'Est': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
   'Ouest': 'Défenseur cardinal : un des quatre ornis postés autour du champ.',
   'Assaut': 'Pilote d\'assaut de défense du transporteur, sous les ordres du CDR.\nRôle de confiance, attribué par l\'organisateur.',
-  'Pilote': 'Pilote de la patrouille aérienne : éloigne les ornis ennemis de la récolte.',
-  'Scout': 'Repérage : pousse plus loin que la patrouille pour trouver ou tromper l\'ennemi.\nLe premier scout est groupé avec le transporteur.',
+  'Pilote': 'Pilote de la patrouille aérienne, à ≈ 3000 m du champ : éloigne les ornis ennemis de la récolte.',
+  'Scout': 'Repérage, à ≈ 5000 m du champ : pousse plus loin que la patrouille pour trouver ou tromper l\'ennemi.\nLe premier scout est groupé avec le transporteur.',
   'Constructeur / pilote': 'Construit le point d\'appui près du champ (sous-fief disponible requis), pilote un buggy roquettes et démonte en fin d\'opération.',
   '2e pilote buggy': 'Second pilote de buggy roquettes de la base avancée.',
   'Patrouilleur': 'Un des deux pilotes de la patrouille groupés avec la base : ils gardent leur mission aérienne et attirent les ornis ennemis vers l\'appui des buggys.',
@@ -131,8 +131,8 @@ const AIDE_GROUPE = {
   'Commandement': 'Les chefs gardent leur rôle : un nom posé ici est COPIÉ, il ne quitte pas sa case.',
   'Récolte': 'Transporteur + moissonneur.\nDeux groupes récolte débloquent une seconde escouade de défense.',
   'Défense rapprochée': 'Quatre ornis cardinaux autour du champ, sous les ordres du CDR.\nAu moins un cardinal en 🛡 Assaut.',
-  'Patrouille': 'Pilotes d\'ornithoptère en patrouille aérienne autour de la récolte.\n⚔ = pilote qui combat aussi au corps à corps.',
-  'Repérage': 'Scouts : ils poussent plus loin que la patrouille.',
+  'Patrouille': 'Pilotes d\'ornithoptère en patrouille aérienne autour de la récolte, à ≈ 3000 m du champ.\n⚔ = pilote qui combat aussi au corps à corps.',
+  'Repérage': 'Scouts, à ≈ 5000 m du champ : ils poussent plus loin que la patrouille.',
   'Base avancée': 'Optionnelle, sous la conduite du Chef de base : point d\'appui près du champ, stock intermédiaire, appui des buggys roquettes.\nGroupe en jeu : les deux équipiers de base + deux patrouilleurs.',
 };
 const AIDE_POSTE = {
@@ -362,6 +362,69 @@ function inscrits() {
 }
 
 // ---------------------------------------------------------------- Organisation (lecture)
+// ---------------------------------------------------------------- Schéma du dispositif
+// Le champ au centre, la défense rapprochée en croix tout près (comme la boussole du site),
+// la patrouille sur l'anneau des ≈ 3000 m, les scouts sur celui des ≈ 5000 m.
+// Anneaux à l'échelle entre eux ; la défense, collée au champ, est agrandie pour être lisible.
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svg(nom, attrs, texte) {
+  const n = document.createElementNS(SVGNS, nom);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (texte != null) n.textContent = texte;
+  return n;
+}
+const court = (s, n = 14) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const TEINTE = { recolte: '#e8b44a', defense: '#5aa9e6', patrouille: '#e0604a', reperage: '#b9a6e0' };
+
+function dispositif(c) {
+  const W = 820, H = 700, cx = W / 2, cy = H / 2, R5 = 310, R3 = Math.round(R5 * 3 / 5), RD = 78;
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'f-dispo-svg', role: 'img', 'aria-label': 'Schéma du dispositif' });
+  const anneau = (r, teinte, tiret) => s.append(svg('circle', { cx, cy, r, fill: 'none', stroke: teinte, 'stroke-opacity': .55, 'stroke-width': 2, 'stroke-dasharray': tiret }));
+  const texte = (x, y, t, o = {}) => s.append(svg('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'f-dispo-t' }, o), t));
+  anneau(R5, TEINTE.reperage, '3 9'); anneau(R3, TEINTE.patrouille, '10 8'); anneau(RD, TEINTE.defense, '');
+  texte(cx, cy - R5 - 18, '👁️ Repérage ≈ 5000 m', { class: 'f-dispo-anneau', fill: TEINTE.reperage });
+  texte(cx, cy - R3 - 18, '🦅 Patrouille ≈ 3000 m', { class: 'f-dispo-anneau', fill: TEINTE.patrouille });
+  // Personnes sur un anneau, réparties en évitant le haut (où est le titre de l'anneau).
+  const surAnneau = (noms, r, teinte, decal) => noms.forEach((n, i) => {
+    const a = (-90 + (i + .5) * 360 / noms.length + decal) * Math.PI / 180, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+    s.append(svg('circle', { cx: x, cy: y, r: 6, fill: teinte }));
+    const co = Math.cos(a);
+    texte(x + (co > .3 ? 12 : co < -.3 ? -12 : 0), y + (Math.abs(co) <= .3 ? (Math.sin(a) > 0 ? 20 : -20) : 0), court(n),
+      { 'text-anchor': co > .3 ? 'start' : co < -.3 ? 'end' : 'middle' });
+  });
+  const noms = (l) => l.map(x => String((x && x.nom) || '').trim()).filter(Boolean);
+  surAnneau(c.distance.pilotes.filter(p => String(p.nom || '').trim()).map(p => p.nom.trim() + (p.cac ? ' ⚔' : '')), R3, TEINTE.patrouille, 0);
+  surAnneau(noms(c.recon.scouts), R5, TEINTE.reperage, 24);
+  // Défense en croix ; une 2e escouade se place sur les diagonales.
+  const POS = { nord: [0, -1, 'middle'], sud: [0, 1, 'middle'], est: [1, 0, 'start'], ouest: [-1, 0, 'end'] };
+  c.defense.forEach((sq, si) => DIRS.forEach(([k]) => {
+    const d = sq[k] || {}; const [dx, dy, ancre] = POS[k];
+    const a = Math.atan2(dy, dx) + (si ? Math.PI / 4 : 0), x = cx + RD * Math.cos(a), y = cy + RD * Math.sin(a);
+    s.append(svg('circle', { cx: x, cy: y, r: 7, fill: TEINTE.defense }));
+    const nom = String(d.nom || '').trim();
+    const t = (nom ? court(nom, 12) : k.charAt(0).toUpperCase()) + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');
+    const co = Math.cos(a), so = Math.sin(a);
+    texte(x + (co > .3 ? 12 : co < -.3 ? -12 : 0), y + (Math.abs(co) <= .3 ? (so > 0 ? 20 : -20) : (si ? (so > 0 ? 14 : -14) : 0)), t,
+      { 'text-anchor': co > .3 ? 'start' : co < -.3 ? 'end' : ancre, fill: nom ? '#e9eef5' : '#7d8a99' });
+  }));
+  // Le champ et la récolte au centre.
+  s.append(svg('circle', { cx, cy, r: 26, fill: 'rgba(232,180,74,.18)', stroke: TEINTE.recolte, 'stroke-width': 2 }));
+  texte(cx, cy + 1, '🌀', { class: 'f-dispo-champ' });
+  const rec = c.recolte.flatMap(r => [r.transporteur, r.moissonneur]).map(x => String(x || '').trim()).filter(Boolean);
+  if (rec.length) texte(cx, cy + 46, court(rec.join(' · '), 30), { fill: TEINTE.recolte, class: 'f-dispo-t f-dispo-rec' });
+  const ba = c.base_avancee;
+  if (ba.active) texte(cx, H - 14, '🏗️ Base avancée près du champ' + ([ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).length ? ' : ' + [ba.constructeur, ba.buggy].filter(x => String(x || '').trim()).map(x => court(x, 12)).join(', ') : ''), { fill: '#f0a24a', class: 'f-dispo-t f-dispo-pied' });
+  return s;
+}
+
+function blocDispositif(c) {
+  const b = el('div', 'f-dispo');
+  const t = el('div', 'f-sous-titre', '🗺️ Dispositif');
+  t.dataset.tip = 'Le champ au centre, la Défense rapprochée en croix autour, la patrouille à ≈ 3000 m, les scouts à ≈ 5000 m.\nLes anneaux sont à l\'échelle ; la défense, collée au champ, est agrandie.\n🛡 Assaut · ⚔ CaC';
+  b.append(t, dispositif(c));
+  return b;
+}
+
 function organisationLue() {
   const b = el('section', 'f-bloc');
   b.append(el('h3', null, '🧭 Organisation'));
@@ -377,6 +440,7 @@ function organisationLue() {
     cmd.forEach(([k, lib]) => { const n = c.commandement[k]; const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n), el('small', null, lib)); l.append(x); });
     b.append(l);
   }
+  b.append(blocDispositif(c));
   const g = el('div', 'f-groupes');
   groupes.forEach((gr, i) => {
     const carte = el('div', 'f-groupe');
@@ -528,7 +592,7 @@ function groupe(titre, contenu, actions, aide) {
   const g = el('div', 'f-groupe f-groupe-ed');
   const t = el('div', 'f-groupe-titre');
   const lib = el('span', null, titre);
-  const nu = titre.replace(/^\S+\s/, '').replace(/\s+\d+$/, '');
+  const nu = titre.split(' · ')[0].replace(/^\S+\s/, '').replace(/\s+\d+$/, '');
   if (aide || AIDE_GROUPE[nu]) lib.dataset.tip = aide || AIDE_GROUPE[nu];
   t.append(lib);
   if (actions) actions.forEach(a => t.append(a));
@@ -557,20 +621,27 @@ function plateau() {
       bascule('🛡', sq[k], 'assaut', '🛡 Assaut : au repli après une attaque, s\'interpose entre les tirs et le transporteur.\nAu moins un cardinal en Assaut ; cumulable avec CaC.'),
       bascule('⚔', sq[k], 'cac', '⚔ CaC : pilote d\'ornithoptère qui combat aussi au corps à corps.'),
     ] }));
-    sq.assauts.forEach((a, ai) => cases.push(caseRole('Assaut ' + (ai + 1), `defense.${si}.assauts.${ai}.nom`, { extra: [petit('−', () => sq.assauts.splice(ai, 1), 'Retirer')] })));
-    p.append(groupe('🔵 Défense rapprochée' + (c.defense.length > 1 ? ' ' + (si + 1) : ''), cases, [
+    // En croix, comme la boussole du site : N en haut, O et E sur les côtés, S en bas.
+    const croix = el('div', 'f-boussole');
+    cases.forEach((x, i) => { x.classList.add('f-cmp-' + DIRS[i][0]); croix.append(x); });
+    const centre = el('div', 'f-cmp-c', '🌀'); centre.dataset.tip = 'Le champ d\'épice : la récolte est au centre.';
+    croix.append(centre);
+    const assauts = sq.assauts.map((a, ai) => caseRole('Assaut ' + (ai + 1), `defense.${si}.assauts.${ai}.nom`, { extra: [petit('−', () => sq.assauts.splice(ai, 1), 'Retirer')] }));
+    const gd = groupe('🔵 Défense rapprochée' + (c.defense.length > 1 ? ' ' + (si + 1) : ''), [croix, ...assauts], [
       petit('+ Assaut', () => sq.assauts.push({ nom: '' }), 'Pilote d\'assaut de défense du transporteur'),
       ...(si === c.defense.length - 1 && c.defense.length < 2 && c.recolte.length >= 2 ? [petit('+ Escouade', () => c.defense.push(escouade()), 'Seconde escouade : possible dès deux groupes récolte')] : []),
       ...(c.defense.length > 1 ? [petit('✕', () => c.defense.splice(si, 1), 'Retirer l\'escouade')] : []),
-    ]));
+    ]);
+    gd.classList.add('f-def');
+    p.append(gd);
   });
 
-  p.append(groupe('🦅 Patrouille', c.distance.pilotes.map((pi, i) => caseRole('Pilote ' + (i + 1), `distance.pilotes.${i}.nom`, { extra: [
+  p.append(groupe('🦅 Patrouille · ≈ 3000 m', c.distance.pilotes.map((pi, i) => caseRole('Pilote ' + (i + 1), `distance.pilotes.${i}.nom`, { extra: [
     bascule('⚔', pi, 'cac', 'Pilote ornithoptère + CaC'),
     ...(c.distance.pilotes.length > 1 ? [petit('−', () => c.distance.pilotes.splice(i, 1), 'Retirer')] : []),
   ] })), [petit('+ Pilote', () => c.distance.pilotes.push({ nom: '', faucon: false, passager: '', cac: false }))]));
 
-  p.append(groupe('👁️ Repérage', c.recon.scouts.length ? c.recon.scouts.map((s, i) => caseRole('Scout ' + (i + 1), `recon.scouts.${i}.nom`, { extra: [petit('−', () => c.recon.scouts.splice(i, 1), 'Retirer')] })) : [el('div', 'f-vide', 'Aucun scout.')],
+  p.append(groupe('👁️ Repérage · ≈ 5000 m', c.recon.scouts.length ? c.recon.scouts.map((s, i) => caseRole('Scout ' + (i + 1), `recon.scouts.${i}.nom`, { extra: [petit('−', () => c.recon.scouts.splice(i, 1), 'Retirer')] })) : [el('div', 'f-vide', 'Aucun scout.')],
     [petit('+ Scout', () => c.recon.scouts.push({ nom: '' }))]));
 
   const ba = c.base_avancee;
@@ -589,6 +660,7 @@ function plateau() {
     return groupe(lab.split(' · ')[0], g.membres.slice(0, 4).map((_, mi) => caseRole('', `ingame.${gi}.membres.${mi}`)),
       [petit('✕', () => c.ingame.splice(gi, 1), 'Retirer ce groupe')], lab.includes(' · ') ? 'Doit réunir : ' + lab.split(' · ')[1] : '');
   });
+  p.append(blocDispositif(c));
   const ig = el('div', 'f-ingame');
   const tig = el('div', 'f-sous-titre', '👥 Groupes en jeu (par 4)');
   tig.dataset.tip = 'Les groupes tels qu\'ils seront formés dans le jeu, quatre joueurs au plus.\n« Former les groupes » les déduit des rôles ; ajustables à la main.';

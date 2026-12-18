@@ -2852,6 +2852,13 @@ dans `users_SECURE_9x.json` (lié par discord_id) — mêmes règles que `dco_co
 inclure `discord_oauth.php` (il ouvre une session). Les fenêtres `confirm()` étant bloquées dans
 Discord, les confirmations sont des fenêtres maison.
 
+**Défense en croix et schéma du dispositif** : dans l'éditeur, les quatre cardinaux sont posés comme la
+boussole du site (N en haut, O / E sur les côtés, S en bas, le champ 🌀 au centre ; liste simple sur mobile).
+Un schéma « 🗺️ Dispositif » (éditeur et vue membre) montre le champ et la récolte au centre, la défense en
+croix autour (🛡 / ⚔), la patrouille sur l'anneau des ≈ 3000 m et les scouts sur celui des ≈ 5000 m ; les
+anneaux sont à l'échelle entre eux, la défense est agrandie pour rester lisible. Le membre voit ainsi qui
+tient chaque cardinal.
+
 **Voir comme un membre** : bouton de la barre de composition ; la page s'affiche telle qu'un membre
 la voit (résumé Organisation au lieu des cases), avec la compo en cours. « Revenir à l'édition » en haut.
 

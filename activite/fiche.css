@@ -110,7 +110,7 @@ body.f-glisse, body.f-glisse * { cursor: grabbing !important; user-select: none;
 .f-dispo-lettre { fill: #ffcf70; font-weight: 800; }
 
 /* Couleurs de groupe + consignes, à côté du schéma. */
-.f-dispo-corps { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: center; }
+.f-dispo-corps { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; align-items: center; }
 .f-dispo-corps.seul { grid-template-columns: 1fr; }
 .f-legende { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(11, 7, 5, .62); min-width: 0; }
 .f-legende-titre { margin: 2px 0 3px; color: var(--accent-hi); font-size: 12.5px; font-weight: 700; }
@@ -122,7 +122,13 @@ button.f-coul:hover, button.f-coul[aria-expanded="true"] { background: rgba(255,
 .f-coul-nom { color: var(--text-2); font-size: 12px; }
 .f-pastille { flex: none; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .28); }
 .f-pastille.vide { border-style: dashed; background: transparent; }
-.f-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 8px 30px; }
+.f-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 6px 5px 8px; }
+.f-palette-lib { width: 22px; color: var(--text-3); font-size: 11px; }
+.f-pastilles { flex: none; display: inline-flex; }
+.f-pastilles .f-pastille + .f-pastille { margin-left: -5px; }
+.f-coul-note { width: auto; margin: 0 0 4px 30px; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: rgba(0, 0, 0, .35); color: var(--text); font: inherit; font-size: 12.5px; }
+.f-coul-note:focus { outline: none; border-color: var(--accent); }
+.f-coul-com { margin: -2px 0 4px 36px; color: var(--text-2); font-size: 12.5px; font-style: italic; line-height: 1.35; }
 .f-palette .f-pastille { width: 22px; height: 22px; cursor: pointer; }
 .f-palette .f-pastille.choisie { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
 .f-consignes { padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 6px; background: rgba(235, 164, 67, .09); color: var(--text); font-size: 13.5px; line-height: 1.5; white-space: pre-line; }

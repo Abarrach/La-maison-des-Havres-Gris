@@ -84,7 +84,9 @@ $compo = [
     'base_avancee' => ['active' => true, 'constructeur' => 'Kael', 'buggy' => 'Lyss', 'sous_fief' => true, 'patrouilleurs' => ['Fenn', 'Gael']],
     'briefing_notes' => "Rendez-vous à la base 15 min avant.\nVocal : salon Sortie épice.",
     // Couleurs de groupe par équipage (lues par l'Activité ; le site garde le champ tel quel).
-    'couleurs' => ['recolte' => ['jaune'], 'defense' => ['bleu'], 'patrouille' => 'rouge', 'base' => 'orange'],
+    // Une couleur seule = une chaîne ; deux couleurs = premiere / seconde + un commentaire.
+    'couleurs' => ['recolte' => ['jaune'], 'defense' => [['premiere' => 'bleu', 'seconde' => 'blanc', 'note' => 'Bleu sur le nez, blanc sur les ailes']],
+                   'patrouille' => 'rouge', 'base' => 'orange'],
     'recolte' => [['transporteur' => 'Aria', 'moissonneur' => 'Brann']],
     'defense' => [['nord' => $cardinal('Cyra', true, true), 'sud' => $cardinal('Dorin', false, true), 'est' => $cardinal('Hask', false, true),
                    'ouest' => $cardinal('Nesh'), 'assauts' => []]],

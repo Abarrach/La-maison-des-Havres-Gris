@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=13';
+import { api } from './discord.js?v=14';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -383,17 +383,33 @@ const COULEURS = [['jaune', 'Jaune', '#f2c230'], ['orange', 'Orange', '#f08a24']
   ['rose', 'Rose', '#e86aa6'], ['violet', 'Violet', '#9a6ee0'], ['bleu', 'Bleu', '#3d8fe0'], ['cyan', 'Cyan', '#38c6d9'],
   ['vert', 'Vert', '#4cb85c'], ['blanc', 'Blanc', '#eef2f6']];
 const couleur = (id) => COULEURS.find(x => x[0] === id);
+// Une couleur seule s'écrit 'jaune' ; deux couleurs (souvent une par partie de l'orni) avec
+// leur commentaire : { premiere: 'jaune', seconde: 'bleu', note: 'bleu sur les ailes' }.
+// (Clés sans chiffre : le serveur n'accepte que [a-z_].)
 function lireCoul(c, cle) {
-  const [t, i] = cle.split('.'); const v = (c.couleurs || {})[t];
-  return String((i == null ? v : Array.isArray(v) ? v[+i] : '') || '');
+  const [t, i] = cle.split('.'); const v0 = (c.couleurs || {})[t];
+  const v = i == null ? v0 : Array.isArray(v0) ? v0[+i] : '';
+  if (v && typeof v === 'object') return { premiere: String(v.premiere || ''), seconde: String(v.seconde || ''), note: String(v.note || '') };
+  return { premiere: String(v || ''), seconde: '', note: '' };
 }
-function ecrireCoul(c, cle, id) {
+function ecrireCoul(c, cle, x) {
+  let { premiere = '', seconde = '', note = '' } = x;
+  if (!premiere && seconde) { premiere = seconde; seconde = ''; }
+  if (premiere === seconde) seconde = '';
+  if (!seconde) note = '';
+  const v = seconde ? { premiere, seconde, note: note.slice(0, 120) } : premiere;
   const [t, i] = cle.split('.');
   if (!c.couleurs || typeof c.couleurs !== 'object') c.couleurs = {};
-  if (i == null) c.couleurs[t] = id;
-  else { if (!Array.isArray(c.couleurs[t])) c.couleurs[t] = []; while (c.couleurs[t].length <= +i) c.couleurs[t].push(''); c.couleurs[t][+i] = id; }
+  if (i == null) c.couleurs[t] = v;
+  else { if (!Array.isArray(c.couleurs[t])) c.couleurs[t] = []; while (c.couleurs[t].length <= +i) c.couleurs[t].push(''); c.couleurs[t][+i] = v; }
 }
-const teinte = (c, cle, defaut) => { const k = couleur(lireCoul(c, cle)); return k ? k[2] : defaut; };
+const teinte = (c, cle, defaut) => { const k = couleur(lireCoul(c, cle).premiere); return k ? k[2] : defaut; };
+const teinte2 = (c, cle) => { const k = couleur(lireCoul(c, cle).seconde); return k ? k[2] : null; };
+// Point du schéma : 1re couleur au centre, 2e en anneau autour.
+const point = (c, cle, defaut, cx, cy, rr) => {
+  const t2 = teinte2(c, cle);
+  return svg('circle', Object.assign({ cx, cy, r: rr, fill: teinte(c, cle, defaut) }, t2 ? { stroke: t2, 'stroke-width': 3.5 } : {}));
+};
 const qui = (l) => l.map(x => String(x || '').trim()).filter(Boolean).join(', ');
 function equipages(c) {
   const l = [];
@@ -407,18 +423,21 @@ function equipages(c) {
 // Le panneau à côté du schéma : couleurs de groupe + consignes du soir, bien visibles.
 function panneauConsignes(c, edition) {
   const p = el('aside', 'f-legende');
-  const eqs = equipages(c).filter(e => edition || lireCoul(c, e.cle));
+  const eqs = equipages(c).filter(e => edition || lireCoul(c, e.cle).premiere);
   if (eqs.length) {
     const t = el('div', 'f-legende-titre', '🎨 Couleurs de groupe');
-    t.dataset.tip = edition ? 'La couleur de chaque équipage en jeu. Touche une ligne pour la choisir.' : 'La couleur de chaque équipage en jeu.';
+    t.dataset.tip = edition ? 'Une ou deux couleurs par équipage. Touche une ligne pour les choisir.\nAvec deux couleurs, un petit commentaire peut préciser où va chacune.' : 'La couleur de chaque équipage en jeu.';
     p.append(t);
   }
   eqs.forEach(e => {
-    const id = lireCoul(c, e.cle), k = couleur(id);
+    const v = lireCoul(c, e.cle), k1 = couleur(v.premiere), k2 = couleur(v.seconde);
     const ligne = el(edition ? 'button' : 'div', 'f-coul');
-    const pastille = el('span', 'f-pastille' + (k ? '' : ' vide'));
-    if (k) pastille.style.background = k[2];
-    ligne.append(pastille, el('span', 'f-coul-lib', e.lib), el('span', 'f-coul-nom', k ? k[1] : 'choisir'));
+    const pastilles = el('span', 'f-pastilles');
+    const pastille = el('span', 'f-pastille' + (k1 ? '' : ' vide'));
+    if (k1) pastille.style.background = k1[2];
+    pastilles.append(pastille);
+    if (k2) { const p2 = el('span', 'f-pastille'); p2.style.background = k2[2]; pastilles.append(p2); }
+    ligne.append(pastilles, el('span', 'f-coul-lib', e.lib), el('span', 'f-coul-nom', k1 ? k1[1] + (k2 ? ' / ' + k2[1] : '') : 'choisir'));
     if (e.qui) ligne.dataset.tip = e.qui;
     if (edition) {
       ligne.type = 'button';
@@ -427,17 +446,31 @@ function panneauConsignes(c, edition) {
     }
     p.append(ligne);
     if (edition && paletteOuverte === e.cle) {
-      const pal = el('div', 'f-palette');
-      const choisir = (v) => { ecrireCoul(c, e.cle, v); paletteOuverte = null; marquer(); dessiner(); };
-      COULEURS.forEach(([cid, lib, hex]) => {
-        const b = el('button', 'f-pastille' + (cid === id ? ' choisie' : ''));
-        b.type = 'button'; b.style.background = hex; b.dataset.tip = lib; b.setAttribute('aria-label', lib);
-        b.onclick = () => choisir(cid);
-        pal.append(b);
+      // Deux rangées : 1re couleur, 2e couleur (facultative). Le panneau reste ouvert.
+      const choisir = (champ, cid) => { const w = lireCoul(c, e.cle); w[champ] = cid; ecrireCoul(c, e.cle, w); marquer(); dessiner(); };
+      [['premiere', '1re'], ['seconde', '2e']].forEach(([champ, lib]) => {
+        if (champ === 'seconde' && !v.premiere) return;
+        const pal = el('div', 'f-palette');
+        pal.append(el('span', 'f-palette-lib', lib));
+        COULEURS.forEach(([cid, nom, hex]) => {
+          const bt = el('button', 'f-pastille' + (cid === v[champ] ? ' choisie' : ''));
+          bt.type = 'button'; bt.style.background = hex; bt.dataset.tip = nom; bt.setAttribute('aria-label', lib + ' couleur : ' + nom);
+          bt.onclick = () => choisir(champ, cid);
+          pal.append(bt);
+        });
+        if (v[champ]) { const x = el('button', 'f-mini', '✕'); x.type = 'button'; x.dataset.tip = champ === 'premiere' ? 'Retirer cette couleur' : 'Une seule couleur'; x.onclick = () => choisir(champ, ''); pal.append(x); }
+        p.append(pal);
       });
-      if (id) pal.append(petit('Aucune', () => {}, 'Retirer la couleur'));
-      if (id) pal.lastChild.onclick = () => choisir('');
-      p.append(pal);
+    }
+    // Deux couleurs : un petit commentaire dessous (où va chacune).
+    if (k2) {
+      if (edition) {
+        const n = el('input', 's-zone f-coul-note');
+        n.type = 'text'; n.maxLength = 120; n.value = v.note;
+        n.placeholder = 'Commentaire (ex. : ' + k1[1].toLowerCase() + ' sur le nez, ' + k2[1].toLowerCase() + ' sur les ailes)';
+        n.oninput = () => { const w = lireCoul(c, e.cle); w.note = n.value; ecrireCoul(c, e.cle, w); marquer(); majEnregistrer(); };
+        p.append(n);
+      } else if (v.note.trim()) p.append(el('div', 'f-coul-com', v.note));
     }
   });
   if (edition) {
@@ -480,7 +513,7 @@ function dispositif(c) {
       s.append(svg('path', { d: `M${x1} ${y1} A${R3} ${R3} 0 0 1 ${cx + R3 * Math.cos(rad(a1))} ${cy + R3 * Math.sin(rad(a1))}`,
         fill: 'none', stroke: tPat, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-opacity': .3 }));
     }
-    pil.forEach((_, i) => { const a = rad(a0 + i * pas); s.append(svg('circle', { cx: cx + R3 * Math.cos(a), cy: cy + R3 * Math.sin(a), r: 6, fill: tPat })); });
+    pil.forEach((_, i) => { const a = rad(a0 + i * pas); s.append(point(c, 'patrouille', TEINTE.patrouille, cx + R3 * Math.cos(a), cy + R3 * Math.sin(a), 6)); });
     const xa = cx + R3 * Math.cos(rad(A)) + 16, ya = cy + R3 * Math.sin(rad(A)), h = 21;
     pil.forEach((n, i) => texte(xa, ya + (i - (pil.length - 1) / 2) * h, n, { 'text-anchor': 'start' }));
   }
@@ -499,7 +532,7 @@ function dispositif(c) {
   c.defense.forEach((sq, si) => DIRS.forEach(([k]) => {
     const d = sq[k] || {}; const [dx, dy, ancre] = POS[k];
     const a = Math.atan2(dy, dx) + (si ? Math.PI / 4 : 0), x = cx + RD * Math.cos(a), y = cy + RD * Math.sin(a);
-    s.append(svg('circle', { cx: x, cy: y, r: 7, fill: teinte(c, 'defense.' + si, TEINTE.defense) }));
+    s.append(point(c, 'defense.' + si, TEINTE.defense, x, y, 7));
     const nom = String(d.nom || '').trim();
     const L = { nord: 'N', sud: 'S', est: 'E', ouest: 'O' }[k] + (c.defense.length > 1 ? si + 1 : '');
     const reste = (nom ? ' ' + court(nom, 12) : '') + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');

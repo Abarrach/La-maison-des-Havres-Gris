@@ -2863,9 +2863,11 @@ tient chaque cardinal.
 
 **Couleurs de groupe et consignes** : un panneau à côté du schéma donne la couleur de chaque équipage —
 chaque groupe Récolte, chaque escouade de Défense rapprochée, la Patrouille, la Base avancée si prévue — et
-les consignes du soir en évidence. L'organisateur touche une ligne pour choisir parmi 9 couleurs ; le schéma
-reprend aussitôt ces couleurs. Stockées dans la compo (`couleurs` : `recolte[]`, `defense[]`, `patrouille`,
-`base`), champ que le site conserve sans l'afficher. Les lettres N / S / E / O du schéma sont en doré.
+les consignes du soir en évidence. L'organisateur touche une ligne pour choisir une ou deux couleurs parmi 9 (souvent deux par orni) ;
+avec deux couleurs, un petit commentaire se saisit dessous (où va chacune), jamais avec une seule. Le schéma
+reprend aussitôt ces couleurs (la 2e en anneau autour des points). Stockées dans la compo (`couleurs` :
+`recolte[]`, `defense[]`, `patrouille`, `base` ; chaque valeur est `'jaune'` ou
+`{premiere, seconde, note}`), champ que le site conserve sans l'afficher. Les lettres N / S / E / O du schéma sont en doré.
 
 **Voir comme un membre** : bouton de la barre de composition ; la page s'affiche telle qu'un membre
 la voit (résumé Organisation au lieu des cases), avec la compo en cours. « Revenir à l'édition » en haut.

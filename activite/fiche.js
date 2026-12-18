@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=14';
+import { api } from './discord.js?v=15';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -28,7 +28,8 @@ let choix = null;          // sélection en cours : { nom, slot } (slot = chemin
 let brouillon = { poste: '', creneaux: null, chef: false };
 let modules = null;
 let apercuMembre = false;
-let paletteOuverte = null;  // équipage dont on choisit la couleur (éditeur)  // l'organisateur regarde la page comme un membre
+let paletteOuverte = null;  // équipage dont on choisit la couleur (éditeur)
+const paramsTouches = new Set();  // créneaux dont les couleurs ou les consignes ont été modifiées ici
 
 // confirm() est bloqué dans le cadre de Discord : petite fenêtre maison.
 function confirmer(texte, oui = 'Continuer') {
@@ -383,8 +384,9 @@ const COULEURS = [['jaune', 'Jaune', '#f2c230'], ['orange', 'Orange', '#f08a24']
   ['rose', 'Rose', '#e86aa6'], ['violet', 'Violet', '#9a6ee0'], ['bleu', 'Bleu', '#3d8fe0'], ['cyan', 'Cyan', '#38c6d9'],
   ['vert', 'Vert', '#4cb85c'], ['blanc', 'Blanc', '#eef2f6']];
 const couleur = (id) => COULEURS.find(x => x[0] === id);
-// Une couleur seule s'écrit 'jaune' ; deux couleurs (souvent une par partie de l'orni) avec
-// leur commentaire : { premiere: 'jaune', seconde: 'bleu', note: 'bleu sur les ailes' }.
+// Une couleur seule, sans commentaire, s'écrit 'jaune' ; sinon un objet (deux couleurs,
+// souvent une par partie de l'orni, et/ou un commentaire, ex. la teinte de maison) :
+// { premiere: 'jaune', seconde: 'bleu', note: 'bleu sur les ailes' }.
 // (Clés sans chiffre : le serveur n'accepte que [a-z_].)
 function lireCoul(c, cle) {
   const [t, i] = cle.split('.'); const v0 = (c.couleurs || {})[t];
@@ -396,8 +398,9 @@ function ecrireCoul(c, cle, x) {
   let { premiere = '', seconde = '', note = '' } = x;
   if (!premiere && seconde) { premiere = seconde; seconde = ''; }
   if (premiere === seconde) seconde = '';
-  if (!seconde) note = '';
-  const v = seconde ? { premiere, seconde, note: note.slice(0, 120) } : premiere;
+  if (!premiere) note = '';
+  note = note.slice(0, 120);
+  const v = (seconde || note.trim()) ? { premiere, seconde, note } : premiere;
   const [t, i] = cle.split('.');
   if (!c.couleurs || typeof c.couleurs !== 'object') c.couleurs = {};
   if (i == null) c.couleurs[t] = v;
@@ -426,7 +429,7 @@ function panneauConsignes(c, edition) {
   const eqs = equipages(c).filter(e => edition || lireCoul(c, e.cle).premiere);
   if (eqs.length) {
     const t = el('div', 'f-legende-titre', '🎨 Couleurs de groupe');
-    t.dataset.tip = edition ? 'Une ou deux couleurs par équipage. Touche une ligne pour les choisir.\nAvec deux couleurs, un petit commentaire peut préciser où va chacune.' : 'La couleur de chaque équipage en jeu.';
+    t.dataset.tip = edition ? 'Une ou deux couleurs par équipage. Touche une ligne pour les choisir.\nLe commentaire dessous précise la teinte (couleur de maison) ou où va chacune des deux.' : 'La couleur de chaque équipage en jeu.';
     p.append(t);
   }
   eqs.forEach(e => {
@@ -447,7 +450,7 @@ function panneauConsignes(c, edition) {
     p.append(ligne);
     if (edition && paletteOuverte === e.cle) {
       // Deux rangées : 1re couleur, 2e couleur (facultative). Le panneau reste ouvert.
-      const choisir = (champ, cid) => { const w = lireCoul(c, e.cle); w[champ] = cid; ecrireCoul(c, e.cle, w); marquer(); dessiner(); };
+      const choisir = (champ, cid) => { const w = lireCoul(c, e.cle); w[champ] = cid; ecrireCoul(c, e.cle, w); marquerParams(); dessiner(); };
       [['premiere', '1re'], ['seconde', '2e']].forEach(([champ, lib]) => {
         if (champ === 'seconde' && !v.premiere) return;
         const pal = el('div', 'f-palette');
@@ -462,13 +465,14 @@ function panneauConsignes(c, edition) {
         p.append(pal);
       });
     }
-    // Deux couleurs : un petit commentaire dessous (où va chacune).
-    if (k2) {
+    // Dès qu'il y a une couleur : un petit commentaire dessous (teinte de maison, où va chacune).
+    if (k1) {
       if (edition) {
         const n = el('input', 's-zone f-coul-note');
         n.type = 'text'; n.maxLength = 120; n.value = v.note;
-        n.placeholder = 'Commentaire (ex. : ' + k1[1].toLowerCase() + ' sur le nez, ' + k2[1].toLowerCase() + ' sur les ailes)';
-        n.oninput = () => { const w = lireCoul(c, e.cle); w.note = n.value; ecrireCoul(c, e.cle, w); marquer(); majEnregistrer(); };
+        n.placeholder = k2 ? 'Ex. : ' + k1[1].toLowerCase() + ' sur le nez, ' + k2[1].toLowerCase() + ' sur les ailes'
+          : 'Ex. : quelle couleur de maison';
+        n.oninput = () => { const w = lireCoul(c, e.cle); w.note = n.value; ecrireCoul(c, e.cle, w); marquerParams(); majEnregistrer(); };
         p.append(n);
       } else if (v.note.trim()) p.append(el('div', 'f-coul-com', v.note));
     }
@@ -478,7 +482,7 @@ function panneauConsignes(c, edition) {
     const notes = el('textarea', 's-zone f-notes');
     notes.placeholder = 'Point de rendez-vous, consignes… Affichées aussi sur le site.';
     notes.value = c.briefing_notes;
-    notes.oninput = () => { c.briefing_notes = notes.value; marquer(); majEnregistrer(); };
+    notes.oninput = () => { c.briefing_notes = notes.value; marquerParams(); majEnregistrer(); };
     p.append(t, notes);
   } else if (String(c.briefing_notes || '').trim()) {
     p.append(el('div', 'f-legende-titre', '📣 Consignes du soir'), el('div', 'f-consignes', c.briefing_notes));
@@ -568,8 +572,17 @@ function blocDispositif(c, edition) {
 
 function organisationLue() {
   const b = el('section', 'f-bloc');
-  b.append(el('h3', null, '🧭 Organisation'));
   const c = compos[cren] || compos[0];
+  const chef = D.peut_parametrer && !D.peut_composer && !!(D.compos && D.compos[String(cren)]);
+  if (chef) {
+    const tete = el('div', 'f-compo-tete');
+    const enr = el('button', 's-publier f-enr', sales.size ? '💾 Enregistrer' : '✓ Enregistré');
+    enr.type = 'button'; enr.disabled = !sales.size; enr.onclick = enregistrer;
+    const outils = el('div', 'f-actions'); outils.append(enr);
+    tete.append(el('h3', null, '🧭 Organisation'), outils);
+    const note = el('p', 'f-msg'); note.id = 'f-note';
+    b.append(tete, note, el('p', 'f-aide', '🎖️ Tu es chef sur cette sortie : tu règles les couleurs de groupe et les consignes du soir, à côté du schéma. Les rôles restent ceux de l\'organisateur.'));
+  } else b.append(el('h3', null, '🧭 Organisation'));
   const groupes = (c.ingame || []).filter(g => (g.membres || []).some(m => String(m || '').trim()));
   const cmd = [['cs', 'Chef de sortie'], ['cdr', 'Chef défense'], ['cp', 'Chef patrouille'], ['cb', 'Chef de base']]
     .filter(([k]) => String(c.commandement[k] || '').trim());
@@ -581,7 +594,7 @@ function organisationLue() {
     cmd.forEach(([k, lib]) => { const n = c.commandement[k]; const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n), el('small', null, lib)); l.append(x); });
     b.append(l);
   }
-  b.append(blocDispositif(c, false));
+  b.append(blocDispositif(c, chef));
   const g = el('div', 'f-groupes');
   groupes.forEach((gr, i) => {
     const carte = el('div', 'f-groupe');
@@ -634,6 +647,7 @@ function placements() {
 }
 
 function marquer() { sales.add(String(cren)); }
+function marquerParams() { marquer(); paramsTouches.add(String(cren)); }
 
 function editeur() {
   compo = compos[cren] = compos[cren] || normaliser(null);
@@ -644,7 +658,7 @@ function editeur() {
   const bt = (txt, cls, fn, tip) => { const x = el('button', cls, txt); x.type = 'button'; x.onclick = fn; if (tip) x.dataset.tip = tip; outils.append(x); return x; };
   if (modules && modules.auto && modules.groupes) bt('✨ Proposer', 's-chip', proposer, 'Place les inscrits selon le poste choisi (créneaux compris). Rien n\'est enregistré avant « Enregistrer ».');
   if (modules && modules.groupes) bt('👥 Former les groupes', 's-chip', () => { compo.ingame = modules.groupes.build(compo); marquer(); dessiner(); }, 'Regroupe par quatre à partir des rôles : Récolte, Base, Défense, Patrouille…');
-  bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; marquer(); dessiner(); });
+  bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes, co = compo.couleurs; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; if (co) compos[cren].couleurs = co; marquer(); dessiner(); });
   bt('👁 Voir comme un membre', 's-chip', () => { apercuMembre = true; dessiner(); $('.f-page', racine).scrollTop = 0; },
     'Affiche la page telle qu\'un membre la voit, avec la composition en cours (même non enregistrée).');
   const enr = bt(sales.size ? '💾 Enregistrer' : '✓ Enregistré', 's-publier f-enr', enregistrer);
@@ -896,6 +910,7 @@ async function proposer() {
     const { compo: c, journal } = modules.auto.proposer(compoVide(), cands, {});
     c.ingame = modules.groupes.build(c);
     c.briefing_notes = (compos[i] && compos[i].briefing_notes) || '';
+    if (compos[i] && compos[i].couleurs) c.couleurs = compos[i].couleurs;
     compos[i] = normaliser(c);
     sales.add(String(i));
     const nom = D.creneaux.length ? D.creneaux.find(x => x.i === i).court : 'Compo';
@@ -911,14 +926,30 @@ async function enregistrer() {
   let encartRate = false;
   for (const k of [...sales]) {
     if (n) { n.textContent = 'Enregistrement…'; n.className = 'f-msg'; }
-    const r = await api('compo', ctx.jeton, { id: sortieId, creneau: Number(k), assignation: compos[k] });
+    // L'organisateur envoie la compo entière ; s'il n'a touché ni aux couleurs ni aux
+    // consignes, le serveur garde celles enregistrées (un chef a pu les régler entre-temps).
+    // Un chef n'envoie que les couleurs et les consignes.
+    const r = D.peut_composer
+      ? await api('compo', ctx.jeton, { id: sortieId, creneau: Number(k), assignation: compos[k], garder_parametres: !paramsTouches.has(k) })
+      : await api('parametres', ctx.jeton, { id: sortieId, creneau: Number(k), couleurs: compos[k].couleurs || {}, briefing_notes: compos[k].briefing_notes || '' });
     if (r.error) { if (n) { n.textContent = r.error; n.className = 'f-msg f-err'; } return; }
     sales.delete(k);
+    paramsTouches.delete(k);
     if (!r.encart) encartRate = true;
   }
+  // Relire ce qui est enregistré : les réglages d'un chef (ou de l'organisateur) faits
+  // pendant ce temps apparaissent. Le brouillon d'inscription n'est pas touché.
+  const r = await api('voir', ctx.jeton, { id: sortieId });
+  if (!r.error) {
+    D = r;
+    compos = {};
+    for (const [k, v] of Object.entries(D.compos || {})) compos[k] = normaliser(v);
+    if (!compos[0]) compos[0] = normaliser(null);
+  }
   dessiner();
+  const quoi = D.peut_composer ? 'Composition enregistrée' : 'Couleurs et consignes enregistrées';
   const n2 = $('#f-note', racine);
   if (n2) n2.textContent = encartRate
-    ? 'Composition enregistrée (le site est à jour), mais l\'encart du salon n\'a pas pu être réécrit : il se mettra à jour au prochain clic dessus.'
-    : 'Composition enregistrée : l\'encart du salon et le site sont à jour.';
+    ? quoi + ' (le site est à jour), mais l\'encart du salon n\'a pas pu être réécrit : il se mettra à jour au prochain clic dessus.'
+    : quoi + ' : l\'encart du salon et le site sont à jour.';
 }

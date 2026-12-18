@@ -7,7 +7,7 @@
 // La création passe par sortie_api.php, qui réutilise le bot : même stockage, même
 // encart posté dans le salon, inscriptions par les boutons habituels.
 
-import { api } from './discord.js?v=14';
+import { api } from './discord.js?v=15';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

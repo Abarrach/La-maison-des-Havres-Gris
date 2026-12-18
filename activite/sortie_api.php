@@ -14,7 +14,11 @@
 //  POST ?action=voir      {jeton, id}  une sortie : inscrits (avatars), ma réponse,
 //                                      composition (épice), droit de la modifier
 //  POST ?action=inscrire  {jeton, id, statut, poste, creneaux, chef}
-//  POST ?action=compo     {jeton, id, creneau, assignation}   épice, créateur ou admin
+//  POST ?action=compo     {jeton, id, creneau, assignation, garder_parametres}
+//                                      épice, créateur ou admin
+//  POST ?action=parametres {jeton, id, creneau, couleurs, briefing_notes}
+//                                      couleurs de groupe + consignes seulement :
+//                                      créateur, admin ou chef nommé dans la compo
 //  GET  ?action=module&m=raid-auto|raid-groups   les modules de composition du site
 //                                      (epice/), relayés : une seule source
 //
@@ -176,6 +180,21 @@ function api_sortie(array $in, array $u): array {
 
 function api_peut_composer(array $s, array $u): bool {
     return !empty($u['admin']) || (string)($s['discord']['user_id'] ?? '') === $u['id'];
+}
+
+// Chef nommé au commandement (CS, CDR, CP, CB) d'un des créneaux : il règle les couleurs
+// de groupe et les consignes, pas les rôles. Les compos portent les noms d'inscription.
+function api_est_chef(array $s, array $u): bool {
+    $noms = [strtolower(trim((string)$u['name']))];
+    foreach ($s['signups'] ?? [] as $su) if ((string)($su['id'] ?? '') === $u['id']) $noms[] = strtolower(trim((string)($su['name'] ?? '')));
+    $compos = array_merge([$s['assignation'] ?? null], array_values(is_array($s['assignations'] ?? null) ? $s['assignations'] : []));
+    foreach ($compos as $c) {
+        foreach (['cs', 'cdr', 'cp', 'cb'] as $k) {
+            $n = strtolower(trim((string)($c['commandement'][$k] ?? '')));
+            if ($n !== '' && in_array($n, $noms, true)) return true;
+        }
+    }
+    return false;
 }
 
 // Nettoyage d'une compo reçue : même forme que celle du site (debrief.html la normalise
@@ -441,6 +460,7 @@ if ($action === 'voir') {
         'creneaux' => creneaux_sortie($s),
         'compos'   => $compos,
         'peut_composer' => !empty($t['site']) && api_peut_composer($s, $u),
+        'peut_parametrer' => !empty($t['site']) && (api_peut_composer($s, $u) || api_est_chef($s, $u)),
         'moi'      => $u,
     ]);
 }
@@ -496,15 +516,42 @@ if ($action === 'compo') {
     if ($k < 0 || ($k > 0 && !in_array($k, array_column($crens, 'i'), true))) api_out(400, ['error' => 'Créneau inconnu.']);
     if (!is_array($in['assignation'] ?? null) || strlen(json_encode($in['assignation'])) > 100000) api_out(400, ['error' => 'Composition illisible.']);
     $compo = api_compo_propre($in['assignation']);
+    $garder = !empty($in['garder_parametres']);
     // Même écriture que save_assign du site (apply_compos, ancien client) : le créneau 0
     // est `assignation`, les relèves d'un rally sont dans `assignations`.
-    $maj = mutate_sortie($s['id'], function (&$x) use ($k, $compo) {
+    $maj = mutate_sortie($s['id'], function (&$x) use ($k, $compo, $garder) {
+        // L'organisateur n'a pas touché aux couleurs ni aux consignes : on garde celles
+        // enregistrées, qu'un chef a pu régler entre-temps.
+        $avant = $k === 0 ? ($x['assignation'] ?? null) : ($x['assignations'][$k] ?? null);
+        if ($garder && is_array($avant)) foreach (['couleurs', 'briefing_notes'] as $p) if (array_key_exists($p, $avant)) $compo[$p] = $avant[$p];
         if ($k === 0) $x['assignation'] = $compo;
         else { $a = is_array($x['assignations'] ?? null) ? $x['assignations'] : []; $a[$k] = $compo; $x['assignations'] = $a; }
     });
     if (!$maj) api_out(404, ['error' => 'Cette activité n\'existe plus.']);
     $encart = sortie_maj_encart($maj);
     dlog('activite: compo ' . $s['id'] . ' créneau ' . $k . ' par ' . $u['name']);
+    api_out(200, ['ok' => true, 'encart' => $encart]);
+}
+
+if ($action === 'parametres') {
+    $u = api_utilisateur($in);
+    $s = api_sortie($in, $u);
+    if (empty(sortie_type($s['type'] ?? '')['site'])) api_out(400, ['error' => 'Les couleurs de groupe ne concernent que l\'épice.']);
+    if (!api_peut_composer($s, $u) && !api_est_chef($s, $u)) api_out(403, ['error' => 'Seuls l\'organisateur, les admins et les chefs règlent les couleurs et les consignes.']);
+    if (($s['statut'] ?? '') !== 'ouverte') api_out(409, ['error' => 'Cette activité est close.']);
+    $k = (int)($in['creneau'] ?? 0);
+    $avant = $k === 0 ? ($s['assignation'] ?? null) : ($s['assignations'][$k] ?? null);
+    if (!is_array($avant)) api_out(409, ['error' => 'La composition de ce créneau n\'est pas encore faite.']);
+    $coul = is_array($in['couleurs'] ?? null) && strlen(json_encode($in['couleurs'])) < 5000 ? api_compo_propre($in['couleurs']) : [];
+    $notes = api_txt($in['briefing_notes'] ?? '', 2000, true);
+    // Seuls ces deux champs bougent : les rôles restent ceux de l'organisateur.
+    $maj = mutate_sortie($s['id'], function (&$x) use ($k, $coul, $notes) {
+        if ($k === 0) { $x['assignation']['couleurs'] = $coul; $x['assignation']['briefing_notes'] = $notes; }
+        else { $x['assignations'][$k]['couleurs'] = $coul; $x['assignations'][$k]['briefing_notes'] = $notes; }
+    });
+    if (!$maj) api_out(404, ['error' => 'Cette activité n\'existe plus.']);
+    $encart = sortie_maj_encart($maj);
+    dlog('activite: couleurs/consignes ' . $s['id'] . ' créneau ' . $k . ' par ' . $u['name']);
     api_out(200, ['ok' => true, 'encart' => $encart]);
 }
 

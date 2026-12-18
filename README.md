@@ -2864,10 +2864,18 @@ tient chaque cardinal.
 **Couleurs de groupe et consignes** : un panneau à côté du schéma donne la couleur de chaque équipage —
 chaque groupe Récolte, chaque escouade de Défense rapprochée, la Patrouille, la Base avancée si prévue — et
 les consignes du soir en évidence. L'organisateur touche une ligne pour choisir une ou deux couleurs parmi 9 (souvent deux par orni) ;
-avec deux couleurs, un petit commentaire se saisit dessous (où va chacune), jamais avec une seule. Le schéma
+dès qu'une couleur est choisie, un petit commentaire se saisit dessous (quelle couleur de maison, où va chacune des deux). Le schéma
 reprend aussitôt ces couleurs (la 2e en anneau autour des points). Stockées dans la compo (`couleurs` :
-`recolte[]`, `defense[]`, `patrouille`, `base` ; chaque valeur est `'jaune'` ou
+`recolte[]`, `defense[]`, `patrouille`, `base` ; chaque valeur est `'jaune'` (une couleur sans commentaire) ou
 `{premiere, seconde, note}`), champ que le site conserve sans l'afficher. Les lettres N / S / E / O du schéma sont en doré.
+
+**Les chefs règlent couleurs et consignes** : un membre nommé au commandement (CS, CDR, CP, CB) d'un des
+créneaux voit le panneau en édition dans son résumé Organisation, avec son bouton Enregistrer — couleurs,
+commentaires, consignes du soir, rien d'autre (action `parametres` de `sortie_api.php`, qui ne réécrit que
+`couleurs` et `briefing_notes` d'un créneau déjà composé ; les rôles restent à l'organisateur et aux admins).
+Quand l'organisateur enregistre sans avoir touché à ces deux champs, le serveur garde ceux enregistrés
+(`garder_parametres`) : il n'écrase pas le réglage fait par un chef entre-temps. « Proposer » et « Vider »
+conservent aussi les couleurs.
 
 **Voir comme un membre** : bouton de la barre de composition ; la page s'affiche telle qu'un membre
 la voit (résumé Organisation au lieu des cases), avec la compo en cours. « Revenir à l'édition » en haut.

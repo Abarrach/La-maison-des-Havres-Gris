@@ -2013,6 +2013,29 @@ function sortie_maj_encart(array $sortie): bool {
     return discord_edit_message_api($sortie['discord']['channel_id'] ?? '', $sortie['discord']['message_id'] ?? '', build_sortie_message($sortie));
 }
 
+// Couleurs de groupe réglées dans l'Activité (compo.couleurs, cf. activite/fiche.js) : la
+// pastille de chaque couleur, et l'équipage d'un groupe en jeu d'après son libellé (ceux de
+// build() dans epice/raid-groups.js : « Récolte — 2 », « Défense rapprochée », « Patrouille »…).
+// Table DANS la fonction : en bibliothèque (DUNE_SORTIE_LIB), le fichier s'arrête avant son
+// routage et une constante déclarée plus bas n'existerait pas, les fonctions si.
+function sortie_couleur_groupe(array $c, string $lib): array {
+    static $emoji = ['jaune' => '🟡', 'orange' => '🟠', 'rouge' => '🔴', 'rose' => '🩷', 'violet' => '🟣',
+                     'bleu' => '🔵', 'cyan' => '🩵', 'vert' => '🟢', 'blanc' => '⚪'];
+    $co = is_array($c['couleurs'] ?? null) ? $c['couleurs'] : [];
+    $v = null;
+    if (preg_match('/^Récolte(?: — (\d+))?/u', $lib, $m))                 $v = ($co['recolte'] ?? [])[max(0, (int)($m[1] ?? 1) - 1)] ?? null;
+    elseif (preg_match('/^Défense rapprochée(?: — (\d+))?/u', $lib, $m))  $v = ($co['defense'] ?? [])[max(0, (int)($m[1] ?? 1) - 1)] ?? null;
+    elseif (strpos($lib, 'Base avancée') === 0)                          $v = $co['base'] ?? null;
+    elseif (strpos($lib, 'Patrouille') === 0)                            $v = $co['patrouille'] ?? null;
+    $p = is_array($v) ? (string)($v['premiere'] ?? '') : (string)$v;
+    $sec = is_array($v) ? (string)($v['seconde'] ?? '') : '';
+    $note = is_array($v) ? trim((string)($v['note'] ?? '')) : '';
+    $e = ($emoji[$p] ?? '') . ($emoji[$sec] ?? '');
+    // Le commentaire est saisi par un joueur : sans balises Markdown, sans saut de ligne.
+    $note = trim(preg_replace('/\s+/u', ' ', str_replace(['*', '_', '~', '`', '|', '>'], '', $note)));
+    return [$e, $e !== '' ? $note : ''];
+}
+
 // Champ(s) « Organisation » de l'encart épice : commandement + groupes en jeu de la compo
 // (celle du premier créneau sur un rally). Rien tant que la compo est vide. Un champ
 // d'encart plafonne à 1024 caractères : on coupe en plusieurs champs, 3 au plus.
@@ -2031,7 +2054,8 @@ function sortie_champs_organisation(array $sortie): array {
         $m = array_values(array_filter(array_map(function ($x) { return trim((string)$x); }, $g['membres'] ?? []), 'strlen'));
         if (!$m) continue;
         $lib = trim(explode(' · ', (string)($g['label'] ?? ''))[0]) ?: 'Groupe';
-        $lignes[] = '**' . $lib . '** — ' . implode(', ', $m);
+        [$pastilles, $note] = sortie_couleur_groupe($c, $lib);
+        $lignes[] = ($pastilles !== '' ? $pastilles . ' ' : '') . '**' . $lib . '** — ' . implode(', ', $m) . ($note !== '' ? ' · *' . $note . '*' : '');
     }
     if (!$lignes) return [];
     $nom = '🧭 Organisation';

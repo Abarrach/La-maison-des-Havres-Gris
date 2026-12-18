@@ -2868,6 +2868,10 @@ dès qu'une couleur est choisie, un petit commentaire se saisit dessous (quelle 
 reprend aussitôt ces couleurs (la 2e en anneau autour des points). Stockées dans la compo (`couleurs` :
 `recolte[]`, `defense[]`, `patrouille`, `base` ; chaque valeur est `'jaune'` (une couleur sans commentaire) ou
 `{premiere, seconde, note}`), champ que le site conserve sans l'afficher. Les lettres N / S / E / O du schéma sont en doré.
+L'**encart Discord** les reprend aussi : dans le champ « 🧭 Organisation », chaque groupe en jeu est précédé de ses
+pastilles (🟡🟠🔴🩷🟣🔵🩵🟢⚪) et suivi du commentaire en italique (`sortie_couleur_groupe()` de
+`epice/discord_sortie.php`, qui reconnaît l'équipage au libellé du groupe : Récolte — n, Défense rapprochée — n,
+Patrouille, Base avancée ; le Repérage n'a pas de couleur).
 
 **Chaque chef règle la couleur de son groupe** : un membre nommé au commandement d'un créneau déjà composé
 voit, dans son résumé Organisation, la ligne de SON groupe modifiable (couleurs + commentaire), avec son bouton

@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=16';
+import { api } from './discord.js?v=17';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -28,6 +28,14 @@ let choix = null;          // sélection en cours : { nom, slot } (slot = chemin
 let brouillon = { poste: '', creneaux: null, chef: false };
 let modules = null;
 let apercu = '';           // '' = édition ; 'membre' ou 'chef' : l'organisateur regarde la page comme eux
+let apercuRole = 'cs';     // aperçu « chef » : quel poste du commandement
+
+// Un chef règle les couleurs de SON groupe, rien d'autre (ni rôles, ni consignes). Le chef
+// de sortie dirige toute la sortie : toutes les couleurs, Récolte comprise (elle n'a pas de
+// chef à elle). Même table côté serveur (API_CHEF_GROUPES de sortie_api.php).
+const CHEF_GROUPES = { cs: ['recolte', 'defense', 'patrouille', 'base'], cdr: ['defense'], cp: ['patrouille'], cb: ['base'] };
+const CHEFS = [['cs', 'Chef de sortie'], ['cdr', 'Chef défense'], ['cp', 'Chef patrouille'], ['cb', 'Chef de base']];
+const NOM_GROUPE = { recolte: 'Récolte', defense: 'Défense rapprochée', patrouille: 'Patrouille', base: 'Base avancée' };
 let paletteOuverte = null;  // équipage dont on choisit la couleur (éditeur)
 const paramsTouches = new Set();  // créneaux dont les couleurs ou les consignes ont été modifiées ici
 
@@ -196,8 +204,18 @@ function dessiner() {
   if (apercu) {
     const ban = el('div', 'f-apercu');
     ban.append(el('span', null, apercu === 'chef'
-      ? '🎖️ Aperçu : la page telle qu\'un chef de section la voit (couleurs et consignes modifiables, pas les rôles).'
+      ? '🎖️ Aperçu : la page telle qu\'un chef la voit (la couleur de son groupe, rien d\'autre).'
       : '👁 Aperçu : la page telle qu\'un membre la voit (sans les outils de composition).'));
+    if (apercu === 'chef') {
+      const roles = el('div', 'f-puces');
+      CHEFS.forEach(([k, lib]) => {
+        const x = el('button', 's-chip', lib); x.type = 'button';
+        x.setAttribute('aria-pressed', apercuRole === k);
+        x.onclick = () => { apercuRole = k; paletteOuverte = null; dessiner(); };
+        roles.append(x);
+      });
+      ban.append(roles);
+    }
     const ret = el('button', 's-chip', 'Revenir à l\'édition'); ret.type = 'button';
     ret.onclick = () => { apercu = ''; dessiner(); };
     ban.append(ret);
@@ -426,9 +444,12 @@ function equipages(c) {
 }
 
 // Le panneau à côté du schéma : couleurs de groupe + consignes du soir, bien visibles.
+// edition : true (organisateur : tout), false (lecture), ou la liste des groupes qu'un chef
+// règle (['defense']…) : ses lignes seules sont modifiables, pas les consignes.
 function panneauConsignes(c, edition) {
   const p = el('aside', 'f-legende');
-  const eqs = equipages(c).filter(e => edition || lireCoul(c, e.cle).premiere);
+  const peut = (e) => edition === true || (Array.isArray(edition) && edition.includes(e.cle.split('.')[0]));
+  const eqs = equipages(c).filter(e => peut(e) || lireCoul(c, e.cle).premiere);
   if (eqs.length) {
     const t = el('div', 'f-legende-titre', '🎨 Couleurs de groupe');
     t.dataset.tip = edition ? 'Une ou deux couleurs par équipage. Touche une ligne pour les choisir.\nLe commentaire dessous précise la teinte (couleur de maison) ou où va chacune des deux.' : 'La couleur de chaque équipage en jeu.';
@@ -436,7 +457,8 @@ function panneauConsignes(c, edition) {
   }
   eqs.forEach(e => {
     const v = lireCoul(c, e.cle), k1 = couleur(v.premiere), k2 = couleur(v.seconde);
-    const ligne = el(edition ? 'button' : 'div', 'f-coul');
+    const ed = peut(e);
+    const ligne = el(ed ? 'button' : 'div', 'f-coul');
     const pastilles = el('span', 'f-pastilles');
     const pastille = el('span', 'f-pastille' + (k1 ? '' : ' vide'));
     if (k1) pastille.style.background = k1[2];
@@ -444,13 +466,13 @@ function panneauConsignes(c, edition) {
     if (k2) { const p2 = el('span', 'f-pastille'); p2.style.background = k2[2]; pastilles.append(p2); }
     ligne.append(pastilles, el('span', 'f-coul-lib', e.lib), el('span', 'f-coul-nom', k1 ? k1[1] + (k2 ? ' / ' + k2[1] : '') : 'choisir'));
     if (e.qui) ligne.dataset.tip = e.qui;
-    if (edition) {
+    if (ed) {
       ligne.type = 'button';
       ligne.setAttribute('aria-expanded', paletteOuverte === e.cle);
       ligne.onclick = () => { paletteOuverte = paletteOuverte === e.cle ? null : e.cle; dessiner(); };
     }
     p.append(ligne);
-    if (edition && paletteOuverte === e.cle) {
+    if (ed && paletteOuverte === e.cle) {
       // Deux rangées : 1re couleur, 2e couleur (facultative). Le panneau reste ouvert.
       const choisir = (champ, cid) => { const w = lireCoul(c, e.cle); w[champ] = cid; ecrireCoul(c, e.cle, w); marquerParams(); dessiner(); };
       [['premiere', '1re'], ['seconde', '2e']].forEach(([champ, lib]) => {
@@ -469,7 +491,7 @@ function panneauConsignes(c, edition) {
     }
     // Dès qu'il y a une couleur : un petit commentaire dessous (teinte de maison, où va chacune).
     if (k1) {
-      if (edition) {
+      if (ed) {
         const n = el('input', 's-zone f-coul-note');
         n.type = 'text'; n.maxLength = 120; n.value = v.note;
         n.placeholder = k2 ? 'Ex. : ' + k1[1].toLowerCase() + ' sur le nez, ' + k2[1].toLowerCase() + ' sur les ailes'
@@ -479,7 +501,7 @@ function panneauConsignes(c, edition) {
       } else if (v.note.trim()) p.append(el('div', 'f-coul-com', v.note));
     }
   });
-  if (edition) {
+  if (edition === true) {
     const t = el('div', 'f-legende-titre', '📣 Consignes du soir');
     const notes = el('textarea', 's-zone f-notes');
     notes.placeholder = 'Point de rendez-vous, consignes… Affichées aussi sur le site.';
@@ -575,15 +597,18 @@ function blocDispositif(c, edition) {
 function organisationLue() {
   const b = el('section', 'f-bloc');
   const c = compos[cren] || compos[0];
-  const chef = apercu === 'chef' || (D.peut_parametrer && !D.peut_composer && !!(D.compos && D.compos[String(cren)]));
-  if (chef) {
+  // Groupes dont on règle la couleur : ceux du poste choisi en aperçu, ou ceux dont on est
+  // vraiment chef sur ce créneau (déjà composé).
+  const chef = apercu === 'chef' ? CHEF_GROUPES[apercuRole]
+    : (!D.peut_composer && D.compos && D.compos[String(cren)] && (D.chef_de || {})[String(cren)]) || null;
+  if (chef && chef.length) {
     const tete = el('div', 'f-compo-tete');
     const enr = el('button', 's-publier f-enr', sales.size ? '💾 Enregistrer' : '✓ Enregistré');
     enr.type = 'button'; enr.disabled = !sales.size; enr.onclick = enregistrer;
     const outils = el('div', 'f-actions'); outils.append(enr);
     tete.append(el('h3', null, '🧭 Organisation'), outils);
     const note = el('p', 'f-msg'); note.id = 'f-note';
-    b.append(tete, note, el('p', 'f-aide', '🎖️ Tu es chef sur cette sortie : tu règles les couleurs de groupe et les consignes du soir, à côté du schéma. Les rôles restent ceux de l\'organisateur.'));
+    b.append(tete, note, el('p', 'f-aide', '🎖️ Tu es chef sur cette sortie : à côté du schéma, tu règles la couleur de ' + (chef.length > 1 ? 'chaque groupe' : 'ton groupe') + ' (' + chef.map(g => NOM_GROUPE[g]).join(', ') + '). Les rôles et les consignes restent ceux de l\'organisateur.'));
   } else b.append(el('h3', null, '🧭 Organisation'));
   const groupes = (c.ingame || []).filter(g => (g.membres || []).some(m => String(m || '').trim()));
   const cmd = [['cs', 'Chef de sortie'], ['cdr', 'Chef défense'], ['cp', 'Chef patrouille'], ['cb', 'Chef de base']]
@@ -596,7 +621,7 @@ function organisationLue() {
     cmd.forEach(([k, lib]) => { const n = c.commandement[k]; const su = m.get(cle(n)); const x = el('span', 'f-pers'); x.append(avatar(n, su && su.id), el('span', 'f-nom', n), el('small', null, lib)); l.append(x); });
     b.append(l);
   }
-  b.append(blocDispositif(c, chef));
+  b.append(blocDispositif(c, chef && chef.length ? chef : false));
   const g = el('div', 'f-groupes');
   groupes.forEach((gr, i) => {
     const carte = el('div', 'f-groupe');
@@ -663,8 +688,8 @@ function editeur() {
   bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes, co = compo.couleurs; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; if (co) compos[cren].couleurs = co; marquer(); dessiner(); });
   bt('👁 Voir comme un membre', 's-chip', () => { apercu = 'membre'; dessiner(); $('.f-page', racine).scrollTop = 0; },
     'Affiche la page telle qu\'un membre la voit, avec la composition en cours (même non enregistrée).');
-  bt('🎖️ Voir comme un chef', 's-chip', () => { apercu = 'chef'; dessiner(); $('.f-page', racine).scrollTop = 0; },
-    'Affiche la page telle qu\'un chef de section la voit (CS, CDR, CP, CB) : il règle les couleurs de groupe et les consignes, pas les rôles.');
+  bt('🎖️ Voir comme un chef', 's-chip', () => { apercu = 'chef'; paletteOuverte = null; dessiner(); $('.f-page', racine).scrollTop = 0; },
+    'Affiche la page telle qu\'un chef la voit : il règle la couleur de son groupe (CDR la Défense, CP la Patrouille, CB la Base ; CS toutes), ni rôles ni consignes.');
   const enr = bt(sales.size ? '💾 Enregistrer' : '✓ Enregistré', 's-publier f-enr', enregistrer);
   enr.disabled = !sales.size;
   tete.append(outils);

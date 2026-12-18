@@ -2869,17 +2869,21 @@ reprend aussitôt ces couleurs (la 2e en anneau autour des points). Stockées da
 `recolte[]`, `defense[]`, `patrouille`, `base` ; chaque valeur est `'jaune'` (une couleur sans commentaire) ou
 `{premiere, seconde, note}`), champ que le site conserve sans l'afficher. Les lettres N / S / E / O du schéma sont en doré.
 
-**Les chefs règlent couleurs et consignes** : un membre nommé au commandement (CS, CDR, CP, CB) d'un des
-créneaux voit le panneau en édition dans son résumé Organisation, avec son bouton Enregistrer — couleurs,
-commentaires, consignes du soir, rien d'autre (action `parametres` de `sortie_api.php`, qui ne réécrit que
-`couleurs` et `briefing_notes` d'un créneau déjà composé ; les rôles restent à l'organisateur et aux admins).
-Quand l'organisateur enregistre sans avoir touché à ces deux champs, le serveur garde ceux enregistrés
+**Chaque chef règle la couleur de son groupe** : un membre nommé au commandement d'un créneau déjà composé
+voit, dans son résumé Organisation, la ligne de SON groupe modifiable (couleurs + commentaire), avec son bouton
+Enregistrer — CDR la Défense rapprochée, CP la Patrouille, CB la Base avancée, CS toutes les couleurs (il dirige
+la sortie ; la Récolte n'a pas de chef à elle). Ni rôles ni consignes du soir : ceux-là restent à l'organisateur
+et aux admins. Le serveur applique la même règle (action `parametres` de `sortie_api.php`, table
+`API_CHEF_GROUPES`, jumelle de `CHEF_GROUPES` dans fiche.js) : il ne fusionne que les couleurs permises,
+relues sous verrou, et ignore les consignes venant d'un chef ; `voir` renvoie `chef_de` (créneau → groupes).
+Quand l'organisateur enregistre sans avoir touché aux couleurs ni aux consignes, le serveur garde celles enregistrées
 (`garder_parametres`) : il n'écrase pas le réglage fait par un chef entre-temps. « Proposer » et « Vider »
 conservent aussi les couleurs.
 
 **Voir comme un membre / comme un chef** : boutons de la barre de composition ; la page s'affiche telle qu'un membre
-la voit (résumé Organisation au lieu des cases), avec la compo en cours, ou telle qu'un chef de section la voit
-(le même résumé, couleurs et consignes modifiables). « Revenir à l'édition » en haut. Utile quand on est admin :
+la voit (résumé Organisation au lieu des cases), avec la compo en cours, ou telle qu'un chef la voit (le même
+résumé, la ligne de son groupe modifiable ; le bandeau choisit le poste : CS, CDR, CP, CB). « Revenir à
+l'édition » en haut. Utile quand on est admin :
 se nommer chef ne change rien à ce qu'on voit, l'admin garde l'éditeur complet.
 
 Les **groupes en jeu** (encart Discord, résumé Organisation) ne suivent pas les rôles tout seuls : après

@@ -2877,8 +2877,14 @@ Quand l'organisateur enregistre sans avoir touché à ces deux champs, le serveu
 (`garder_parametres`) : il n'écrase pas le réglage fait par un chef entre-temps. « Proposer » et « Vider »
 conservent aussi les couleurs.
 
-**Voir comme un membre** : bouton de la barre de composition ; la page s'affiche telle qu'un membre
-la voit (résumé Organisation au lieu des cases), avec la compo en cours. « Revenir à l'édition » en haut.
+**Voir comme un membre / comme un chef** : boutons de la barre de composition ; la page s'affiche telle qu'un membre
+la voit (résumé Organisation au lieu des cases), avec la compo en cours, ou telle qu'un chef de section la voit
+(le même résumé, couleurs et consignes modifiables). « Revenir à l'édition » en haut. Utile quand on est admin :
+se nommer chef ne change rien à ce qu'on voit, l'admin garde l'éditeur complet.
+
+Les **groupes en jeu** (encart Discord, résumé Organisation) ne suivent pas les rôles tout seuls : après
+un changement de rôle, « 👥 Former les groupes » les recalcule (sinon l'alerte « Sans groupe en jeu : … »
+le signale). La Patrouille n'y garde que les pilotes qui ne sont pas déjà patrouilleurs de la base avancée.
 
 **Sortie de démonstration** (`tools/sortie_demo.php`, en ligne de commande, **/v2 seulement**) : crée une
 sortie épice remplie — 16 inscrits fictifs sur tous les postes, chefs, base avancée, défense, groupes en jeu —

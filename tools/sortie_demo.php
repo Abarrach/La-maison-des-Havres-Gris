@@ -94,11 +94,15 @@ $compo = [
                                  ['nom' => 'Fenn', 'faucon' => false, 'passager' => '', 'cac' => false],
                                  ['nom' => 'Gael', 'faucon' => false, 'passager' => '', 'cac' => false]]],
     'recon' => ['scouts' => [['nom' => 'Iven'], ['nom' => 'Jora']]],
+    // Exactement ce que donne « Former les groupes » (build() de epice/raid-groups.js) :
+    // chacun une seule fois, dans l'ordre Récolte, Base, Défense, Patrouille, Repérage.
+    // Fenn et Gael, patrouilleurs de la base, y restent : la Patrouille garde Elsk.
     'ingame' => [
         ['label' => 'Récolte · transporteur, moissonneur, scout, assaut', 'membres' => ['Aria', 'Brann', 'Iven', 'Cyra']],
         ['label' => 'Base avancée · 2 buggys + 2 patrouilleurs', 'membres' => ['Kael', 'Lyss', 'Fenn', 'Gael']],
-        ['label' => 'Défense rapprochée', 'membres' => ['Dorin', 'Hask', 'Nesh', 'Elsk']],
-        ['label' => 'Repérage — scouts supplémentaires', 'membres' => ['Jora', 'Moro']],
+        ['label' => 'Défense rapprochée', 'membres' => ['Dorin', 'Hask', 'Nesh']],
+        ['label' => 'Patrouille', 'membres' => ['Elsk']],
+        ['label' => 'Repérage — scouts supplémentaires', 'membres' => ['Jora']],
     ],
 ];
 

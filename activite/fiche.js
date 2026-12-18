@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=15';
+import { api } from './discord.js?v=16';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -27,7 +27,7 @@ const sales = new Set();   // créneaux modifiés, pas encore enregistrés
 let choix = null;          // sélection en cours : { nom, slot } (slot = chemin d'origine, ou null pour la réserve)
 let brouillon = { poste: '', creneaux: null, chef: false };
 let modules = null;
-let apercuMembre = false;
+let apercu = '';           // '' = édition ; 'membre' ou 'chef' : l'organisateur regarde la page comme eux
 let paletteOuverte = null;  // équipage dont on choisit la couleur (éditeur)
 const paramsTouches = new Set();  // créneaux dont les couleurs ou les consignes ont été modifiées ici
 
@@ -193,16 +193,18 @@ function dessiner() {
   const avant = $('.f-page', racine), res = $('.f-reserve', racine);
   const haut = avant ? avant.scrollTop : 0, resH = res ? res.scrollTop : 0, resG = res ? res.scrollLeft : 0;
   const page = el('div', 'f-page');
-  if (apercuMembre) {
+  if (apercu) {
     const ban = el('div', 'f-apercu');
-    ban.append(el('span', null, '👁 Aperçu : la page telle qu\'un membre la voit (sans les outils de composition).'));
+    ban.append(el('span', null, apercu === 'chef'
+      ? '🎖️ Aperçu : la page telle qu\'un chef de section la voit (couleurs et consignes modifiables, pas les rôles).'
+      : '👁 Aperçu : la page telle qu\'un membre la voit (sans les outils de composition).'));
     const ret = el('button', 's-chip', 'Revenir à l\'édition'); ret.type = 'button';
-    ret.onclick = () => { apercuMembre = false; dessiner(); };
+    ret.onclick = () => { apercu = ''; dessiner(); };
     ban.append(ret);
     page.append(ban);
   }
   page.append(entete(), reponse(), inscrits());
-  if (D.sortie.site) page.append(D.peut_composer && !apercuMembre ? editeur() : organisationLue());
+  if (D.sortie.site) page.append(D.peut_composer && !apercu ? editeur() : organisationLue());
   racine.replaceChildren(page);
   page.scrollTop = haut;
   const r2 = $('.f-reserve', racine);
@@ -573,7 +575,7 @@ function blocDispositif(c, edition) {
 function organisationLue() {
   const b = el('section', 'f-bloc');
   const c = compos[cren] || compos[0];
-  const chef = D.peut_parametrer && !D.peut_composer && !!(D.compos && D.compos[String(cren)]);
+  const chef = apercu === 'chef' || (D.peut_parametrer && !D.peut_composer && !!(D.compos && D.compos[String(cren)]));
   if (chef) {
     const tete = el('div', 'f-compo-tete');
     const enr = el('button', 's-publier f-enr', sales.size ? '💾 Enregistrer' : '✓ Enregistré');
@@ -659,8 +661,10 @@ function editeur() {
   if (modules && modules.auto && modules.groupes) bt('✨ Proposer', 's-chip', proposer, 'Place les inscrits selon le poste choisi (créneaux compris). Rien n\'est enregistré avant « Enregistrer ».');
   if (modules && modules.groupes) bt('👥 Former les groupes', 's-chip', () => { compo.ingame = modules.groupes.build(compo); marquer(); dessiner(); }, 'Regroupe par quatre à partir des rôles : Récolte, Base, Défense, Patrouille…');
   bt('Vider', 's-chip f-discret', async () => { if (!(await confirmer('Vider les rôles et groupes de ce créneau ?', 'Vider'))) return; const n = compo.briefing_notes, co = compo.couleurs; compos[cren] = normaliser(null); compos[cren].briefing_notes = n; if (co) compos[cren].couleurs = co; marquer(); dessiner(); });
-  bt('👁 Voir comme un membre', 's-chip', () => { apercuMembre = true; dessiner(); $('.f-page', racine).scrollTop = 0; },
+  bt('👁 Voir comme un membre', 's-chip', () => { apercu = 'membre'; dessiner(); $('.f-page', racine).scrollTop = 0; },
     'Affiche la page telle qu\'un membre la voit, avec la composition en cours (même non enregistrée).');
+  bt('🎖️ Voir comme un chef', 's-chip', () => { apercu = 'chef'; dessiner(); $('.f-page', racine).scrollTop = 0; },
+    'Affiche la page telle qu\'un chef de section la voit (CS, CDR, CP, CB) : il règle les couleurs de groupe et les consignes, pas les rôles.');
   const enr = bt(sales.size ? '💾 Enregistrer' : '✓ Enregistré', 's-publier f-enr', enregistrer);
   enr.disabled = !sales.size;
   tete.append(outils);

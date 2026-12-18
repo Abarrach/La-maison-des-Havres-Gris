@@ -46,9 +46,9 @@ body { display: grid; grid-template-rows: auto minmax(0, 1fr);
 
 /* Fond d'écran : fond.webp (paysage) et fond_mobile.webp (portrait), voile sombre par-dessus
    pour garder le texte lisible. Image absente = simple fond uni, rien ne casse. */
-body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=15) center / cover no-repeat fixed, var(--bg-0); }
+body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond.webp?v=16) center / cover no-repeat fixed, var(--bg-0); }
 @media (max-aspect-ratio: 3/4) {
-  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=15) center / cover no-repeat fixed, var(--bg-0); }
+  body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .55)), url(fond_mobile.webp?v=16) center / cover no-repeat fixed, var(--bg-0); }
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
@@ -143,8 +143,8 @@ span[data-tip], div[data-tip] { cursor: help; }
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=15">
-<link rel="stylesheet" href="fiche.css?v=15">
+<link rel="stylesheet" href="sortie.css?v=16">
+<link rel="stylesheet" href="fiche.css?v=16">
 </head>
 <body>
 <header class="barre">
@@ -197,11 +197,11 @@ span[data-tip], div[data-tip] { cursor: help; }
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=15';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=15';
-import { demarrerSortie, majContexte } from './sortie.js?v=15';
-import { demarrerFiche } from './fiche.js?v=15';
-import './infobulle.js?v=15';
+import { connecter, dansDiscord, api } from './discord.js?v=16';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=16';
+import { demarrerSortie, majContexte } from './sortie.js?v=16';
+import { demarrerFiche } from './fiche.js?v=16';
+import './infobulle.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=11';
+import { api } from './discord.js?v=12';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -393,8 +393,29 @@ function dispositif(c) {
       { 'text-anchor': co > .3 ? 'start' : co < -.3 ? 'end' : 'middle' });
   });
   const noms = (l) => l.map(x => String((x && x.nom) || '').trim()).filter(Boolean);
-  surAnneau(c.distance.pilotes.filter(p => String(p.nom || '').trim()).map(p => p.nom.trim() + (p.cac ? ' ⚔' : '')), R3, TEINTE.patrouille, 0);
-  surAnneau(noms(c.recon.scouts), R5, TEINTE.reperage, 24);
+  // La patrouille vole ensemble : points serrés sur son anneau, noms en colonne à côté.
+  const pil = c.distance.pilotes.filter(p => String(p.nom || '').trim()).map(p => court(p.nom) + (p.cac ? ' ⚔' : ''));
+  if (pil.length) {
+    const A = 30, pas = 6, a0 = A - pas * (pil.length - 1) / 2, rad = (d) => d * Math.PI / 180;
+    if (pil.length > 1) {
+      const x1 = cx + R3 * Math.cos(rad(a0)), y1 = cy + R3 * Math.sin(rad(a0)), a1 = a0 + pas * (pil.length - 1);
+      s.append(svg('path', { d: `M${x1} ${y1} A${R3} ${R3} 0 0 1 ${cx + R3 * Math.cos(rad(a1))} ${cy + R3 * Math.sin(rad(a1))}`,
+        fill: 'none', stroke: TEINTE.patrouille, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-opacity': .3 }));
+    }
+    pil.forEach((_, i) => { const a = rad(a0 + i * pas); s.append(svg('circle', { cx: cx + R3 * Math.cos(a), cy: cy + R3 * Math.sin(a), r: 6, fill: TEINTE.patrouille })); });
+    const xa = cx + R3 * Math.cos(rad(A)) + 16, ya = cy + R3 * Math.sin(rad(A)), h = 21;
+    pil.forEach((n, i) => texte(xa, ya + (i - (pil.length - 1) / 2) * h, n, { 'text-anchor': 'start' }));
+  }
+  // Scouts répartis sur leur anneau, en tournant jusqu'à laisser de la place à la patrouille.
+  const sc = noms(c.recon.scouts);
+  let dec = 24;
+  // Zones à laisser libres : la patrouille (30°), le titre de l'anneau (en haut), la base (en bas).
+  const libres = [[30, pil.length ? 40 : 0], [270, 22], [90, c.base_avancee.active ? 22 : 0]];
+  // Note d'un décalage = la plus petite marge restante ; on garde le meilleur (le premier libre si possible).
+  const note = (d) => Math.min(...sc.map((_, i) => { const a = ((-90 + (i + .5) * 360 / sc.length + d) % 360 + 360) % 360;
+    return Math.min(...libres.map(([z, m]) => Math.min(Math.abs(a - z), 360 - Math.abs(a - z)) - m)); }));
+  for (let d = 24, best = -Infinity; d < 24 + 360 / Math.max(sc.length, 1); d += 5) { const n = note(d); if (n > best) { best = n; dec = d; } if (n >= 0) break; }
+  surAnneau(sc, R5, TEINTE.reperage, dec);
   // Défense en croix ; une 2e escouade se place sur les diagonales.
   const POS = { nord: [0, -1, 'middle'], sud: [0, 1, 'middle'], est: [1, 0, 'start'], ouest: [-1, 0, 'end'] };
   c.defense.forEach((sq, si) => DIRS.forEach(([k]) => {
@@ -402,7 +423,8 @@ function dispositif(c) {
     const a = Math.atan2(dy, dx) + (si ? Math.PI / 4 : 0), x = cx + RD * Math.cos(a), y = cy + RD * Math.sin(a);
     s.append(svg('circle', { cx: x, cy: y, r: 7, fill: TEINTE.defense }));
     const nom = String(d.nom || '').trim();
-    const t = (nom ? court(nom, 12) : k.charAt(0).toUpperCase()) + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');
+    const L = { nord: 'N', sud: 'S', est: 'E', ouest: 'O' }[k] + (c.defense.length > 1 ? si + 1 : '');
+    const t = (nom ? L + ' · ' + court(nom, 12) : L) + (d.assaut ? ' 🛡' : '') + (d.cac ? ' ⚔' : '');
     const co = Math.cos(a), so = Math.sin(a);
     texte(x + (co > .3 ? 12 : co < -.3 ? -12 : 0), y + (Math.abs(co) <= .3 ? (so > 0 ? 20 : -20) : (si ? (so > 0 ? 14 : -14) : 0)), t,
       { 'text-anchor': co > .3 ? 'start' : co < -.3 ? 'end' : ancre, fill: nom ? '#e9eef5' : '#7d8a99' });
@@ -420,7 +442,7 @@ function dispositif(c) {
 function blocDispositif(c) {
   const b = el('div', 'f-dispo');
   const t = el('div', 'f-sous-titre', '🗺️ Dispositif');
-  t.dataset.tip = 'Le champ au centre, la Défense rapprochée en croix autour, la patrouille à ≈ 3000 m, les scouts à ≈ 5000 m.\nLes anneaux sont à l\'échelle ; la défense, collée au champ, est agrandie.\n🛡 Assaut · ⚔ CaC';
+  t.dataset.tip = 'Le champ au centre, la Défense rapprochée en croix autour (N, S, E, O), la patrouille groupée à ≈ 3000 m (elle vole ensemble), les scouts à ≈ 5000 m.\nLes anneaux sont à l\'échelle ; la défense, collée au champ, est agrandie.\n🛡 Assaut · ⚔ CaC';
   b.append(t, dispositif(c));
   return b;
 }

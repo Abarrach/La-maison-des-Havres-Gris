@@ -2855,7 +2855,9 @@ Discord, les confirmations sont des fenêtres maison.
 **Défense en croix et schéma du dispositif** : dans l'éditeur, les quatre cardinaux sont posés comme la
 boussole du site (N en haut, O / E sur les côtés, S en bas, le champ 🌀 au centre ; liste simple sur mobile).
 Un schéma « 🗺️ Dispositif » (éditeur et vue membre) montre le champ et la récolte au centre, la défense en
-croix autour (🛡 / ⚔), la patrouille sur l'anneau des ≈ 3000 m et les scouts sur celui des ≈ 5000 m ; les
+croix autour (lettre N / S / E / O devant chaque nom, 🛡 / ⚔), la patrouille groupée sur l'anneau des
+≈ 3000 m (elle vole ensemble : points serrés, noms en colonne) et les scouts sur celui des ≈ 5000 m, placés
+à l'écart de la patrouille, du titre et de la base ; les
 anneaux sont à l'échelle entre eux, la défense est agrandie pour rester lisible. Le membre voit ainsi qui
 tient chaque cardinal.
 

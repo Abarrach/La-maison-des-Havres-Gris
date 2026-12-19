@@ -143,7 +143,7 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
   function clayMaterial(color, opacity) {
     return new THREE.MeshStandardMaterial({
       color, metalness: 0.0, roughness: 0.9, side: THREE.DoubleSide,
-      transparent: opacity < 1, opacity,
+      transparent: opacity < 1, opacity, forceSinglePass: true,
     });
   }
   // Matériaux PARTAGÉS des modèles colorés (la couleur est dans les sommets), un par opacité :
@@ -154,7 +154,9 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
       vertexColors: true, metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
       // Quasi invisible (coupe de pose du constructeur) : n'écrit pas la profondeur, sinon un étage
       // estompé cacherait encore le fantôme posé derrière lui.
-      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2 }));
+      // Une seule passe même translucide : three dessine sinon un objet translucide double face en
+      // DEUX passes (dos puis face) — 7 000 pièces estompées en vue verre = 4 × plus lent (2026-12-19).
+      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2, forceSinglePass: true }));
     return materiauxCouleurs.get(opacity);
   }
   // Matériau texturé d'une primitive : sa table de couches (texture + teinte) en uniforms,
@@ -251,7 +253,7 @@ if ( vNormCouche >= 0.0 ) {
       teintes.push(new THREE.Vector3(...((c && c.c) || [1, 1, 1])));
     }
     const m = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
-      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2 });
+      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2, forceSinglePass: true });
     // Table des couches et teintes VIVANTES (mêmes Vector3 que l'uniform) : la cabine d'essayage
     // de l'optimiseur y applique les teintures de maison sans recompiler (couche.k = catégorie).
     m.userData.couches = geo.userData.couches; m.userData.teintes = teintes;
@@ -339,6 +341,8 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
   function couleursDesSommets(obj, opacity = 1, propre = false) {
     obj.traverse(o => {
       if (!o.isMesh) return;
+      // Une pièce estompée (vue verre, étages du dessous) ne projette plus d'ombre ; elle la retrouve opaque.
+      if (o.userData.ombre) o.castShadow = opacity >= 1;
       // Morceau texturé par son propre matériau glTF (feuillage d'hologramme des jardins de
       // Kaitain, aperçu Fosse Polaire 2026-11-30) : il garde sa texture et sa transparence.
       if (o.userData.texturePropre || (o.material && o.material.map)) { o.userData.texturePropre = true; return; }
@@ -427,7 +431,7 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
         else tint(m, body, opacity);
         // Ombres portées et reçues : c'est ce qui donne le relief (murs sur le sol, débords).
         // Pas pour le fantôme : une pièce pas encore posée ne doit pas assombrir le plan.
-        if (opacity === 1) m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        if (opacity === 1) m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.ombre = true; } });
         if (aTravers) rayonX(m);
         g.add(m);
       });

@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
 import { createEngine, M, costMatch, typeMatch, j as tournerLocal } from './planner_socket_engine.js?v=lot62penta';
-import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
+import { createMeshFactory } from './planner_mesh.js?v=lot76verre';
 import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
 import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot68planches';
 
@@ -1851,7 +1851,8 @@ function updateFloorVisibility() {
       const op = (cur <= ft) ? 1 : 0.28;                   // dans le span = opaque, sinon estompé
       if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) { meshFactory.couleursDesSommets(mesh, op); continue; }
       mesh.traverse(o => { if (o.isMesh && o.material) {
-        o.material.transparent = op < 1; o.material.opacity = op; o.material.needsUpdate = true;
+        o.material.transparent = op < 1; o.material.opacity = op; o.material.forceSinglePass = true; o.material.needsUpdate = true;
+        if (o.userData.ombre) o.castShadow = op >= 1;   // estompée : plus d'ombre portée (coût du rendu)
       }});
       continue;
     }
@@ -6350,6 +6351,7 @@ function applySolidView() {
         if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) meshFactory.couleursDesSommets(mesh, 1);
         else mesh.traverse(o => { if (o.isMesh && o.material) {
           o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true;
+          if (o.userData.ombre) o.castShadow = true;
         }});
       } else {
         const mat = mesh.material;
@@ -6366,7 +6368,7 @@ function applySolidView() {
     for (const mesh of placedMeshes.values()) {
       if (mesh.isGroup) {
         if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) meshFactory.couleursDesSommets(mesh, 1);
-        else mesh.traverse(o => { if (o.isMesh && o.material) { o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true; }});
+        else mesh.traverse(o => { if (o.isMesh && o.material) { o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true; if (o.userData.ombre) o.castShadow = true; }});
         continue;
       }
       if (mesh.userData.glassPanel) mesh.userData.glassPanel.visible = true;

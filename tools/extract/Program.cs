@@ -203,6 +203,24 @@ else
 // ── Recherche (--find) : explorer les paks sans rien écrire ───────────────────────
 // Sans ça, chercher un asset demande d'ouvrir FModel et de fouiller à la main — ce qui est
 // précisément ce qu'on vient de supprimer du reste du pipeline.
+// --brut <chemin>[,…] --models <dossier> (2026-12-19, pentashields) : copie telle quelle des
+// fichiers montés qui ne sont pas des assets (DefaultGame.ini…). Les réglages C++ du jeu (taille
+// maximale d'un pentashield, par exemple) n'existent que là.
+var bruts = Arg("brut");
+if (bruts is not null)
+{
+    var dossierBrut = Arg("models") ?? Path.Combine(Directory.GetCurrentDirectory(), "brut");
+    Directory.CreateDirectory(dossierBrut);
+    foreach (var chemin in bruts.Split(',', StringSplitOptions.RemoveEmptyEntries))
+    {
+        if (!provider.TrySaveAsset(chemin.Trim(), out var octets)) { Console.WriteLine($"  ✘ {chemin} — introuvable"); continue; }
+        var nom = chemin.Trim().Replace('\\', '/'); nom = nom[(nom.LastIndexOf('/') + 1)..];
+        File.WriteAllBytes(Path.Combine(dossierBrut, nom), octets);
+        Console.WriteLine($"  ✔ {nom} ({octets.Length} octets)");
+    }
+    return 0;
+}
+
 // --textures <chemin moteur>[,…] --models <dossier> : textures décodées en PNG (2026-10-24 :
 // recomposer une texture d'aperçu du tank depuis son masque de zones et ses couches).
 var textures = Arg("textures");

@@ -12,8 +12,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot61accueil';
-import { createMeshFactory } from './planner_mesh.js?v=lot61accueil';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot62penta';
+import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
+import { creerCalquePentashield, champsPentashield } from './planner_pentashield.js?v=lot62penta';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -233,6 +234,8 @@ let raycaster, mouseNDC;
 let groundPlane;
 let claimGroup;
 let ghostMesh    = null;
+let calquePenta  = null;   // champs de pentashield fusionnés (planner_pentashield.js)
+let signaturePenta = '';
 let hoverHelper  = null;   // indicateur sur l'edge/corner/cell ciblé
 const placedMeshes = new Map();  // itemId → mesh
 
@@ -412,7 +415,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot61accueil' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot62penta' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -445,6 +448,10 @@ async function loadCatalog() {
   state.piecesById = new Map();
   for (const p of state.pieces) state.piecesById.set(p.id, p);
 }
+
+/** Catégorie du filtre de la palette : les pentashields se posent comme un mur ou un plancher
+ *  (catégorie walls / floors, dont dépend toute la pose) mais se rangent dans les Utilitaires. */
+function categorieMenu(p) { return p.is_pentashield ? 'utilities' : getEffectiveCategory(p); }
 
 /** Catégorie "comme dans le jeu", dérivée du group (fiable) plutôt que du champ dataminé. */
 function deriveGameCategory(p) {
@@ -506,6 +513,8 @@ function setupScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(themeScene().fond);
   scene.fog = new THREE.Fog(themeScene().fond, 80, 200);
+  calquePenta = creerCalquePentashield({ THREE, meshFactory, echelle: WORLD_PER_CM });
+  scene.add(calquePenta.groupe);
 }
 function setupRenderer() {
   const w = dom.container.clientWidth;
@@ -3597,6 +3606,7 @@ function socketComputeSnap(pieceId, cur) {
 function socketCandidateStable(pieceId, pos, zLevel, rotation) {
   const piece = state.piecesById.get(pieceId);
   if (piece && (piece.is_foundation || piece.is_pillar) && (pos.z || 0) <= 1) return true;
+  if (piece && piece.is_pentashield) return true;   // hors du calcul de stabilité
   const cand = { id: '_ghost_stab_', piece_id: pieceId, x: pos.x, y: pos.y, cz: pos.z, z: zLevel, rotation: rotation || 0 };
   const b = computeStabilitySocket([cand]).get('_ghost_stab_');
   return b != null && b >= 0;
@@ -5069,6 +5079,7 @@ function getEffectiveCategory(p) {
 function fmtGroupLabel(group) {
   const MAP = {
     Foundation: 'Fondation', Foundation_Wedge: 'Fond. triangulaire', Foundation_Round_Corner: 'Fond. arrondie',
+    PentashieldSurfaceVertical: 'Pentashield vertical', PentashieldSurfaceHorizontal: 'Pentashield horizontal',
     Wall: 'Mur', Wall_Half: 'Demi-mur', Wall_Protuding: 'Mur saillant',
     Wall_Round_Corner: 'Mur arrondi', Wall_Round_Corner_Half: 'Demi-mur arrondi',
     Wall_Round_Corner_Sideless: 'Mur arrondi ouvert',
@@ -5133,6 +5144,7 @@ function facHex(p) { return '#' + (getPieceColor(p) & 0xffffff).toString(16).pad
 
 // Classe une pièce en « famille de glyphe » pour l'icône de palette (vue de profil).
 function pieceIconKind(p) {
+  if (p.is_pentashield) return p.pentashield?.orientation === 'horizontal' ? 'penta_h' : 'penta_v';
   if (p.is_vehicle) return 'vehicle';
   if (p.is_machine) return 'machine';
   const cat = getEffectiveCategory(p);
@@ -5155,7 +5167,7 @@ function pieceIconKind(p) {
 
 // Génère le glyphe SVG (vue de profil) d'une pièce, teinté couleur de faction.
 function pieceIconSVG(p) {
-  const c = facHex(p);
+  const c = p.is_pentashield ? '#5fa8ff' : facHex(p);
   const hole = '#160d05';                                    // « creux » = fond de la tuile
   const f = `fill="${c}" fill-opacity="0.34"`;
   const S = inner => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}"`
@@ -5182,6 +5194,8 @@ function pieceIconSVG(p) {
     case 'tower':          return S(`${base}<rect x="8" y="7" width="8" height="13" ${f}/><path d="M8 7 L9 4.5 L15 4.5 L16 7"/>`);
     case 'railing':        return S(`${base}<line x1="5" y1="11" x2="19" y2="11"/><line x1="6" y1="11" x2="6" y2="20"/><line x1="12" y1="11" x2="12" y2="20"/><line x1="18" y1="11" x2="18" y2="20"/>`);
     case 'machine':        return S(`<circle cx="12" cy="12" r="6.4" ${f}/><circle cx="12" cy="12" r="2.3" fill="${hole}" stroke-width="1.1"/><g stroke-width="1.3"><line x1="12" y1="3.2" x2="12" y2="5.6"/><line x1="12" y1="18.4" x2="12" y2="20.8"/><line x1="3.2" y1="12" x2="5.6" y2="12"/><line x1="18.4" y1="12" x2="20.8" y2="12"/></g>`);
+    case 'penta_v':        return S(`${base}<rect x="5" y="5" width="14" height="15" rx="0.5" fill="${c}" fill-opacity="0.22" stroke-dasharray="2 1.6"/><path d="M5 5 L8 5 M5 5 L5 8 M19 5 L16 5 M19 5 L19 8 M5 20 L5 17 M19 20 L19 17" stroke-width="2.2"/><path d="M7 15 Q12 11.5 17 15 M7 10.5 Q12 7 17 10.5" stroke-opacity="0.7" stroke-width="1.1"/>`);
+    case 'penta_h':        return S(`<path d="M3 15 L9 9 L21 9 L15 15 Z" fill="${c}" fill-opacity="0.22" stroke-dasharray="2 1.6"/><path d="M6.5 12 Q12 10.5 17.5 12" stroke-opacity="0.7" stroke-width="1.1"/>`);
     case 'vehicle':        return S(`${base}<path d="M4 17 L6 12 L15 12 L19 15 L20 17 Z" ${f}/><circle cx="8" cy="17.3" r="1.8" fill="${hole}"/><circle cx="17" cy="17.3" r="1.8" fill="${hole}"/>`);
     default:               return S(`${base}<rect x="7.5" y="5" width="9" height="15" ${f}/>`);
   }
@@ -5489,7 +5503,7 @@ function renderSidebar() {
     source = state.pieces.filter(p => {
       if (pieceTabOf(p) !== state.activeTab) return false;
       if (!passesFactionFilter(p)) return false;
-      if (state.activeCategory && getEffectiveCategory(p) !== state.activeCategory) return false;
+      if (state.activeCategory && categorieMenu(p) !== state.activeCategory) return false;
       return (p.label_fr || '').toLowerCase().includes(q)
           || (p.id || '').toLowerCase().includes(q);
     });
@@ -5497,7 +5511,7 @@ function renderSidebar() {
     source = state.canonicals.filter(p => {
       if (pieceTabOf(p) !== state.activeTab) return false;
       if (!passesFactionFilter(p)) return false;
-      if (state.activeCategory && getEffectiveCategory(p) !== state.activeCategory) return false;
+      if (state.activeCategory && categorieMenu(p) !== state.activeCategory) return false;
       return true;
     });
   }
@@ -5616,6 +5630,9 @@ function initToolbar() {
     toggleSolidView();
   });
   document.getElementById('tool-stability')?.addEventListener('click', toggleStabilityMode);
+  // Boutons Annuler / Rétablir de la barre : jamais reliés jusqu'ici (seuls Ctrl+Z / Ctrl+Y marchaient).
+  document.getElementById('tool-undo')?.addEventListener('click', undoAction);
+  document.getElementById('tool-redo')?.addEventListener('click', redoAction);
   document.getElementById('tool-summary')?.addEventListener('click', () => toggleSummary());
   document.getElementById('bp-summary-close')?.addEventListener('click', () => toggleSummary(false));
 
@@ -6562,6 +6579,7 @@ function computeStabilitySocket(extraItems) {
   const pushItem = (it) => {
     const piece = state.piecesById.get(it.piece_id);
     if (!piece || !piece.sockets || !piece.sockets.length) return;
+    if (piece.is_pentashield) return;   // champ de force : ne porte rien, n'est pas porté
     nodes.push({ item: it, piece, ws: stabWorldSockets(it, piece) });
   };
   for (const f of state.plan.floors) for (const it of f.items) pushItem(it);
@@ -6707,6 +6725,7 @@ function applyStabilityVisuals() {
   for (const [id, mesh] of placedMeshes.entries()) {
     const piece = mesh.userData.piece;
     if (!piece) continue;
+    if (piece.is_pentashield) continue;   // case invisible : le champ garde son aspect
     // Meshes sockets = Group (boîte fallback OU glb argile) → on tinte chaque sous-mesh.
     if (mesh.isGroup) {
       const target = state.showStability ? stabilityColorFor(state.stabilityMap.get(id)) : 0xcfc6b4;
@@ -7348,9 +7367,46 @@ function avancerPoses(now) {
     }
   }
 }
+// Pentashields : les cases posées sont refondues en champs dès que l'une bouge (pose, suppression,
+// déplacement, annulation, chargement) — signature comparée à chaque image, quel que soit le chemin
+// qui a changé le plan. Puis animation des vagues, visibilité par étage, coupe et sélection.
+function casesPentashield() {
+  const out = [];
+  for (const f of state.plan.floors) for (const it of f.items) {
+    const piece = state.piecesById.get(it.piece_id);
+    if (piece && piece.is_pentashield) out.push({ id: it.id, x: it.x || 0, y: it.y || 0, cz: it.cz || 0, rotation: it.rotation || 0, piece });
+  }
+  return out;
+}
+function majPentashields() {
+  if (!calquePenta) return;
+  const cases = casesPentashield();
+  const sig = cases.map(c => `${c.id}:${Math.round(c.x)},${Math.round(c.y)},${Math.round(c.cz)},${Math.round(c.rotation)}`).join(';');
+  if (sig !== signaturePenta) { signaturePenta = sig; calquePenta.reconstruire(cases); }
+  if (!cases.length) return;
+  const cur = state.currentFloor || 0;
+  calquePenta.animer(performance.now() / 1000, id => {
+    const mesh = placedMeshes.get(id);
+    if (!mesh) return null;
+    const sel = state.selectedItemIds.has(id);
+    // La case elle-même reste invisible, sauf sélectionnée (les vues solide / étages / stabilité
+    // changent l'opacité de tous les matériaux : on la remet à chaque image).
+    const caseM = mesh.userData.casePentashield;
+    const voulu = sel ? 0.25 : 0;
+    if (caseM && (caseM.material.opacity !== voulu || !caseM.material.transparent || caseM.material.depthWrite)) {
+      caseM.material.transparent = true; caseM.material.opacity = voulu; caseM.material.depthWrite = false;
+      caseM.material.needsUpdate = true;
+    }
+    let op = 1;
+    if (mesh.userData.coupe) op = 0.15;
+    else if (!state.solidView && (mesh.userData.floorTop ?? mesh.userData.floorZ ?? 0) < cur) op = 0.4;
+    return { visible: mesh.visible, opacite: op, selection: sel };
+  });
+}
 function animate() {
   if (!window.__bpPauseRender) requestAnimationFrame(animate);
   if (POSES_ANIMEES.length) avancerPoses(performance.now());
+  majPentashields();
   if (orbitControls.enabled) orbitControls.update();
   renderer.render(scene, activeCam);
 }
@@ -7368,7 +7424,8 @@ window.__bp = {
   get ghostMesh() { return ghostMesh; },
   pauseRender() { window.__bpPauseRender = true; },
   resumeRender() { if (window.__bpPauseRender) { window.__bpPauseRender = false; animate(); } },
-  renderOnce() { renderer.render(scene, activeCam); },
+  renderOnce() { majPentashields(); renderer.render(scene, activeCam); },
+  get pentashields() { return calquePenta ? calquePenta.champs.map(c => ({ ...c.champ })) : []; },
   itemsFlat() { return state.plan.floors.flatMap(f => f.items.map(it => ({ ...it }))); },
   serialize() { return bpSerializePlanData(); },
   applyPlan(d) { return bpApplyPlanData(d); },
@@ -7494,7 +7551,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot61accueil');
+    const r = await fetch('planner_costs.json?v=lot62penta');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();
@@ -7563,6 +7620,7 @@ function computeSummary() {
   for (const it of items) {
     const piece = state.piecesById.get(it.piece_id);
     if (!piece) continue;
+    if (piece.is_pentashield) continue;   // comptés plus bas, par champ
     total++;
     if (WATER_ON_USE_GROUPS.has(piece.group)) waterOnUse++;
     const cat = getEffectiveCategory(piece);
@@ -7579,8 +7637,27 @@ function computeSummary() {
       unknownCost++;   // véhicules : pas de coût matériau attendu → non comptés en « inconnu »
     }
   }
+  // Pentashields : un champ fusionné = UN pentashield du jeu (un coût), dont l'énergie dépend de la
+  // taille. Les données donnent 3 par champ (m_PowerConsumption) ; le calcul selon la taille est dans
+  // le code du jeu, pas dans ses fichiers : estimé ici à 3 par case couverte.
+  const penta = { champs: 0, cases: 0, energie: 0 };
+  for (const ch of champsPentashield(casesPentashield())) {
+    const piece = state.piecesById.get(ch.orientation === 'horizontal'
+      ? 'Choam_PentashieldSurfaceHorizontal_Placeable' : 'Choam_PentashieldSurfaceVertical_Placeable');
+    if (!piece) continue;
+    total++; penta.champs++; penta.cases += ch.l * ch.h;
+    const c = byCat.utilities || (byCat.utilities = { total: 0, types: new Map() });
+    c.total++;
+    const tname = `${piece.label_fr} ${ch.l} × ${ch.h}`;
+    c.types.set(tname, (c.types.get(tname) || 0) + 1);
+    const cost = resolvePieceCost(piece);
+    if (cost) for (const [m, q] of Object.entries(cost.resources)) materials[m] = (materials[m] || 0) + q;
+    else unknownCost++;
+    const e = (piece.pentashield?.energie_par_case || 3) * ch.l * ch.h;
+    powerCons += e; penta.energie += e;
+  }
   const floors = state.plan.floors.filter(f => f.items.length).length;
-  return { total, floors, byCat, materials, powerProd, powerCons, waterProd, waterOnUse, unknownCost };
+  return { total, floors, byCat, materials, powerProd, powerCons, waterProd, waterOnUse, unknownCost, penta };
 }
 
 function renderSummary() {
@@ -7603,6 +7680,9 @@ function renderSummary() {
      + '</div>';
   if (s.powerProd || s.powerCons)
     h += `<div class="bp-sum-energy">⚡ Production ${s.powerProd} · Consommation ${s.powerCons}</div>`;
+  if (s.penta.champs)
+    h += `<div class="bp-sum-energy" data-tip="Le jeu donne 3 d'énergie par pentashield dans ses données et fait varier la consommation avec la taille du champ ; la formule exacte est dans le code du jeu, pas dans ses fichiers. Vérifiable en jeu depuis un coin du champ.">🛡 ${s.penta.champs} pentashield${s.penta.champs > 1 ? 's' : ''} (${s.penta.cases} case${s.penta.cases > 1 ? 's' : ''}) : `
+       + `${s.penta.energie} d'énergie estimée (3 par case)</div>`;
   if (s.waterOnUse)
     h += `<div class="bp-sum-energy">💧 ${s.waterOnUse} distille${s.waterOnUse > 1 ? 's' : ''} / purificateur${s.waterOnUse > 1 ? 's' : ''} : `
        + 'eau produite seulement en traitant corps ou sang, non comptée ci-dessus.</div>';

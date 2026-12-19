@@ -129,6 +129,8 @@ export function createEngine(getPiece) {
     for (const a of activeSockets) {
       for (const it of list) {
         const other = getPiece(it.building_type); if (!other) continue;
+        // Rien ne s'accroche à un champ de pentashield, sauf un autre champ (2026-12-19).
+        if (other.is_pentashield && !me.is_pentashield) continue;
         for (const b of other.sockets) {
           if (b.cost === 'No_Cost') continue;
           if (!costMatch(a.cost, b.cost)) continue;

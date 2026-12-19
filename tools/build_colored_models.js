@@ -522,8 +522,13 @@ fs.mkdirSync(DOSSIER_COUCHES, { recursive: true });
 // --seul ou --liste : les autres modèles du dossier gardent leurs textures, la liste se complète au lieu
 // d'être refaite (2026-11-30 : un --liste de 64 modèles avait réduit couches.json à leurs 41 textures).
 const ancienneListe = path.join(SORTIE, 'couches.json');
+// Reliefs de matière déjà listés : gardés aussi (2026-12-19 : un --seul les effaçait, la liste réécrite
+// ci-dessous n'ayant plus que les textures quand l'étape des reliefs relisait « normales »).
+let anciennesNormales = [];
 if ((SEUL.length || opt('liste')) && fs.existsSync(ancienneListe)) {
-  for (const nom of JSON.parse(fs.readFileSync(ancienneListe, 'utf8')).textures || []) texturesUtilisees.add(nom);
+  const ancien = JSON.parse(fs.readFileSync(ancienneListe, 'utf8'));
+  for (const nom of ancien.textures || []) texturesUtilisees.add(nom);
+  anciennesNormales = ancien.normales || [];
 }
 const listeCouches = [...texturesUtilisees].sort().filter(nom => {
   const src = path.join(TRAVAIL, 'textures', nom + '.jpg'), dst = path.join(DOSSIER_COUCHES, nom + '.jpg');
@@ -535,7 +540,7 @@ const listeCouches = [...texturesUtilisees].sort().filter(nom => {
 const poidsCouches = listeCouches.reduce((s, nom) => s + fs.statSync(path.join(DOSSIER_COUCHES, nom + '.jpg')).size, 0);
 fs.writeFileSync(path.join(SORTIE, 'couches.json'), JSON.stringify({
   _note: 'Écrit par tools/build_colored_models.js : textures de couches appliquées par le planner (couches/<nom>.jpg).',
-  textures: listeCouches }) + '\n');
+  textures: listeCouches, ...(anciennesNormales.length ? { normales: anciennesNormales } : {}) }) + '\n');
 // Reliefs (--reliefs) : JPEG déjà faits gardés (DuneExtract les saute). Tenues en 1024 px (grandes à
 // l'écran), armes en 512 px.
 if (RELIEFS) {

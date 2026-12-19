@@ -378,8 +378,22 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
       o.material.depthTest = false; o.material.depthWrite = false; o.renderOrder = 999;
     });
   }
+  // Case de pentashield posée (2026-12-19) : invisible. Le champ est dessiné par le calque des
+  // pentashields (planner_pentashield.js), qui fusionne les cases voisines ; la case reste là pour la
+  // visée, la sélection (elle s'allume alors) et l'historique. Le fantôme, lui, est une boîte teintée.
+  function casePentashield(piece) {
+    const { ex, ey, ez, cx, cy, cz } = pieceBox(piece.sockets);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x4f8dff, emissive: 0x000000, transparent: true,
+      opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(ex * SCALE, Math.max(ez, 40) * SCALE, ey * SCALE), mat);
+    mesh.position.set(cx * SCALE, cz * SCALE, cy * SCALE);
+    const g = new THREE.Group(); g.add(mesh);
+    g.userData.casePentashield = mesh;
+    return g;
+  }
   function buildObject(type, { color = 0xcfc6b4, opacity = 1, rayonX: aTravers = false } = {}) {
     const piece = getPiece(type);
+    if (piece && piece.is_pentashield && opacity === 1 && !aTravers) return casePentashield(piece);
     const g = makeBox(piece || { sockets: [] }, color, opacity);
     if (aTravers) rayonX(g);
     if (useReal && piece && piece.mesh) {

@@ -293,6 +293,48 @@ for (const p of pieces) {
   vehiculesMesures++;
 }
 
+// ── Pentashields (2026-12-19) ────────────────────────────────────────────────
+// Champ de force posé dans une ouverture (onglet Utilitaires du jeu). Absents du catalogue des
+// pièces : ce sont des placeables, mais qui s'accrochent comme un mur (vertical) ou un plancher
+// (horizontal) — DT_PentashieldSurfaceData : coins sur les sockets Wall_Quarter / Floor_Quarter,
+// CDT_PlaceableData : m_bMustBeAttachedToSocket. En jeu on tire le champ d'un coin à l'autre ; ici on
+// le pose case par case et le planner fusionne les cases voisines en un seul champ, découpé à la
+// taille maximale du jeu (DefaultGame.ini : m_PentashieldSurfaceMaxWidth 7424 cm,
+// m_PentashieldSurfaceMaxHeight 5568 cm). Sockets : ceux du mur / plancher CHOAM, sans échelles ni
+// piliers (rien ne s'accroche à un champ de force). Énergie : 3 par champ dans les données
+// (m_PowerConsumption) ; le jeu la fait varier avec la taille, par un calcul qui n'est pas dans
+// les fichiers de données — le planner l'estime à 3 par case.
+const PENTASHIELDS = [
+  { id: 'Choam_PentashieldSurfaceVertical_Placeable', modele: 'Choam_Shelter_Wall_01',
+    group: 'PentashieldSurfaceVertical', orientation: 'vertical',
+    label_fr: 'Pentashield vertical', label_en: 'Pentashield Surface Vertical',
+    garder: s => s.types.includes('BP_DuneBuildingSocket_C') || s.types.includes('BP_DuneWallHorizontalSocket_C') },
+  { id: 'Choam_PentashieldSurfaceHorizontal_Placeable', modele: 'Choam_Shelter_Floor',
+    group: 'PentashieldSurfaceHorizontal', orientation: 'horizontal',
+    label_fr: 'Pentashield horizontal', label_en: 'Pentashield Surface Horizontal',
+    garder: s => s.types.includes('BP_DuneBuildingSocket_C') },
+];
+let pentashields = 0;
+PENTASHIELDS.forEach((ps, i) => {
+  const m = pieces.find(p => p.id === ps.modele);
+  if (!m) { console.warn(`  ⚠ ${ps.id} : pièce modèle ${ps.modele} absente`); return; }
+  pieces.push({
+    id: ps.id, faction_id: 'placeables', faction_label: 'placeables',
+    category: m.category, group: ps.group,
+    label_fr: ps.label_fr, label_en: ps.label_en,
+    dimensions: { ...m.dimensions }, placement_rules: JSON.parse(JSON.stringify(m.placement_rules || {})),
+    menu_order: 89999990 + i, icon_path: null, mesh_path: null,
+    socket_profile: m.socket_profile, snap_rotation: m.snap_rotation, corners_shape: m.corners_shape,
+    is_foundation: false, is_pillar_socket: false, socket_size: { ...m.socket_size },
+    sockets: JSON.parse(JSON.stringify(m.sockets.filter(ps.garder))),
+    mesh: null,
+    is_utility: true,            // onglet Utilitaires, comme en jeu
+    is_pentashield: true,
+    pentashield: { orientation: ps.orientation, max_largeur_cm: 7424, max_hauteur_cm: 5568, energie_par_case: 3 },
+  });
+  pentashields++;
+});
+
 const result = {
   version: 'planner-1',
   generated_at: new Date().toISOString(),
@@ -316,3 +358,4 @@ console.log(`  axes w/d inversés corrigés (footprint centré) : ${swappedAxes}
 console.log(`  utilitaires injectés (cat. utilities)         : ${utilWired}`);
 console.log(`  ornis ailes repliées ajoutés                  : ${repliesAjoutes}`);
 console.log(`  véhicules mesurés sur leur modèle             : ${vehiculesMesures}`);
+console.log(`  pentashields (vertical, horizontal)           : ${pentashields}`);

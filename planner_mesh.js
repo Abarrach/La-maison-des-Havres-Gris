@@ -40,10 +40,17 @@ export function pieceBox(sockets) {
 // salissure sur les murs CHOAM et Porteurs d'eau), sable au-delà de 0,1 = tout vire au beige/kaki.
 export const MASQUE_VUE = { value: 0 };
 export const MASQUE_FORCES = { value: new THREE.Vector3(0.55, 0.35, 0.1) };
+// Couches de MÉTAL nu (aluminium, or… : texture « _Metal_ » qui n'est pas une peinture) : rendues en
+// métal (x = metalness, y = rugosité max), plus en peinture mate (option metal de la fabrique). Le jeu les rend métalliques ; en mat,
+// un aluminium gris clair sortait blanc et le char d'assaut n'était qu'un bloc crème (2026-12-19).
+export const METAL_COUCHES = { value: new THREE.Vector2(0.8, 0.45) };
+const estMetal = t => !!t && /_Metal_/.test(t) && !/Painted/i.test(t);
 
 // modelesVersion (2026-12-19) : ajouté en ?v= aux .glb et à couches.json, pour que les navigateurs
 // reprennent les modèles quand on les refabrique (masques) ; à changer seulement après un envoi de models/.
-export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.01, modelesVersion = '' }) {
+// metal : rendu métallique des couches de métal nu (constructeur de base, qui a un éclairage
+// d'environnement). Désactivé ailleurs : la cabine d'essayage a ses couleurs calées sur les icônes.
+export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.01, modelesVersion = '', metal = false }) {
   const V = modelesVersion ? '?v=' + encodeURIComponent(modelesVersion) : '';
   const SCALE = scale;
   const loader = new GLTFLoader();
@@ -248,6 +255,9 @@ if ( vNormCouche >= 0.0 ) {
       if (c.v) verres[i] = 1;
     });
     const avecNormales = norms.some(v => v >= 0), avecVerre = verres.some(Boolean);
+    const metaux = new Float32Array(MAX_COUCHES);
+    if (metal) geo.userData.couches.forEach((c, i) => { if (i < MAX_COUCHES && estMetal(c.t)) metaux[i] = 1; });
+    const avecMetal = metaux.some(Boolean);
     for (let i = 0; i < MAX_COUCHES; i++) {
       const c = geo.userData.couches[i];
       teintes.push(new THREE.Vector3(...((c && c.c) || [1, 1, 1])));
@@ -299,6 +309,21 @@ flat varying float vVerre;`)
       sh.uniforms.uCouches = { value: couches.tex };
       sh.uniforms.uTexCouche = { value: texs };
       sh.uniforms.uTeinte = { value: teintes };
+      if (avecMetal) {
+        sh.uniforms.uMetal = { value: metaux }; sh.uniforms.uMetalF = METAL_COUCHES;
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', `#include <common>
+uniform float uMetal[${MAX_COUCHES}];
+flat varying float vMetal;`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+{ int nm = int(couleurCouche.a * 255.0 + 0.5); vMetal = nm < ${MAX_COUCHES} ? uMetal[nm] : 0.0; }`);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+uniform vec2 uMetalF;
+flat varying float vMetal;`)
+          .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+if ( vMetal > 0.5 ) { metalnessFactor = uMetalF.x; roughnessFactor = min( roughnessFactor, uMetalF.y ); }`);
+      }
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
 attribute vec2 uvCouche;
@@ -332,7 +357,7 @@ if (vTexCouche >= 0.0) {
 }
 diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
     };
-    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES + (relief ? '_relief' : '') + (avecNormales || avecVerre ? '_matiere' : '') + (masque ? '_masque' : '');
+    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES + (relief ? '_relief' : '') + (avecNormales || avecVerre ? '_matiere' : '') + (masque ? '_masque' : '') + (avecMetal ? '_metal' : '');
     if (!propre) mats.set(opacity, m);
     return m;
   }
@@ -441,6 +466,7 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
 
   return {
     buildObject, loadModel, pieceBox, clayMaterial, couleursDesSommets,
+    metalCouches: METAL_COUCHES,
     setUseReal(v) { useReal = v; },
     masqueVue: MASQUE_VUE,
     get SCALE() { return SCALE; },

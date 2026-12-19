@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
 import { createEngine, M, costMatch, typeMatch, j as tournerLocal } from './planner_socket_engine.js?v=lot62penta';
-import { createMeshFactory } from './planner_mesh.js?v=lot76verre';
+import { createMeshFactory } from './planner_mesh.js?v=lot77metal';
 import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
 import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot68planches';
 
@@ -27,7 +27,7 @@ const WORLD_PER_CM = 1 / CM_PER_CELL;// monde uniforme : 1 unité = 1 cellule (5
 // Accès catalogue normalisé pour le moteur (champs camelCase attendus)
 const engineGetPiece = id => state.piecesById.get(id);
 const socketEngine = createEngine(engineGetPiece);
-const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'peintures2' });
+const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'peintures2', metal: true });
 
 // ============================================================
 // CONSTANTES

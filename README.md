@@ -259,10 +259,14 @@ Composant commun à **tout le site** : l'attribut `title` natif du navigateur es
 - Deux infobulles CSS locales du planner ont été retirées à cette occasion : celle des boutons d'outils (`content: attr(title)`, en `nowrap` donc débordante) et une règle `[data-tooltip]` **déjà morte** (plus aucun élément ne la portait)
 - **Thème Sable & Givre** (lot 1 de la refonte) : les couleurs passent par les jetons `--hg-tip-bg`, `--hg-tip-line`, `--hg-tip-text`, `--hg-tip-weight`, `--hg-font-ui` de `hg-design.css`, **avec en repli les couleurs historiques** : une page sans le socle garde exactement son infobulle actuelle
 
-### Simulateur de Talents (`skills.html`, onglet Métiers)
-- Arbre de compétences interactif avec allocation de points
-- Plusieurs filières de métiers (Combat, Artisanat, etc.)
-- Simulez et testez vos combinaisons de talents avant de les appliquer en jeu
+### Métiers (`skills.html`, `skills.js`, `skills.css`)
+**Refonte du 2026-12-19** sur le socle Sable & Givre (en-tête commun, jetons `--hg-*`, trois thèmes). La page ne fait plus que le simulateur : les commandes de craft ont leur page, `commandes.html` (section suivante).
+- **Trois colonnes** : à gauche les **cinq pistes** (Combat, Sabotage, Exploration, Récolte, Fabrication), chacune avec son niveau **actuel** et son niveau **visé** (champs + curseur posé sur un rail qui marque l'acquis, le visé et les repères des jalons et des nouveautés 1.6) ; au centre la **frise** de la piste choisie ; à droite le **bilan de tout le plan**.
+- **Frise** : passifs au niveau visé (valeur × niveau), puis chaque palier avec son coût en épice, sa valeur, ses badges (Landsraad, 1.6 et flocon pour le froid, Jalon). Trois états : **acquis** (≤ niveau actuel, grisé), **visé** (à débloquer, surligné), **au-delà**. Cliquer un palier vise ce niveau ; recliquer le palier visé redescend au palier précédent (comportement de l'ancienne page). Les filtres « Landsraad » et « Nouveautés 1.6 » estompent le reste.
+- **Bilan** : missions, épice, semaines (35 missions/semaine) et jours minimum (5/jour) pour passer de l'actuel au visé, **toutes pistes cumulées**, avec le détail par piste ; puis les bonus au niveau visé piste par piste (gain vert par rapport à l'actuel) et les déblocages (point = nouveau).
+- **Niveau actuel** mémorisé dans le navigateur (`localStorage` « hg_metiers_actuel », piste ouverte dans « hg_metiers_piste ») ; **niveaux visés dans l'URL** (`?c=&s=&e=&r=&f=`, mêmes clés qu'avant : les liens partagés restent bons). « Copier le lien » partage le plan ; « Réinitialiser » ramène le visé à l'actuel. Les six **builds de départ** (`PRESETS`) ne descendent jamais sous l'actuel.
+- Écran étroit : pistes puis bilan à gauche et frise à droite (≤ 1 280 px), une seule colonne sur téléphone (≤ 820 px, choisir une piste descend à sa frise).
+- **Ancien lien** `skills.html?tab=requetes[&addImgs=…]` (messages Discord déjà postés) → redirigé vers `commandes.html` en gardant `addImgs`. `skills_additions.css` supprimé (plus utilisé).
 - **`metiers.json` est dataminé** depuis le 2026-10-23 (`tools/build_metiers_from_datamine.js`, étape `metiers`). Il était saisi à la main en avril : la STRUCTURE était juste (205 paliers + 8 passifs, aux mêmes niveaux que le jeu), mais titres et descriptions étaient paraphrasés (« Endurance maximale » au lieu de « Accroissement du maximum d'endurance »), **51 coûts en épice** différaient (ex. niveau 1 : 0 → 2 sur les cinq pistes ; 40 → 35 dans les derniers paliers) et **21 valeurs** étaient fausses : Sherpa = **+5 emplacements** (1 rangée de sac, le jeu affiche ×5), Meilleur ramassage **+100 %** (×2, pas 150 %), Compacteur plus sûr **−5 %** (×0,95, pas −4,6 %), Machinerie efficace **+15 %** de vitesse (valeur affichée par le jeu, pas −10 %), Maîtrise de la fabrication augmentée 2,5 %, Meilleur recyclage 33,33 %
   - Chaîne : `Systems/Specialization/DA_<Piste>Track` (courbe d'XP, passifs = attribut + courbe `CF_Passive*` par niveau, `m_Keystones[]` = niveau, coût en épice, effet) → `Keystones/DA_*` (points de compétence, modificateurs d'attribut, cosmétique, recette, étiquette de joueur) → `GUI/DA_*GUIData` (titre et description FR, et l'extension d'affichage : libellé, %, multiplicateur, « soustraire 1 », inversion de signe)
   - Restent à nous : la clé `stat` (sert aux sommes, reprise palier par palier) et **« favorable Landsraad »** (jugement de la guilde, pas une donnée du jeu)
@@ -271,7 +275,13 @@ Composant commun à **tout le site** : l'attribut `title` natif du navigateur es
   - **Tables d'XP de `skills.js`** (`XP_CUMUL`, `MISSIONS_CUMUL`) : codées en dur, VÉRIFIÉES à chaque passage — conformes au jeu (courbe commune aux 5 pistes, 125 XP de spécialisation par mission Landsraad sur serveur officiel, 1 500 en solo/serveur hébergé, `DT_LandsraadContractsDailyBonus`). Les plafonds « 5 par jour / 35 par semaine » sont côté serveur, pas dans le client
   - Jalons (`MILESTONES`) corrigés à la main en conséquence : Exploration 25/50 « +5 emplacements d'inventaire », Récolte 15/55 « Ramassage +100 % »
 
-### Commandes & Services (`skills.html`)
+### Commandes (`commandes.html`, `commandes.js`, `commandes.css`)
+**Page à part depuis le 2026-12-19** (avant : onglet de `skills.html`). Même API `save.php`, même bot ; seule l'interface change.
+- Formulaire à gauche (type, détails 400 caractères, jusqu'à 4 captures : glisser-déposer, Ctrl+V ou sélecteur, réduites à 1 280 px en JPEG), **tableau en trois colonnes** à droite : **À prendre** / **En cours** / **Terminées** (les 8 plus récentes, le reste sur demande). Filtre « Les miennes » (postées ou prises en charge). Compteurs en tête : à prendre, je fabrique, j'attends.
+- Chaque carte : type, demandeur, **âge** (lu dans l'identifiant `uniqid()` de PHP, aucune date stockée), notes, captures (clic = en grand), artisan ; actions Prendre en charge / Marquer terminée (artisan assigné) / Voir la base / + Captures / Supprimer (demandeur, avec confirmation). Badge « Discord » sur les demandes créées par `/commande creer`.
+- Les **types** gardent exactement les libellés de l'ancienne page (ils s'affichent tels quels sur Discord et dans l'historique).
+- Liens Discord : `siteUrl` = `commandes.html` pour les nouvelles demandes, `DUNE_SITE_URL` (`discord_helper.php`) et les liens de `discord_commande.php` pointent sur `commandes.html` ; les anciennes demandes gardent leur lien `skills.html?tab=requetes`, redirigé.
+- Tuile du menu : `pages.js` clé `commandes` (Bâtir, 3×1, Métiers passe aussi en 3×1) ; image `commandes.jpg` pas encore fournie → aplat + icône.
 - Formulaire de soumission avec description détaillée
 - Ajout de jusqu'à 4 images par demande
 - Suivi et gestion des requêtes côté administration
@@ -280,7 +290,7 @@ Composant commun à **tout le site** : l'attribut `title` natif du navigateur es
   - **MODE BOT** — actif si `epice/discord_sortie_config.php` contient `bot_token` **ET** `commandes_channel_id`. Le bot poste et édite lui-même via l'API REST Discord ; l'encart porte des **boutons interactifs** (`✋ Je prends en charge`, `✅ Terminé`, `↩️ Libérer`, `🗑️ Retirer`) qui pilotent la demande depuis Discord (handlers dans `discord_commande.php`, cf. section bot). Les custom_id sont préfixés `cmd_` (routés par `discord_interactions.php`).
   - **MODE WEBHOOK (fallback historique)** — actif si `commandes_channel_id` vide. URL secrète dans `discord_webhook.txt` (non versionné). Pas de boutons (les webhooks entrants n'ont pas droit aux composants) : le suivi reste 100 % côté site.
 - **Création depuis Discord** (`/commande creer categorie:…`, uniquement en mode bot) :
-  - La commande native Discord ouvre un menu de **catégories** (Armes, Armures, Outils, Véhicules, Consommables, Modules, Autre — 7 choix), puis un **modal** (Objet précis + Tier/qualité optionnel + Notes optionnel). Discord ne supportant pas l'upload d'image dans les modals, les captures se rajoutent depuis le site via un lien envoyé dans l'éphémère de confirmation (`skills.html?tab=requetes&addImgs=<id>` → auto-scroll + auto-open du file picker sur la carte concernée). Nouvelle case `addImagesToRequete` de `save.php` (max 4 images cumulées, réservée au demandeur ou à un admin) et bouton `📸 +N` visible sur les demandes actives du user avec places restantes.
+  - La commande native Discord ouvre un menu de **catégories** (Armes, Armures, Outils, Véhicules, Consommables, Modules, Autre — 7 choix), puis un **modal** (Objet précis + Tier/qualité optionnel + Notes optionnel). Discord ne supportant pas l'upload d'image dans les modals, les captures se rajoutent depuis le site via un lien envoyé dans l'éphémère de confirmation (`commandes.html?addImgs=<id>`, anciennement `skills.html?tab=requetes&addImgs=<id>` → auto-scroll + auto-open du file picker sur la carte concernée). Nouvelle case `addImagesToRequete` de `save.php` (max 4 images cumulées, réservée au demandeur ou à un admin) et bouton `📸 +N` visible sur les demandes actives du user avec places restantes.
   - La demande est enregistrée dans `requetes.json` avec `source='discord'`, `player` = pseudo site du créateur (reverse-lookup Discord ID → `users_SECURE_9x.json`, fallback display name Discord), `type` = « Armes · Fusil laser Mk III · T5 unique » (catégorie · objet · tier si présent), puis l'encart est posté via bot avec les boutons du lot 3.
   - Enregistrement Discord : `discord_register_commande.php` (lancer une fois via navigateur, à chaque changement de la commande). Utilise le MÊME `app_id` que /sortie (une seule application Discord derrière le dispatcher).
 - **Boutons Discord** (`discord_commande.php`, uniquement en mode bot) :
@@ -2778,7 +2788,8 @@ DuneMap/
 ├── map.html              # Carte des territoires
 ├── 404.html              # Page d'erreur 404 thématisée Dune
 ├── account.html          # Page compte joueur (avatar, Discord, stats, historique)
-├── skills.html           # Simulateur de talents + demandes de craft
+├── skills.html           # Métiers : simulateur des cinq pistes (frise + bilan)
+├── commandes.html        # Commandes de craft (tableau À prendre / En cours / Terminées)
 ├── planner.html          # Planificateur Landsraad
 ├── migration.html        # Coordinateur de migration vers Icarus
 ├── dune_analytics.html   # Télémétrie des mondes (stats population)
@@ -2788,7 +2799,8 @@ DuneMap/
 ├── base_planner.html     # Constructeur de Base 3D (Three.js, moteur sockets v2) — LIVRÉ en prod
 │
 ├── script.js             # Logique cartographique (Leaflet, marqueurs, Désert Profond)
-├── skills.js             # Simulateur de talents + commandes de craft
+├── skills.js             # Simulateur Métiers
+├── commandes.js          # Commandes de craft (save.php + bot Discord)
 ├── planner.js            # Planificateur d'événements
 ├── migration.js          # Logique de migration (validation, refus, Discord)
 ├── base_planner.js       # Logique 3D du Constructeur de Base (Three.js, moteur sockets, ~6150 lignes)

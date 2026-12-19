@@ -100,7 +100,7 @@ const PRESETS = [
 
 
 // ================================================================
-// TABLES XP & MISSIONS (source: method.gg / données officielles)
+// TABLES XP & MISSIONS : XP_CUMUL = m_XPCurve du jeu (vérifiée par tools/build_metiers_from_datamine.js)
 // 1 mission Landsraad = 150 XP (1.6 ; 125 avant). Identiques pour tous les arbres.
 // ================================================================
 const XP_CUMUL     = {1:100, 2:205, 3:315, 4:431, 5:553, 6:681, 7:816, 8:958, 9:1107, 10:1264, 11:1428, 12:1599, 13:1777, 14:1963, 15:2157, 16:2359, 17:2570, 18:2790, 19:3019, 20:3258, 21:3504, 22:3757, 23:4017, 24:4285, 25:4561, 26:4845, 27:5137, 28:5438, 29:5748, 30:6067, 31:6393, 32:6727, 33:7069, 34:7419, 35:7777, 36:8143, 37:8518, 38:8902, 39:9295, 40:9697, 41:10107, 42:10525, 43:10951, 44:11385, 45:11827, 46:12277, 47:12736, 48:13204, 49:13681, 50:14167, 51:14661, 52:15163, 53:15673, 54:16191, 55:16717, 56:17251, 57:17794, 58:18346, 59:18907, 60:19477, 61:20052, 62:20632, 63:21217, 64:21807, 65:22402, 66:23002, 67:23608, 68:24220, 69:24838, 70:25462, 71:26086, 72:26710, 73:27334, 74:27958, 75:28582, 76:29206, 77:29830, 78:30454, 79:31078, 80:31702, 81:32326, 82:32950, 83:33574, 84:34198, 85:34822, 86:35446, 87:36070, 88:36694, 89:37318, 90:37942, 91:38566, 92:39190, 93:39814, 94:40438, 95:41062, 96:41686, 97:42310, 98:42934, 99:43558, 100:44182};
@@ -117,745 +117,366 @@ function progressionEntre(from, to) {
     return { xp, missions };
 }
 
-// === ÉTAT GLOBAL ===
-let selectionState = { COMBAT:0, SABOTAGE:0, EXPLORATION:0, RECOLTE:0, FABRICATION:0 };
-let isLandsraadFilter = false;
-let isNouveautesFilter = false;   // ❄ paliers ajoutés par la 1.6
+// ================================================================
+// PAGE MÉTIERS (refonte 2026-12-19) : pistes à gauche, frise de la piste
+// choisie au centre, bilan de TOUT le plan à droite.
+//   actuel[piste] : niveau atteint en jeu (mémorisé dans le navigateur)
+//   vise[piste]   : niveau visé (dans l'URL, c/s/e/r/f, pour partager le plan)
+// Un passif vaut valeur × niveau ; un palier (keystone) compte dès que niveau ≤ N.
+// Les commandes de craft ont leur propre page : commandes.html.
+// ================================================================
+const PISTES = ["COMBAT", "SABOTAGE", "EXPLORATION", "RECOLTE", "FABRICATION"];
+const NOMS = { COMBAT: "Combat", SABOTAGE: "Sabotage", EXPLORATION: "Exploration", RECOLTE: "Récolte", FABRICATION: "Fabrication" };
+const ICONES = {
+    COMBAT: '<path d="M5 5l9 9M19 5l-9 9M4 15l5 5M15 20l5-5M8 17l-2 2M16 17l2 2"/>',
+    SABOTAGE: '<circle cx="11" cy="14" r="6"/><path d="M15 10l3-3M18 4v2M21 7h-2M19.5 5.5l-1 1"/>',
+    EXPLORATION: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    RECOLTE: '<path d="M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z"/>',
+    FABRICATION: '<path d="M14 6l4 4M4 20l8.5-8.5M13 4l7 7-3 3-7-7z"/>'
+};
+const FLOCON = '<svg viewBox="0 0 24 24" aria-label="froid"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>';
+const URL_KEYS = { COMBAT: "c", SABOTAGE: "s", EXPLORATION: "e", RECOLTE: "r", FABRICATION: "f" };
+const CLE_ACTUEL = "hg_metiers_actuel", CLE_PISTE = "hg_metiers_piste";
+const MISSIONS_SEMAINE = 35, MISSIONS_JOUR = 5;
 
-const URL_KEYS     = { COMBAT:"c", SABOTAGE:"s", EXPLORATION:"e", RECOLTE:"r", FABRICATION:"f" };
-const URL_KEYS_REV = { c:"COMBAT", s:"SABOTAGE", e:"EXPLORATION", r:"RECOLTE", f:"FABRICATION" };
+const etat = {
+    actuel: Object.fromEntries(PISTES.map(p => [p, 0])),
+    vise: Object.fromEntries(PISTES.map(p => [p, 0])),
+    piste: "COMBAT",
+    filtre: null            // null | "landsraad" | "nouveau"
+};
+let talents = {};           // piste → { passifs: [], paliers: [] } (paliers triés par niveau)
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const borne = n => Math.max(0, Math.min(100, parseInt(n, 10) || 0));
+const nombre = v => (Math.round(v * 100) / 100).toLocaleString("fr-FR");
+const signe = v => (v > 0 ? "+" : "") + nombre(v);
+const fmt = n => n.toLocaleString("fr-FR");
 
 // ================================================================
-// INIT
+// CALCULS
+// ================================================================
+/** Bonus d'une piste au niveau n : stats additionnées et déblocages sans stat. */
+function bonusPiste(piste, n) {
+    const stats = {}, deblocages = [];
+    const ajoute = (stat, v, suffixe) => {
+        if (!stats[stat]) stats[stat] = { val: 0, suffixe: suffixe || "" };
+        stats[stat].val += v;
+    };
+    if (n > 0) for (const t of talents[piste].passifs) if (t.stat) ajoute(t.stat, t.valeur * n, t.suffixe);
+    for (const t of talents[piste].paliers) {
+        if (t.niveau > n) break;
+        if (t.stat && t.valeur !== undefined) ajoute(t.stat, t.valeur, t.suffixe);
+        else if (!deblocages.some(d => d.talent === t.talent)) deblocages.push(t);
+    }
+    return { stats, deblocages };
+}
+/** Ce qu'il en coûte pour passer d'actuel à visé sur une piste. */
+function coutPiste(piste) {
+    const de = etat.actuel[piste], a = Math.max(de, etat.vise[piste]);
+    const prog = progressionEntre(de, a);
+    let epice = 0, paliers = 0;
+    for (const t of talents[piste].paliers) if (t.niveau > de && t.niveau <= a) { epice += t.cout_epice || 0; paliers++; }
+    return { de, a, xp: prog.xp, missions: prog.missions, epice, paliers };
+}
+
+// ================================================================
+// RENDU : PISTES (colonne de gauche)
+// ================================================================
+function rendrePistes() {
+    const box = document.getElementById("mt-pistes");
+    box.innerHTML = PISTES.map(p => {
+        const c = coutPiste(p);
+        const ticks = talents[p].paliers.filter(t => t.nouveau || MILESTONES[p]?.[t.niveau]).map(t =>
+            `<i class="${t.niveau <= etat.actuel[p] ? "acq" : t.niveau <= c.a ? "vis" : ""}" style="left:${t.niveau}%" data-tip="Niveau ${t.niveau} : ${esc(t.talent)}"></i>`).join("");
+        const resume = c.paliers
+            ? `<b class="hg-num">${c.paliers}</b> palier${c.paliers > 1 ? "s" : ""} à débloquer · <b class="hg-num">${fmt(c.epice)}</b> épice`
+            : (c.a > 0 ? "Plan atteint sur cette piste" : "Pas encore commencée");
+        return `
+        <article class="mt-piste${p === etat.piste ? " choisie" : ""}" data-piste="${p}" tabindex="0" aria-current="${p === etat.piste}">
+          <div class="mt-piste-tete">
+            <svg viewBox="0 0 24 24" class="mt-ic" aria-hidden="true">${ICONES[p]}</svg>
+            <h2>${NOMS[p]}</h2>
+            <span class="mt-niv hg-num" data-tip="Niveau actuel → niveau visé">${c.de}<span class="fl">→</span><b>${c.a}</b></span>
+          </div>
+          <div class="mt-rail" style="--a:${etat.actuel[p]}%;--v:${c.a}%">${ticks}
+            <input type="range" class="mt-curseur" min="0" max="100" value="${c.a}" data-champ="vise" aria-label="Niveau visé en ${NOMS[p]}" data-tip="Glisser pour régler le niveau visé">
+          </div>
+          <div class="mt-champs">
+            <label>Actuel <input type="number" min="0" max="100" value="${etat.actuel[p]}" data-champ="actuel" class="hg-num"></label>
+            <label>Visé <input type="number" min="0" max="100" value="${c.a}" data-champ="vise" class="hg-num"></label>
+          </div>
+          <p class="mt-resume">${resume}</p>
+        </article>`;
+    }).join("");
+}
+
+// ================================================================
+// RENDU : FRISE (colonne centrale)
+// ================================================================
+function badgesPalier(t, piste) {
+    const b = [];
+    if (t.is_landsraad_favorable) b.push(`<span class="hg-badge" data-tip="Favorable au Landsraad (avis de la guilde)">Landsraad</span>`);
+    if (t.nouveau) {
+        const tip = t.polaire
+            ? "Ajouté par la 1.6 (Fosse Polaire) : utile contre le froid ou pour la glace. Sur la piste habituelle du métier."
+            : "Ajouté par la 1.6 (Fosse Polaire), sur la piste habituelle du métier, à un niveau qui était vide.";
+        b.push(`<span class="hg-badge hg-badge--signal" data-tip="${esc(tip)}">${t.polaire ? FLOCON : ""}${esc(t.nouveau)}</span>`);
+    }
+    const jalon = MILESTONES[piste]?.[t.niveau];
+    if (jalon) b.push(`<span class="hg-badge mt-jalon" data-tip="${esc(jalon.replace(/🏛/g, "(Landsraad)"))}">Jalon</span>`);
+    return b.join("");
+}
+function rendreFrise() {
+    const p = etat.piste, c = coutPiste(p);
+    document.getElementById("mt-frise-tete").innerHTML = `
+        <div>
+          <span class="hg-eyebrow">Piste</span>
+          <h2 class="hg-h2">${NOMS[p]}</h2>
+        </div>
+        <div class="mt-frise-chiffres">
+          <span><b class="hg-num">${c.de}</b> actuel</span>
+          <span><b class="hg-num">${c.a}</b> visé</span>
+          <span><b class="hg-num">${c.paliers}</b> à débloquer</span>
+          <span><b class="hg-num">${fmt(c.epice)}</b> épice</span>
+        </div>`;
+
+    const passifs = talents[p].passifs;
+    document.getElementById("mt-passifs").innerHTML = passifs.length ? `
+        <span class="mt-etiq">Passifs, au niveau visé</span>
+        <div class="mt-passifs-liste">${passifs.map(t => {
+            const cfg = statConfig[t.stat] || { label: t.talent, desc: t.description };
+            return `<div class="mt-passif" data-tip="${esc(t.description)} (${signe(t.valeur)}${esc(t.suffixe || "")} par niveau)">
+                <span>${esc(cfg.label)}</span><b class="hg-num">${signe(t.valeur * c.a)}${esc(t.suffixe || "")}</b></div>`;
+        }).join("")}</div>` : "";
+
+    const f = etat.filtre;
+    document.getElementById("mt-frise").innerHTML = talents[p].paliers.map(t => {
+        const st = t.niveau <= c.de ? "acquis" : t.niveau <= c.a ? "vise" : "futur";
+        const estompe = f && !(f === "landsraad" ? t.is_landsraad_favorable : t.nouveau);
+        const val = t.stat && t.valeur !== undefined ? `<span class="mt-val hg-num">${signe(t.valeur)}${esc(t.suffixe || "")}</span>` : "";
+        const tipClic = st === "acquis" ? "Déjà acquis (niveau actuel)"
+            : t.niveau === c.a ? "Cliquer pour viser le palier précédent" : `Cliquer pour viser le niveau ${t.niveau}`;
+        return `
+        <li class="mt-palier ${st}${estompe ? " estompe" : ""}">
+          <button type="button" data-niveau="${t.niveau}" ${st === "acquis" ? "disabled" : ""} data-tip="${tipClic}">
+            <span class="mt-palier-niv hg-num">${t.niveau}</span>
+            <span class="mt-palier-corps">
+              <span class="mt-palier-nom">${esc(t.talent)} ${badgesPalier(t, p)}</span>
+              <span class="mt-palier-desc">${esc(t.description)}</span>
+            </span>
+            ${val}
+            <span class="mt-epice hg-num" data-tip="Coût en épice du palier">${t.cout_epice ? fmt(t.cout_epice) : "—"}</span>
+          </button>
+        </li>`;
+    }).join("");
+}
+
+// ================================================================
+// RENDU : BILAN (colonne de droite)
+// ================================================================
+function rendreBilan() {
+    const couts = PISTES.map(p => ({ p, ...coutPiste(p) }));
+    const tot = couts.reduce((s, c) => ({ xp: s.xp + c.xp, missions: s.missions + c.missions, epice: s.epice + c.epice, paliers: s.paliers + c.paliers }),
+        { xp: 0, missions: 0, epice: 0, paliers: 0 });
+    const enCours = couts.filter(c => c.a > c.de);
+
+    let html = `<section class="hg-panel mt-carte">
+      <div class="mt-carte-tete"><span class="hg-eyebrow">Pour atteindre le plan</span></div>`;
+    if (!enCours.length) {
+        html += `<p class="mt-vide">Rien à gagner : vise un niveau au-dessus de ton niveau actuel sur une piste, ou pars d'un build.</p>`;
+    } else {
+        html += `
+      <div class="mt-tuiles">
+        <div class="hg-stat"><div class="hg-stat-label">Missions</div><div class="hg-stat-value">${fmt(tot.missions)}</div></div>
+        <div class="hg-stat"><div class="hg-stat-label">Épice</div><div class="hg-stat-value">${fmt(tot.epice)}</div></div>
+        <div class="hg-stat"><div class="hg-stat-label">Semaines</div><div class="hg-stat-value">${Math.ceil(tot.missions / MISSIONS_SEMAINE)}</div></div>
+        <div class="hg-stat"><div class="hg-stat-label">Jours min.</div><div class="hg-stat-value">${Math.ceil(tot.missions / MISSIONS_JOUR)}</div></div>
+      </div>
+      <ul class="mt-detail">${enCours.map(c => `
+        <li><span>${NOMS[c.p]} <span class="hg-faint hg-num">${c.de} → ${c.a}</span></span>
+            <span class="hg-num">${fmt(c.missions)} missions · ${fmt(c.epice)} épice</span></li>`).join("")}
+      </ul>
+      <p class="mt-note">${fmt(tot.xp)} XP en tout, à 150 XP par mission Landsraad (1.6). Au plus ${MISSIONS_SEMAINE} missions par semaine et ${MISSIONS_JOUR} par jour.</p>`;
+    }
+    html += `</section>`;
+
+    // Bonus au niveau visé, piste par piste
+    const pistesVisees = PISTES.filter(p => Math.max(etat.actuel[p], etat.vise[p]) > 0);
+    html += `<section class="hg-panel mt-carte">
+      <div class="mt-carte-tete"><span class="hg-eyebrow">Bonus au niveau visé</span></div>`;
+    if (!pistesVisees.length) html += `<p class="mt-vide">Aucune piste engagée pour l'instant.</p>`;
+    const deblocages = [];
+    for (const p of pistesVisees) {
+        const a = Math.max(etat.actuel[p], etat.vise[p]);
+        const apres = bonusPiste(p, a), avant = bonusPiste(p, etat.actuel[p]);
+        apres.deblocages.forEach(d => deblocages.push({ ...d, neuf: !avant.deblocages.some(x => x.talent === d.talent) }));
+        const lignes = Object.entries(apres.stats).map(([k, o]) => {
+            const cfg = statConfig[k] || { label: k, desc: "" };
+            const gain = o.val - (avant.stats[k]?.val || 0);
+            const g = gain && etat.actuel[p] > 0 ? `<small class="mt-gain">${signe(gain)}</small>` : "";
+            return `<li data-tip="${esc(cfg.desc)}"><span>${esc(cfg.label)}</span><span class="hg-num"><b>${signe(o.val)}${esc(o.suffixe)}</b>${g}</span></li>`;
+        }).join("");
+        html += `<div class="mt-bonus-piste"><h3>${NOMS[p]} <span class="hg-faint hg-num">niv. ${a}</span></h3><ul class="mt-stats">${lignes}</ul></div>`;
+    }
+    html += `</section>`;
+
+    if (deblocages.length) {
+        html += `<section class="hg-panel mt-carte">
+          <div class="mt-carte-tete"><span class="hg-eyebrow">Déblocages</span></div>
+          <ul class="mt-deblocages">${deblocages.map(d =>
+            `<li data-tip="${esc(d.description)}"${d.neuf ? ' class="neuf"' : ""}><span>${esc(d.talent)}</span><span class="hg-faint">${NOMS[d.metier]} ${d.niveau}</span></li>`).join("")}
+          </ul></section>`;
+    }
+    document.getElementById("mt-bilan").innerHTML = html;
+}
+
+function rendreBuilds() {
+    document.querySelectorAll("#mt-builds .hg-chip").forEach(b => {
+        const pr = PRESETS.find(x => x.id === b.dataset.build);
+        const actif = PISTES.every(p => Math.max(etat.actuel[p], etat.vise[p]) === Math.max(etat.actuel[p], pr.levels[p] || 0));
+        b.setAttribute("aria-pressed", String(actif));
+    });
+}
+function toutRendre() { rendrePistes(); rendreFrise(); rendreBilan(); rendreBuilds(); }
+
+// ================================================================
+// ÉTAT : URL, mémoire du navigateur
+// ================================================================
+function memoriser() {
+    try { localStorage.setItem(CLE_ACTUEL, JSON.stringify(etat.actuel)); localStorage.setItem(CLE_PISTE, etat.piste); } catch { /* navigation privée */ }
+    const u = new URLSearchParams(location.search);
+    for (const p of PISTES) { const v = Math.max(etat.actuel[p], etat.vise[p]); if (v > 0) u.set(URL_KEYS[p], v); else u.delete(URL_KEYS[p]); }
+    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
+}
+function charger() {
+    try {
+        const a = JSON.parse(localStorage.getItem(CLE_ACTUEL) || "{}");
+        for (const p of PISTES) etat.actuel[p] = borne(a[p]);
+        const pc = localStorage.getItem(CLE_PISTE);
+        if (PISTES.includes(pc)) etat.piste = pc;
+    } catch { /* rien de mémorisé */ }
+    const u = new URLSearchParams(location.search);
+    for (const p of PISTES) {
+        const v = u.get(URL_KEYS[p]);
+        etat.vise[p] = Math.max(etat.actuel[p], v === null ? 0 : borne(v));
+    }
+    // Lien partagé : on ouvre la première piste du plan.
+    if (PISTES.some(p => u.has(URL_KEYS[p]))) etat.piste = PISTES.find(p => u.has(URL_KEYS[p])) || etat.piste;
+}
+
+// ================================================================
+// INTERACTIONS
+// ================================================================
+function changer(piste, champ, valeur) {
+    const v = borne(valeur);
+    if (champ === "actuel") { etat.actuel[piste] = v; if (etat.vise[piste] < v) etat.vise[piste] = v; }
+    else etat.vise[piste] = Math.max(v, etat.actuel[piste]);
+    memoriser();
+}
+function brancher() {
+    const pistes = document.getElementById("mt-pistes");
+    pistes.addEventListener("click", e => {
+        const carte = e.target.closest(".mt-piste");
+        if (!carte || e.target.closest("input") || carte.dataset.piste === etat.piste) return;
+        etat.piste = carte.dataset.piste; memoriser(); toutRendre();
+        // Sur téléphone, la frise est sous les pistes et le bilan : on y descend.
+        if (matchMedia("(max-width: 820px)").matches)
+            document.querySelector(".mt-frise-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    pistes.addEventListener("keydown", e => {
+        const carte = e.target.closest(".mt-piste");
+        if (carte && e.target === carte && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); carte.click(); }
+    });
+    // Curseur : rendu léger pendant le glissé, complet au lâcher.
+    pistes.addEventListener("input", e => {
+        const champ = e.target.dataset.champ, carte = e.target.closest(".mt-piste");
+        if (!champ || !carte || e.target.type !== "range") return;
+        const p = carte.dataset.piste;
+        changer(p, champ, e.target.value);
+        etat.piste = p;
+        const a = Math.max(etat.actuel[p], etat.vise[p]);
+        carte.querySelector(".mt-niv b").textContent = a;
+        carte.querySelector('input[type=number][data-champ="vise"]').value = a;
+        carte.querySelector(".mt-rail").style.setProperty("--v", a + "%");
+        rendreFrise(); rendreBilan(); rendreBuilds();
+    });
+    pistes.addEventListener("change", e => {
+        const champ = e.target.dataset.champ, carte = e.target.closest(".mt-piste");
+        if (!champ || !carte) return;
+        etat.piste = carte.dataset.piste;
+        changer(carte.dataset.piste, champ, e.target.value);
+        toutRendre();
+        const garder = document.querySelector(`.mt-piste[data-piste="${etat.piste}"] [data-champ="${champ}"][type="${e.target.type}"]`);
+        if (garder && e.target.type === "number") garder.focus();
+    });
+
+    document.getElementById("mt-frise").addEventListener("click", e => {
+        const b = e.target.closest("button[data-niveau]");
+        if (!b || b.disabled) return;
+        const n = parseInt(b.dataset.niveau, 10), p = etat.piste;
+        if (n === Math.max(etat.actuel[p], etat.vise[p])) {
+            const avant = talents[p].paliers.filter(t => t.niveau < n).pop();
+            etat.vise[p] = Math.max(etat.actuel[p], avant ? avant.niveau : 0);
+        } else etat.vise[p] = n;
+        memoriser(); toutRendre();
+    });
+
+    const builds = document.getElementById("mt-builds");
+    builds.innerHTML = PRESETS.map(pr => `<button class="hg-chip" data-build="${pr.id}" aria-pressed="false" data-tip="${esc(pr.desc)}">${esc(pr.label)}</button>`).join("");
+    builds.addEventListener("click", e => {
+        const b = e.target.closest("[data-build]");
+        if (!b) return;
+        const pr = PRESETS.find(x => x.id === b.dataset.build);
+        for (const p of PISTES) etat.vise[p] = Math.max(etat.actuel[p], pr.levels[p] || 0);
+        etat.piste = PISTES.slice().sort((x, y) => (pr.levels[y] || 0) - (pr.levels[x] || 0))[0];
+        memoriser(); toutRendre();
+    });
+
+    const filtre = (id, nom) => document.getElementById(id).addEventListener("click", () => {
+        etat.filtre = etat.filtre === nom ? null : nom;
+        document.getElementById("mt-f-landsraad").setAttribute("aria-pressed", String(etat.filtre === "landsraad"));
+        document.getElementById("mt-f-nouveau").setAttribute("aria-pressed", String(etat.filtre === "nouveau"));
+        rendreFrise();
+    });
+    filtre("mt-f-landsraad", "landsraad");
+    filtre("mt-f-nouveau", "nouveau");
+
+    document.getElementById("mt-reinit").addEventListener("click", () => {
+        for (const p of PISTES) etat.vise[p] = etat.actuel[p];
+        memoriser(); toutRendre();
+    });
+    document.getElementById("mt-partager").addEventListener("click", async e => {
+        const b = e.currentTarget, url = location.href;
+        try { await navigator.clipboard.writeText(url); }
+        catch {
+            const ta = Object.assign(document.createElement("textarea"), { value: url });
+            ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); } catch { prompt("Lien :", url); }
+            ta.remove();
+        }
+        const t = b.textContent; b.textContent = "Lien copié"; setTimeout(() => { b.textContent = t; }, 1800);
+    });
+}
+
+// ================================================================
+// DÉMARRAGE
 // ================================================================
 document.addEventListener("DOMContentLoaded", async () => {
     if (!localStorage.getItem("user")) { window.location.href = "index.html"; return; }
-
-    const container = document.getElementById("skills-container");
-    let allSkillsData = [];
-    try {
-        const res = await fetch("metiers.json?v=" + Date.now());
-        allSkillsData = await res.json();
-    } catch {
-        container.innerHTML = "<p style='color:red'>Erreur JSON (metiers.json introuvable)</p>"; return;
-    }
-
-    // Restaurer état depuis URL
-    const urlParams = new URLSearchParams(window.location.search);
-    for (const [key, metier] of Object.entries(URL_KEYS_REV)) {
-        const v = parseInt(urlParams.get(key));
-        if (!isNaN(v) && v >= 0 && v <= 100) selectionState[metier] = v;
-    }
-
-    const metiers = {};
-    const order = ["COMBAT","SABOTAGE","EXPLORATION","RECOLTE","FABRICATION"];
-    allSkillsData.forEach(item => { if (!metiers[item.metier]) metiers[item.metier] = []; metiers[item.metier].push(item); });
-
-    order.forEach(mName => {
-        if (!metiers[mName]) return;
-        metiers[mName].sort((a,b) => a.niveau - b.niveau);
-
-        const col = document.createElement("div");
-        col.className = "skill-column";
-        col.innerHTML = `
-            <div class="skill-header">${mName}</div>
-            <div class="skill-stats" id="stats-${mName}"><div style="color:#666;text-align:center;padding:10px;">Sélectionnez un niveau</div></div>
-            <div class="skill-list" id="list-${mName}"></div>`;
-        container.appendChild(col);
-        const listContainer = col.querySelector(".skill-list");
-
-        metiers[mName].forEach(skill => {
-            const item = document.createElement("div");
-            item.className = "skill-item";
-            if (skill.is_landsraad_favorable) item.classList.add("is-landsraad");
-            if (skill.nouveau) item.classList.add("is-nouveau");
-            item.dataset.metier = mName;
-            item.dataset.niveau = skill.niveau;
-            item.dataset.json = JSON.stringify(skill);
-
-            const lsIcon    = skill.is_landsraad_favorable ? '<span class="landsraad-icon tooltip-container">🏛<span class="tooltip-text landsraad-tip">Favorable Landsraad</span></span>' : '';
-            const msIcon    = (MILESTONES[mName]?.[skill.niveau]) ? `<span class="milestone-badge tooltip-container">⭐<span class="tooltip-text milestone-tip">${MILESTONES[mName][skill.niveau]}</span></span>` : '';
-            const spiceBadge= (!skill.is_passive && skill.cout_epice !== undefined) ? `<span class="spice-cost-badge">💎${skill.cout_epice}</span>` : '';
-
-            // 1.6 : palier ajouté par le patch, sur la piste HABITUELLE du métier (le jeu n'a pas de piste à part).
-            const tipNouveau = skill.polaire
-                ? "Ajouté par la 1.6 (Fosse Polaire) : bonus utile pour le froid et la glace de la Fosse Polaire. Il est sur la piste habituelle du métier, pas sur une piste à part."
-                : "Ajouté par la 1.6 (Fosse Polaire), sur la piste habituelle du métier, à un niveau qui était vide.";
-            const newBadge  = skill.nouveau ? `<span class="nouveau-badge${skill.polaire ? ' polaire' : ''}" data-tip="${tipNouveau}">${skill.polaire ? '❄ ' : ''}${skill.nouveau}</span>` : '';
-            item.innerHTML = `${lsIcon}${msIcon}<span class="lvl-badge">${skill.niveau}</span>${spiceBadge}<div class="talent-name">${newBadge}${skill.talent}</div><div class="talent-desc">${skill.description}</div>`;
-            item.onclick = () => toggleSkill(mName, skill.niveau);
-            listContainer.appendChild(item);
-        });
-    });
-
-    window._allSkillsDataGlobal = allSkillsData;
-    injectToolbar();
-    injectDeltaSimulator();
-    adjustBoardHeight();
-    order.forEach(m => { if (selectionState[m] > 0) updateDisplay(m); });
-    if (urlParams.get('tab') === 'requetes') setTimeout(() => switchTab('requetes'), 50);
-});
-
-
-// ================================================================
-// AJUSTEMENT HAUTEUR DU BOARD
-// ================================================================
-function adjustBoardHeight() {
-    const board = document.getElementById('skills-container');
-    if (!board) return;
-    const top = board.getBoundingClientRect().top;
-    board.style.height = (window.innerHeight - top - 10) + 'px';
-}
-window.addEventListener('resize', adjustBoardHeight);
-
-// ================================================================
-// SIMULATEUR DE PROGRESSION (delta niveau A → niveau B)
-// ================================================================
-function injectDeltaSimulator() {
-    const switcher = document.getElementById("view-switcher");
-    if (!switcher || document.getElementById("delta-panel")) return;
-
-    const panel = document.createElement("div");
-    panel.id = "delta-panel";
-    panel.innerHTML = `
-        <div id="delta-panel-inner">
-            <div class="delta-title">🧮 Calculateur de Progression</div>
-            <div class="delta-row">
-                <div class="delta-field">
-                    <label>Métier</label>
-                    <select id="delta-metier">
-                        <option value="COMBAT">Combat</option>
-                        <option value="SABOTAGE">Sabotage</option>
-                        <option value="EXPLORATION">Exploration</option>
-                        <option value="RECOLTE" selected>Récolte</option>
-                        <option value="FABRICATION">Fabrication</option>
-                    </select>
-                </div>
-                <div class="delta-field">
-                    <label>Niveau actuel</label>
-                    <input type="number" id="delta-from" min="0" max="99" value="0" oninput="computeDelta()">
-                </div>
-                <div class="delta-field">
-                    <label>Niveau cible</label>
-                    <input type="number" id="delta-to" min="1" max="100" value="100" oninput="computeDelta()">
-                </div>
-            </div>
-            <div id="delta-results" class="delta-results"></div>
-        </div>
-    `;
-
-    // Insérer après la toolbar
-    const toolbar = document.getElementById("skills-toolbar");
-    const insertAfter = toolbar || switcher;
-    insertAfter.insertAdjacentElement('afterend', panel);
-
-    computeDelta();
-}
-
-window.computeDelta = function() {
-    const from = Math.max(0, Math.min(99, parseInt(document.getElementById('delta-from')?.value) || 0));
-    const to   = Math.max(1, Math.min(100, parseInt(document.getElementById('delta-to')?.value)  || 100));
-    const metier = document.getElementById('delta-metier')?.value || 'RECOLTE';
-
-    const resultsEl = document.getElementById('delta-results');
-    if (!resultsEl) return;
-
-    if (from >= to) {
-        resultsEl.innerHTML = `<span class="delta-warn"⚠️ Le niveau cible doit être supérieur au niveau actuel.</span>`;
+    let donnees;
+    try { donnees = await (await fetch("metiers.json?v=" + Date.now())).json(); }
+    catch {
+        document.getElementById("mt-frise").innerHTML = `<li class="mt-vide">Données des métiers introuvables (metiers.json).</li>`;
         return;
     }
-
-    const prog = progressionEntre(from, to);
-    const semaines = Math.ceil(prog.missions / 35);
-    const jours    = Math.ceil(prog.missions / 5);
-
-    // Calculer le coût en épice pour les nœuds keystones dans la plage
-    let epiceRange = 0;
-    if (window._allSkillsDataGlobal) {
-        window._allSkillsDataGlobal
-            .filter(s => s.metier === metier && !s.is_passive && s.cout_epice !== undefined && s.niveau > from && s.niveau <= to)
-            .forEach(s => epiceRange += s.cout_epice);
+    for (const p of PISTES) talents[p] = { passifs: [], paliers: [] };
+    for (const t of donnees) {
+        if (!talents[t.metier]) continue;
+        (t.is_passive ? talents[t.metier].passifs : talents[t.metier].paliers).push(t);
     }
-
-    // Couleur dynamique selon l'effort
-    const couleurMissions = prog.missions <= 50 ? '#41d37a' : prog.missions <= 150 ? '#d4a23b' : '#ff6b6b';
-
-    resultsEl.innerHTML = `
-        <div class="delta-stat-grid">
-            <div class="delta-stat">
-                <div class="delta-stat-val" style="color:${couleurMissions}">${prog.missions.toLocaleString()}</div>
-                <div class="delta-stat-lbl">missions</div>
-            </div>
-            <div class="delta-stat">
-                <div class="delta-stat-val" style="color:#a78bfa">${prog.xp.toLocaleString()}</div>
-                <div class="delta-stat-lbl">XP requis</div>
-            </div>
-            <div class="delta-stat">
-                <div class="delta-stat-val" style="color:#c084fc">${epiceRange > 0 ? epiceRange : '—'}</div>
-                <div class="delta-stat-lbl">épice</div>
-            </div>
-            <div class="delta-stat">
-                <div class="delta-stat-val" style="color:#9ca3af">${semaines}</div>
-                <div class="delta-stat-lbl">semaines</div>
-            </div>
-            <div class="delta-stat">
-                <div class="delta-stat-val" style="color:#6b7280">${jours}</div>
-                <div class="delta-stat-lbl">jours min.</div>
-            </div>
-        </div>
-        <div class="delta-detail">
-            Niv. <b>${from}</b> → <b>${to}</b> en <b>${metier.charAt(0)+metier.slice(1).toLowerCase()}</b>
-            &nbsp;·&nbsp; ${prog.xp.toLocaleString()} XP
-            &nbsp;·&nbsp; max 35 missions/semaine · max 5/jour
-        </div>
-    `;
-};
-
-// ================================================================
-// BARRE D'OUTILS SIMULATEUR
-// ================================================================
-function injectToolbar() {
-    const switcher = document.getElementById("view-switcher");
-    if (!switcher) return;
-    const t = document.createElement("div");
-    t.id = "skills-toolbar";
-    t.style.cssText = "text-align:center;margin:4px 0 8px 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 20px;";
-
-    const btnF = document.createElement("button");
-    btnF.id = "btn-landsraad-filter"; btnF.className = "switch-btn";
-    btnF.innerHTML = "🏛 Vue Landsraad"; btnF.dataset.tip = "Filtrer sur les talents Landsraad";
-    btnF.onclick = toggleLandsraadFilter;
-    t.appendChild(btnF);
-    const btnN = document.createElement("button");
-    btnN.id = "btn-nouveautes-filter"; btnN.className = "switch-btn";
-    btnN.innerHTML = "❄ Nouveautés 1.6";
-    btnN.dataset.tip = "Met en avant les 30 paliers ajoutés par la 1.6 (Fosse Polaire). Ils sont sur la piste habituelle de chaque métier, à des niveaux qui étaient vides : pas de piste à part. ❄ = utile contre le froid ou pour la glace.";
-    btnN.onclick = toggleNouveautesFilter;
-    t.appendChild(btnN); t.appendChild(makeSep());
-
-    const lbl = document.createElement("span");
-    lbl.style.cssText = "color:#888;font-size:11px;align-self:center;font-family:'Cinzel',serif;";
-    lbl.textContent = "Builds :";
-    t.appendChild(lbl);
-
-    PRESETS.forEach(p => {
-        const b = document.createElement("button");
-        b.className = "switch-btn preset-btn";
-        b.innerHTML = `${p.icon} ${p.label}`; b.dataset.tip = p.desc;
-        b.onclick = () => loadPreset(p);
-        t.appendChild(b);
-    });
-
-    t.appendChild(makeSep());
-    const btnS = document.createElement("button");
-    btnS.id = "btn-share"; btnS.className = "switch-btn";
-    btnS.innerHTML = "🔗 Copier le lien"; btnS.dataset.tip = "Partager ce build via URL";
-    btnS.onclick = copyShareLink;
-    t.appendChild(btnS);
-
-    switcher.insertAdjacentElement('afterend', t);
-}
-function makeSep() { const s = document.createElement("span"); s.style.cssText = "border-left:1px solid #3b2a16;margin:0 4px;"; return s; }
-
-// ================================================================
-// SIMULATEUR
-// ================================================================
-function toggleSkill(metier, niveau) {
-    const items = Array.from(document.querySelectorAll(`.skill-item[data-metier="${metier}"]`));
-    const idx = items.findIndex(el => parseInt(el.dataset.niveau) === niveau);
-    selectionState[metier] = (selectionState[metier] === niveau) ? (idx > 0 ? parseInt(items[idx-1].dataset.niveau) : 0) : niveau;
-    updateDisplay(metier);
-    updateURL();
-}
-
-window.resetSkills = function() {
-    for (let m in selectionState) selectionState[m] = 0;
-    ["COMBAT","SABOTAGE","EXPLORATION","RECOLTE","FABRICATION"].forEach(updateDisplay);
-    updateURL();
-};
-
-function updateDisplay(metier) {
-    const items = document.querySelectorAll(`.skill-item[data-metier="${metier}"]`);
-    const sel = selectionState[metier];
-    let stats = {}, uniques = [], spice = 0;
-
-    items.forEach(el => {
-        const n = parseInt(el.dataset.niveau);
-        const d = JSON.parse(el.dataset.json);
-        const active = d.is_passive ? (sel > 0) : (n > 0 && n <= sel);
-        if (active) {
-            el.classList.add("active");
-            if (!d.is_passive && d.cout_epice) spice += d.cout_epice;
-            if (d.stat && d.valeur !== undefined) {
-                if (!stats[d.stat]) stats[d.stat] = { val:0, suffix: d.suffixe||"" };
-                stats[d.stat].val += d.is_passive ? d.valeur * sel : d.valeur;
-            } else if (!d.stat && !uniques.some(u=>u.name===d.talent)) {
-                uniques.push({ name: d.talent, desc: d.description });
-            }
-        } else { el.classList.remove("active"); }
-    });
-
-    if (isLandsraadFilter) applyLandsraadFilter();
-
-    const box = document.getElementById(`stats-${metier}`);
-    if (!box) return;
-    if (sel === 0 && !Object.keys(stats).length) { box.innerHTML = `<div style="color:#666;text-align:center;padding:10px;">Sélectionnez un niveau</div>`; return; }
-
-    const prog = progressionEntre(0, sel);
-    let html = `<div class="stat-group"><div class="stat-group-title">Progression vers Niv. ${sel}</div>
-        <div class="stat-row tooltip-container">
-            <span>📜 Missions nécessaires</span>
-            <span class="stat-val" style="color:#d4a23b">${prog.missions}</span>
-            <div class="tooltip-text">Nombre de missions Landsraad (150 XP chacune depuis la 1.6) pour atteindre le niveau ${sel} depuis zéro. Total XP : ${prog.xp.toLocaleString()}.</div>
-        </div>
-        <div class="stat-row tooltip-container">
-            <span>💎 Épice (nœuds keystones)</span>
-            <span class="stat-val" style="color:#c084fc">${spice}</span>
-            <div class="tooltip-text">Somme des coûts en Épice de tous les nœuds keystones jusqu'au niveau ${sel}.</div>
-        </div>
-        <div class="stat-row tooltip-container">
-            <span>⏱️ Semaines (35 missions/sem.)</span>
-            <span class="stat-val" style="color:#9ca3af">${Math.ceil(prog.missions/35)}</span>
-            <div class="tooltip-text">Au rythme maximum de 35 missions Landsraad par semaine, nombre de semaines pour atteindre le niveau ${sel}.</div>
-        </div>
-    </div>`;
-
-    if (Object.keys(stats).length) {
-        html += `<div class="stat-group"><div class="stat-group-title">Statistiques Totales</div>`;
-        for (let [k,o] of Object.entries(stats)) {
-            const cfg = statConfig[k]||{label:k,desc:"—"};
-            const col = o.val<0?'#41d37a':'#fff', pre = o.val>0?'+':'';
-            html += `<div class="stat-row tooltip-container"><span>${cfg.label}</span><span class="stat-val" style="color:${col}">${pre}${Math.round(o.val*100)/100}${o.suffix}</span><div class="tooltip-text">${cfg.desc}</div></div>`;
-        }
-        html += `</div>`;
-    }
-    if (uniques.length) {
-        html += `<div class="stat-group"><div class="stat-group-title">Déblocages</div>`;
-        uniques.forEach(u => { html += `<div class="tooltip-container" style="color:#aaa;font-size:10px;cursor:help;margin-bottom:2px;"><span>• ${u.name}</span><div class="tooltip-text">${u.desc}</div></div>`; });
-        html += `</div>`;
-    }
-    box.innerHTML = html;
-}
-
-// ================================================================
-// URL / SHARE / PRESETS / FILTRE
-// ================================================================
-function updateURL() {
-    const p = new URLSearchParams(window.location.search);
-    for (const [m,k] of Object.entries(URL_KEYS)) { if (selectionState[m]>0) p.set(k,selectionState[m]); else p.delete(k); }
-    history.replaceState(null,'', location.pathname+(p.toString()?'?'+p:''));
-}
-window.copyShareLink = function() {
-    const url = location.href;
-    const showFeedback = () => {
-        const b = document.getElementById("btn-share"); if(!b) return;
-        const o=b.innerHTML; b.innerHTML="✅ Copié !"; b.style.borderColor="#41d37a"; b.style.color="#41d37a";
-        setTimeout(()=>{b.innerHTML=o;b.style.borderColor="";b.style.color="";},2000);
-    };
-    const fallback = () => {
-        // Fallback via un élément textarea temporaire (fonctionne en HTTP)
-        try {
-            const ta = document.createElement("textarea");
-            ta.value = url; ta.style.cssText = "position:fixed;opacity:0;";
-            document.body.appendChild(ta); ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
-            showFeedback();
-        } catch { prompt("Lien :", url); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(showFeedback).catch(fallback);
-    } else {
-        fallback();
-    }
-};
-window.loadPreset = function(p) {
-    for (const [m,l] of Object.entries(p.levels)) selectionState[m]=l;
-    ["COMBAT","SABOTAGE","EXPLORATION","RECOLTE","FABRICATION"].forEach(updateDisplay);
-    updateURL();
-    document.querySelectorAll(".preset-btn").forEach(b=>b.classList.toggle("active", b.innerHTML.includes(p.icon)&&b.innerHTML.includes(p.label)));
-};
-window.toggleLandsraadFilter = function() {
-    isLandsraadFilter = !isLandsraadFilter;
-    if (isLandsraadFilter && isNouveautesFilter) toggleNouveautesFilter();
-    const b = document.getElementById("btn-landsraad-filter");
-    if(b){b.classList.toggle("active",isLandsraadFilter);b.innerHTML=isLandsraadFilter?"🏛 Vue Landsraad ✓":"🏛 Vue Landsraad";}
-    applyLandsraadFilter();
-};
-window.toggleNouveautesFilter = function() {
-    isNouveautesFilter = !isNouveautesFilter;
-    if (isNouveautesFilter && isLandsraadFilter) toggleLandsraadFilter();
-    const b = document.getElementById("btn-nouveautes-filter");
-    if(b){b.classList.toggle("active",isNouveautesFilter);b.innerHTML=isNouveautesFilter?"❄ Nouveautés 1.6 ✓":"❄ Nouveautés 1.6";}
-    document.querySelectorAll(".skill-item").forEach(el=>{
-        if(isNouveautesFilter){const d=JSON.parse(el.dataset.json);el.style.opacity=d.nouveau?"":"0.18";el.style.filter=d.nouveau?"":"grayscale(1)";}
-        else if(!isLandsraadFilter){el.style.opacity="";el.style.filter="";}
-    });
-};
-function applyLandsraadFilter() {
-    document.querySelectorAll(".skill-item").forEach(el=>{
-        if(isLandsraadFilter){const d=JSON.parse(el.dataset.json);el.style.opacity=d.is_landsraad_favorable?"":"0.18";el.style.filter=d.is_landsraad_favorable?"":"grayscale(1)";}
-        else{el.style.opacity="";el.style.filter="";}
-    });
-}
-
-// ================================================================
-// ONGLETS
-// ================================================================
-window.switchTab = function(tab) {
-    const sim=document.getElementById('skills-container'), req=document.getElementById('requests-container');
-    const rst=document.getElementById('reset-btn-container'), tb=document.getElementById('skills-toolbar');
-    const bs=document.getElementById('btn-simulateur'), br=document.getElementById('btn-requetes');
-    if(tab==='simulateur'){
-        sim.style.display='flex';req.style.display='none';rst.style.display='block';if(tb)tb.style.display='flex';
-        const dp=document.getElementById('delta-panel');if(dp)dp.style.display='block';
-        bs.classList.add('active');br.classList.remove('active');
-    }else{
-        sim.style.display='none';req.style.display='block';rst.style.display='none';if(tb)tb.style.display='none';
-        const dp2=document.getElementById('delta-panel');if(dp2)dp2.style.display='none';
-        bs.classList.remove('active');br.classList.add('active');loadRequests();
-    }
-};
-
-// ================================================================
-// REQUÊTES — ÉTAT
-// ================================================================
-const currentUserReq = localStorage.getItem("user");
-let allRequests=[], allMapBases=[], isHistoryVisible=false;
-const MAX_IMAGES = 4;
-let pendingImages = []; // [{name, base64}]
-
-// Compteur de notes
-window.updateNotesCounter = function(el) {
-    const c=document.getElementById('notes-counter'); if(!c) return;
-    const n=el.value.length; c.textContent=`${n} / 400`;
-    c.style.color = n>350?'#ff6b6b':n>280?'#d4a23b':'#555';
-};
-
-// ================================================================
-// GESTION DES IMAGES
-// ================================================================
-document.addEventListener('paste', function(e) {
-    const rc=document.getElementById('requests-container');
-    if(!rc||rc.style.display==='none') return;
-    const items=(e.clipboardData||e.originalEvent.clipboardData).items;
-    for(let i in items){
-        const it=items[i];
-        if(it.kind==='file'&&it.type.startsWith('image/')){
-            if(pendingImages.length>=MAX_IMAGES){showToast(`Maximum ${MAX_IMAGES} captures atteint.`,'warn');return;}
-            resizeImage(it.getAsFile(),1280,1280).then(b64=>{
-                pendingImages.push({name:"collée.png",base64:b64});
-                renderImgPreviews();showToast("📋 Image ajoutée.",'ok');
-            });
-        }
-    }
+    for (const p of PISTES) talents[p].paliers.sort((a, b) => a.niveau - b.niveau);
+    charger();
+    brancher();
+    toutRendre();
 });
-
-window.handleFileSelect = function(input) {
-    const files=Array.from(input.files), rem=MAX_IMAGES-pendingImages.length;
-    if(rem<=0){showToast(`Maximum ${MAX_IMAGES} captures atteint.`,'warn');return;}
-    const toProcess=files.slice(0,rem);
-    if(files.length>rem) showToast(`Seules ${rem} image(s) ajoutée(s) sur ${files.length}.`,'warn');
-    Promise.all(toProcess.map(f=>resizeImage(f,1280,1280).then(b64=>({name:f.name,base64:b64})))).then(res=>{
-        pendingImages.push(...res);renderImgPreviews();
-    });
-    input.value="";
-};
-
-window.removeImage = function(idx) { pendingImages.splice(idx,1); renderImgPreviews(); };
-
-function renderImgPreviews() {
-    const zone=document.getElementById('img-preview-zone');
-    const span=document.getElementById('file-name');
-    if(span){ span.textContent=pendingImages.length?`${pendingImages.length} capture(s) prête(s)`:''; span.style.color=pendingImages.length?'#41d37a':'#aaa'; }
-    if(!zone) return;
-    zone.innerHTML=pendingImages.map((img,i)=>`
-        <div class="img-thumb-wrap">
-            <img src="${img.base64}" class="img-thumb" onclick="openImageModal(this.src)" data-tip="${img.name}">
-            <button class="img-thumb-remove" onclick="removeImage(${i})" data-tip="Retirer">×</button>
-        </div>`).join('');
-}
-
-// ================================================================
-// TOAST
-// ================================================================
-function showToast(msg,type='ok') {
-    let t=document.getElementById('craft-toast');
-    if(!t){t=document.createElement('div');t.id='craft-toast';t.style.cssText='position:fixed;bottom:60px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:6px;font-size:12px;font-weight:bold;z-index:9999;transition:opacity 0.4s;pointer-events:none;';document.body.appendChild(t);}
-    t.textContent=msg;t.style.background=type==='ok'?'rgba(65,211,122,0.9)':'rgba(255,107,107,0.9)';t.style.color=type==='ok'?'#000':'#fff';t.style.opacity='1';
-    clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',2500);
-}
-
-// ================================================================
-// SOUMETTRE
-// ================================================================
-window.submitRequest = async function() {
-    const type  = document.getElementById('request-type').value;
-    const notes = document.getElementById('request-notes').value;
-    const btn   = document.querySelector('.btn-submit');
-    if (!type) return alert("Sélectionnez un type de demande.");
-
-    btn.innerText = "Envoi...";
-    btn.disabled  = true;
-
-    try {
-        const res = await fetch("save.php", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action  : "addRequete",
-                user    : currentUserReq,
-                type,
-                notes,
-                images  : pendingImages.map(i => i.base64),
-                siteUrl : window.location.origin + window.location.pathname + "?tab=requetes"
-            })
-        });
-
-        // Lire la réponse brute d'abord — si PHP a crashé, ce sera du HTML
-        const rawText = await res.text();
-        let r;
-        try {
-            r = JSON.parse(rawText);
-        } catch (parseErr) {
-            // PHP a retourné autre chose que du JSON (erreur PHP, warning, 500...)
-            console.error("⚠️ Réponse PHP non-JSON (HTTP " + res.status + ") :", rawText);
-            alert(
-                "Erreur serveur — PHP n'a pas retourné de JSON valide.\n" +
-                "HTTP " + res.status + "\n\n" +
-                "Ouvrez la console (F12) pour voir la réponse complète.\n\n" +
-                "Extrait : " + rawText.substring(0, 300)
-            );
-            return;
-        }
-
-        if (r.ok) {
-            const postedType  = type;
-            const postedNotes = notes;
-            document.getElementById('request-type').value     = "";
-            document.getElementById('request-notes').value    = "";
-            document.getElementById('file-name').textContent  = "";
-            document.getElementById('notes-counter').textContent = "0 / 400";
-            pendingImages = [];
-            renderImgPreviews();
-            loadRequests();
-            if (r.discord) {
-                // Envoi Discord automatique réussi : pas besoin de copier-coller
-                showToast("✅ Demande postée et annoncée sur Discord !", 'ok');
-            } else {
-                // Webhook non configuré / échec Discord : on propose le copier-coller manuel
-                showToast("✅ Demande postée !", 'ok');
-                if (r.discordReason) console.warn("Discord non posté — raison :", r.discordReason);
-                showDiscordModal(currentUserReq, postedType, postedNotes);
-            }
-        } else {
-            alert("Erreur serveur : " + r.error);
-        }
-
-    } catch (networkErr) {
-        // Vrai problème réseau (serveur injoignable, CORS, timeout...)
-        console.error("❌ Erreur réseau submitRequest :", networkErr);
-        alert("Erreur réseau : " + networkErr.message);
-    } finally {
-        btn.innerText = "Poster la demande";
-        btn.disabled  = false;
-    }
-};
-
-// ================================================================
-// CHARGEMENT & RENDU REQUÊTES
-// ================================================================
-async function loadRequests() {
-    try {
-        const r1=await fetch("save.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"getRequetes"})});
-        allRequests=await r1.json();
-        const r2=await fetch("bases.json?ts="+Date.now());
-        if(r2.ok) allMapBases=await r2.json();
-        renderRequestsTab();
-        // ?addImgs=<id> = lien envoyé par l'éphémère de /commande creer (Discord).
-        // On scrolle vers la carte + ouvre le file picker si l'utilisateur est bien le demandeur.
-        // On lit le param à chaque loadRequests (l'onglet peut être activé après le chargement initial).
-        const p=new URLSearchParams(location.search).get('addImgs');
-        if(p){
-            const el=document.getElementById('req-'+p);
-            if(el){
-                el.scrollIntoView({behavior:'smooth',block:'center'});
-                el.style.outline='2px solid #d4a23b'; el.style.outlineOffset='3px';
-                setTimeout(()=>{el.style.outline='';},2500);
-                const btn=el.querySelector('button[onclick^="addRequestImages"]');
-                if(btn){ setTimeout(()=>btn.click(),400); }
-                // On retire le param pour ne pas rouvrir le picker à chaque refresh.
-                const url=new URL(location.href); url.searchParams.delete('addImgs');
-                history.replaceState({},'',url.toString());
-            }
-        }
-    }catch(e){console.error(e);}
-}
-
-function renderRequestsTab() {
-    const la=document.getElementById('requests-list'),lh=document.getElementById('history-list');
-    la.innerHTML="";lh.innerHTML="";
-    if(!allRequests||!allRequests.length){la.innerHTML="<p style='text-align:center;color:#aaa;'>Aucune demande enregistrée.</p>";return;}
-    const active=allRequests.filter(r=>r.status!=='done'), done=allRequests.filter(r=>r.status==='done');
-    if(!active.length) la.innerHTML="<p style='text-align:center;color:#aaa;font-style:italic;'>Toutes les demandes ont été traitées.</p>";
-    else active.forEach(r=>la.appendChild(createReqCard(r)));
-    if(!done.length) lh.innerHTML="<p style='text-align:center;color:#aaa;'>Aucun historique.</p>";
-    else done.forEach(r=>lh.appendChild(createReqCard(r)));
-}
-
-// ================================================================
-// CARTE REQUÊTE — rétrocompatible image (string) + images (array)
-// ================================================================
-function createReqCard(req) {
-    const card=document.createElement('div');
-    card.className=`req-card status-${req.status}`;
-    card.id=`req-${req.id}`; // ancre pour ?addImgs=<id> venant de Discord
-
-    // Normalisation images : ancien format image (string) ou nouveau images (array)
-    const imgs=Array.isArray(req.images)&&req.images.length ? req.images : (req.image?[req.image]:[]);
-    const imgsHtml=imgs.length ? `<div class="req-images-row">${imgs.map(s=>`<img src="${s}" class="req-image" onclick="openImageModal(this.src)" data-tip="Agrandir">`).join('')}</div>` : '';
-
-    let info=`<div class="req-info">
-        <span>👤 <span class="req-player">${req.player}</span></span>
-        <span class="req-type">${req.type}</span>
-        ${req.notes?`<span class="req-notes">📝 ${req.notes}</span>`:''}
-        ${imgsHtml}
-        ${req.crafterAssigned?`<span style="font-size:.85em;color:#3b82f6;margin-top:5px;">🛠️ Pris en charge par : ${req.crafterAssigned}</span>`:''}
-    </div>`;
-
-    let actions=`<div class="req-actions">`;
-    if(req.player===currentUserReq&&req.status!=='done') actions+=`<button class="btn-action" style="background:#a83b3b;color:#fff;padding:6px 10px;" onclick="deleteRequest('${req.id}')" data-tip="Supprimer">🗑️</button>`;
-    // Bouton "Ajouter captures" : uniquement pour le demandeur, sur ses demandes actives, si <4 images.
-    // Utile principalement pour compléter une demande créée depuis Discord (/commande creer, pas d'upload possible dans le modal).
-    if(req.player===currentUserReq&&req.status!=='done'&&imgs.length<4){
-        actions+=`<button class="btn-action" style="background:#3b6fa8;color:#fff;padding:6px 10px;" onclick="addRequestImages('${req.id}')" data-tip="Ajouter des captures">📸 +${4-imgs.length}</button>`;
-    }
-    const hasBase=allMapBases.some(b=>b.user===req.player);
-    actions+=hasBase?`<a href="map.html?focus=${encodeURIComponent(req.player)}" class="btn-action btn-map">🗺️ Voir Base</a>`:`<span class="btn-action" style="background:#333;color:#777;border:1px solid #444;cursor:help;" data-tip="Pas de base renseignée">🚫 Pas de base</span>`;
-    if(req.status!=='done'){
-        if(req.status==='pending') actions+=`<button class="btn-action btn-take" onclick="updateReqStatus('${req.id}','progress')">Prendre en charge</button>`;
-        else if(req.status==='progress'&&req.crafterAssigned===currentUserReq) actions+=`<button class="btn-action btn-done" onclick="updateReqStatus('${req.id}','done')">Marquer Terminé</button>`;
-    }else actions+=`<span style="color:#41d37a;font-weight:bold;align-self:center;">✔️ Fait</span>`;
-    actions+=`</div>`;
-
-    card.innerHTML=info+actions;return card;
-}
-
-// Ouvre un file picker pour compléter une demande existante avec des captures
-// (utilisé principalement pour finir une demande créée depuis Discord).
-window.addRequestImages = function(reqId) {
-    const inp=document.createElement('input');
-    inp.type='file'; inp.accept='image/jpeg,image/png,image/webp'; inp.multiple=true;
-    inp.onchange=async()=>{
-        const files=Array.from(inp.files||[]).slice(0,4);
-        if(!files.length) return;
-        const b64s=await Promise.all(files.map(f=>new Promise((res,rej)=>{
-            const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f);
-        })));
-        try{
-            const rsp=await fetch("save.php",{method:"POST",headers:{"Content-Type":"application/json"},
-                body:JSON.stringify({action:"addImagesToRequete",id:reqId,user:currentUserReq,images:b64s})});
-            const d=await rsp.json();
-            if(d.ok) loadRequests(); else alert("Erreur : "+d.error);
-        }catch{alert("Erreur réseau.");}
-    };
-    inp.click();
-};
-
-// ================================================================
-// MODAL IMAGE HD
-// ================================================================
-window.openImageModal = function(src) { document.getElementById('modal-image-hd').src=src; document.getElementById('image-modal-overlay').style.display='flex'; };
-window.closeImageModal = function() { document.getElementById('image-modal-overlay').style.display='none'; };
-
-// ================================================================
-// HISTORIQUE / STATUT / SUPPRESSION
-// ================================================================
-window.toggleHistory = function() {
-    isHistoryVisible=!isHistoryVisible;
-    document.getElementById('history-list').style.display=isHistoryVisible?"block":"none";
-    document.getElementById('btn-history').innerText=isHistoryVisible?"Masquer l'historique":"Voir l'historique des services terminés";
-};
-window.updateReqStatus = async function(id,status) {
-    try{const r=await fetch("save.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"updateRequete",id,status,crafter:currentUserReq})});const d=await r.json();if(d.ok)loadRequests();else alert("Erreur : "+d.error);}catch{alert("Erreur réseau.");}
-};
-let _pendingDeleteId = null;
-window.deleteRequest = function(id) {
-    _pendingDeleteId = id;
-    document.getElementById('delete-confirm-modal').style.display = 'flex';
-    document.getElementById('delete-confirm-yes').onclick = confirmDelete;
-};
-window.closeDeleteModal = function() {
-    document.getElementById('delete-confirm-modal').style.display = 'none';
-    _pendingDeleteId = null;
-};
-async function confirmDelete() {
-    const id = _pendingDeleteId;
-    closeDeleteModal();
-    if (!id) { alert("Erreur : identifiant de demande manquant (ancienne entrée sans ID)."); return; }
-    try{const r=await fetch("save.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"deleteRequete",id,user:currentUserReq})});const d=await r.json();if(d.ok)loadRequests();else alert("Erreur : "+d.error);}catch{alert("Erreur réseau.");}
-}
-
-// ================================================================
-// COMPRESSION IMAGE
-// ================================================================
-function resizeImage(file,maxW,maxH) {
-    return new Promise((res,rej)=>{
-        const rd=new FileReader();rd.readAsDataURL(file);
-        rd.onload=e=>{const img=new Image();img.src=e.target.result;img.onload=()=>{
-            let w=img.width,h=img.height;
-            if(w>h){if(w>maxW){h=Math.round(h*maxW/w);w=maxW;}}else{if(h>maxH){w=Math.round(w*maxH/h);h=maxH;}}
-            const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-            cv.getContext('2d').drawImage(img,0,0,w,h);res(cv.toDataURL('image/jpeg',.8));
-        };img.onerror=rej;};rd.onerror=rej;
-    });
-}
-
-// Compat ancienne fonction HTML (si encore référencée)
-window.previewImage = function(input) { handleFileSelect(input); };
-
-// ================================================================
-// DISCORD
-// ================================================================
-let discordAutoCloseTimer = null;
-
-function showDiscordModal(player, type, notes) {
-    const url = `${window.location.origin}${window.location.pathname}?tab=requetes`;
-    let msg = `🛠️ **${player}** a posté une demande de fabrication !\n⚙️ **${type}**`;
-    if (notes && notes.trim()) msg += `\n📝 "${notes.trim()}"`;
-    msg += `\n👉 ${url}`;
-    document.getElementById('discord-msg-text').value = msg;
-    document.getElementById('discord-copy-btn').textContent = '📋 Copier';
-    const modal = document.getElementById('discord-modal');
-    modal.style.display = 'flex';
-}
-
-window.closeDiscordModal = function() {
-    document.getElementById('discord-modal').style.display = 'none';
-    if (discordAutoCloseTimer) { clearTimeout(discordAutoCloseTimer); discordAutoCloseTimer = null; }
-};
-
-function copyToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        return navigator.clipboard.writeText(text);
-    }
-    // Fallback pour HTTP (pas de HTTPS)
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
-    document.body.appendChild(ta);
-    ta.select();
-    ta.setSelectionRange(0, 99999);
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    return Promise.resolve();
-}
-
-window.copyDiscordMsg = function() {
-    const text = document.getElementById('discord-msg-text').value;
-    copyToClipboard(text).then(() => {
-        const btn = document.getElementById('discord-copy-btn');
-        btn.textContent = '✅ Copié !';
-        discordAutoCloseTimer = setTimeout(closeDiscordModal, 800);
-    });
-};

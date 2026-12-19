@@ -5755,9 +5755,40 @@ function _initThumbRenderer() {
 }
 
 /** Rend la vignette d'une pièce (Promise<dataURL|null>). Cache par id. */
+// Vignette d'un pentashield (2026-12-19) : la case n'a pas de modèle (le champ est un calque), la
+// vignette retombait sur un petit carré. Dessinée à plat : un panneau bleuté translucide avec ses
+// vagues de lumière, debout (vertical) ou à plat (horizontal), en perspective comme les autres.
+function vignettePentashield(orientation) {
+  const T = 128, c = document.createElement('canvas'); c.width = c.height = T;
+  const g = c.getContext('2d');
+  const P = orientation === 'horizontal'
+    ? [[64, 34], [112, 62], [64, 92], [16, 62]]
+    : [[30, 42], [98, 22], [98, 98], [30, 118]];
+  const chemin = () => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  const lg = g.createLinearGradient(0, 120, 0, 20);
+  lg.addColorStop(0, 'rgba(79,141,255,0.62)'); lg.addColorStop(1, 'rgba(120,190,255,0.26)');
+  chemin(); g.fillStyle = lg; g.fill();
+  g.save(); chemin(); g.clip();
+  g.strokeStyle = 'rgba(200,230,255,0.55)'; g.lineWidth = 2;
+  for (let k = 0; k < 3; k++) {                       // vagues de lumière
+    g.beginPath();
+    for (let x = 0; x <= T; x += 4) { const y = 44 + k * 24 + Math.sin(x / 11 + k) * 4; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  g.restore();
+  chemin(); g.strokeStyle = 'rgba(150,200,255,0.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(90,160,255,0.9)'; g.shadowBlur = 8; g.stroke();
+  g.shadowBlur = 0; g.fillStyle = '#8a8f96';               // bras aux coins
+  for (const [x, y] of P) { g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); }
+  return c.toDataURL('image/png');
+}
 function renderThumb(piece) {
   const id = piece.id;
   if (_thumbCache.has(id)) return Promise.resolve(_thumbCache.get(id));
+  if (piece.pentashield) {
+    const url = vignettePentashield(piece.pentashield.orientation);
+    _thumbCache.set(id, url);
+    return Promise.resolve(url);
+  }
   if (_thumbPending.has(id)) return _thumbPending.get(id);
   if (!piece.mesh) return Promise.resolve(null);
   const pr = meshFactory.loadModel(piece.mesh).then(scene => {
@@ -6186,7 +6217,11 @@ function initToolbar() {
   }
   document.getElementById('bp-gab-tg')?.addEventListener('click', () => tournerGabarit(1));
   document.getElementById('bp-gab-td')?.addEventListener('click', () => tournerGabarit(-1));
-  document.getElementById('bp-gab-poser')?.addEventListener('click', () => poserGabarit());
+  // Une fois les fondations posées, le panneau se referme (le bouton Blueprints n'a plus à rester allumé).
+  document.getElementById('bp-gab-poser')?.addEventListener('click', () => {
+    poserGabarit();
+    if (!gabarit) document.getElementById('bp-gab-close')?.click();
+  });
   document.getElementById('bp-gab-retirer')?.addEventListener('click', () => retirerGabarit());
   document.getElementById('bp-gab-deplacer')?.addEventListener('click', () => deplacerGabarit());
   document.getElementById('bp-gab-centrer')?.addEventListener('click', () => centrerGabaritSurFief());
@@ -6442,6 +6477,8 @@ function initKeyboard() {
       setBuildTool(null); return;
     }
     if (e.key === 'Escape' && state.buildTool) { setBuildTool(null); return; }
+    // Échap ferme le panneau Blueprints (le blueprint épinglé reste affiché, comme avec la croix).
+    if (e.key === 'Escape' && panneauGabarit) { document.getElementById('bp-gab-close')?.click(); return; }
     // Escape — annule le mode click-to-place ou désélectionne tout
     if (e.key === 'Escape') {
       if (state.activePieceId) { setActivePiece(null); return; }

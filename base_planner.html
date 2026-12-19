@@ -1368,7 +1368,7 @@
     .bp-summary-credit a:hover { color: var(--hg-accent); }
   </style>
   <!-- Refonte 2026-12 « la scène d'abord » : APRÈS le <style> ci-dessus (ses règles passent devant) -->
-  <link rel="stylesheet" href="planner_ui.css?v=lot62penta">
+  <link rel="stylesheet" href="planner_ui.css?v=lot69vedette">
 </head>
 <body class="fade-in hg-page">
 <script src="auth-guard.js"></script>
@@ -1541,12 +1541,14 @@
         <button class="bp-tool-btn bp-tool-lib" id="tool-summary" data-tip="Synthèse du plan — composants, matériaux, énergie, eau"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v2H3V4zm0 5h12v2H3V9zm0 5h18v2H3v-2zm0 5h12v2H3v-2zM17 9l4 2-4 2V9z"/></svg><span>Synthèse</span></button>
       </div>
       <div class="bp-tool-groupe">
+        <button class="bp-tool-btn bp-tool-lib bp-tool-vedette" id="tool-gabarit" data-tip="Blueprints : 34 formes de la guilde (forts, tours rondes, rosaces), hexagones, tes propres formes… en fond à la bonne échelle, puis posées d'un clic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/></svg><span>Blueprints</span></button>
+      </div>
+      <div class="bp-tool-groupe">
         <div class="bp-menu">
           <button class="bp-tool-btn bp-tool-lib bp-menu-btn" id="bp-menu-outils-btn" aria-haspopup="true" aria-expanded="false" data-tip="Construction assistée et calque"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Outils</span><i class="bp-chevron">▾</i></button>
           <div class="bp-menu-pop" id="bp-menu-outils" hidden>
             <div class="bp-menu-titre">Construction assistée</div>
             <button class="bp-menu-item" id="tool-circle" data-tip="Disque ou anneau de fondations, rayon réglable"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Cercle de fondations</span></button>
-            <button class="bp-menu-item" id="tool-gabarit" data-tip="Tours rondes, hexagones… en fond à la bonne échelle, ou tes propres formes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/></svg><span>Blueprints (gabarits)</span></button>
             <button class="bp-menu-item" id="tool-autowall" data-tip="Ceinture l'étage courant de murs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/></svg><span>Mur de périmètre</span></button>
             <button class="bp-menu-item" id="tool-walls-up" data-tip="La sélection, sinon tout l'étage"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l6 6h-4v10h-4V10H6z"/></svg><span>Monter les murs d'un niveau</span></button>
             <button class="bp-menu-item" id="tool-walls-down" data-tip="La sélection, sinon tout l'étage"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-6-6h4V4h4v10h4z"/></svg><span>Descendre les murs d'un niveau</span></button>
@@ -1774,10 +1776,12 @@
 
     <!-- Amorce : la scène vide dit quoi faire -->
     <div class="bp-amorce" id="bp-amorce" hidden>
+      <button class="bp-amorce-fermer" id="bp-amorce-fermer" aria-label="Fermer" data-tip="Fermer (ne revient plus)">✕</button>
       <div class="bp-amorce-titre">Commence par une fondation</div>
       <div class="bp-amorce-texte">Choisis-la dans la palette, puis clique dans le cadre doré du fief.<br>Murs, sols et toits s'accrochent ensuite tout seuls.</div>
       <div class="bp-amorce-actions">
         <button class="bp-amorce-btn" id="bp-amorce-fondation">Prendre une fondation</button>
+        <button class="bp-amorce-btn secondaire" id="bp-amorce-blueprint">Partir d'un blueprint</button>
         <button class="bp-amorce-btn secondaire" id="bp-amorce-visite">Visite guidée</button>
       </div>
     </div>
@@ -2196,7 +2200,7 @@
 </script>
 
 <!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
-<script src="planner_ui.js?v=lot66accueil" defer></script>
-<script type="module" src="base_planner.js?v=lot68planches"></script>
+<script src="planner_ui.js?v=lot69vedette" defer></script>
+<script type="module" src="base_planner.js?v=lot69vedette"></script>
 </body>
 </html>

@@ -34,6 +34,7 @@
   const CLES = {
     brouillon: 'bp_brouillon', precedent: 'bp_brouillon_precedent', vu: 'bp_accueil_vu',
     visite: 'bp_visite_faite', palette: 'bp_palette_repliee', recents: 'bp_recents', epingles: 'bp_epingles',
+    amorce: 'bp_amorce_vue',
   };
   // Édition publique (planner-standalone) : pas de serveur → ni « Mes plans » ni galerie de la guilde.
   const EDITION_SITE = !!document.getElementById('btn-my-plans');
@@ -203,11 +204,24 @@
   // ======================================================================
   // AMORCE (scène vide) — dit quoi faire tant qu'aucune pièce n'est posée
   // ======================================================================
+  // Une seule fois (2026-12-19) : à la toute première base vide, et jamais après la visite guidée.
+  // Montrée, elle reste jusqu'à la première pièce (ou la croix) pendant cette visite de la page,
+  // puis ne revient plus — elle n'est qu'un conseil, rien n'oblige à commencer par une fondation.
+  let amorceEnCours = false, arriveeFaite = false;
   function majAmorce() {
     const a = $('#bp-amorce');
     if (!a || !bp) return;
     const vide = bp.planInfo.pieces === 0;
-    a.hidden = !(vide && !bp.activePieceId && !accueilOuvert && !visiteEnCours && !bp.state.readonly);
+    const permise = amorceEnCours || (!ls.get(CLES.amorce, false) && !ls.get(CLES.visite, false));
+    const montrer = arriveeFaite && permise && vide && !bp.activePieceId && !accueilOuvert && !demoEnCours
+      && !visiteEnCours && !bp.state.readonly;
+    if (montrer && !amorceEnCours) { amorceEnCours = true; ls.set(CLES.amorce, true); }
+    a.hidden = !montrer;
+  }
+  function ouvrirBlueprints() {
+    amorceEnCours = false;
+    majAmorce();
+    $('#tool-gabarit')?.click();
   }
   function prendreCategorie(cat) {
     if (window.bpPalette) window.bpPalette(false);
@@ -628,9 +642,9 @@
     // Plan en cours non vide : le brouillon est à jour avant qu'on remplace la scène par la démo.
     clearTimeout(minuterieBrouillon); ecrireBrouillon();
     if (visiteEnCours) finirVisite(false);
+    accueilOuvert = true;            // avant setActivePiece : son événement relit l'amorce
     bp.setActivePiece(null);
     bp.deselectAll();
-    accueilOuvert = true;
     layout.classList.add('bp-accueil-ouvert');
     majAmorce();
     ls.set(CLES.vu, true);
@@ -656,6 +670,7 @@
           ${brouillon ? '' : carteNouveau}
           <button class="bp-acc-carte${brouillon ? ' principale' : ''}" data-choix="brouillon"${repris ? '' : ' hidden'}><span class="ico">↺</span><span class="tt">Reprendre ${brouillon ? 'mon brouillon' : 'le brouillon précédent'}</span><span class="st">${repris ? esc(repris.nom) + ' · ' + repris.pieces + ' pièces · ' + depuis(repris.t) : ''}</span></button>
           ${brouillon ? carteNouveau : ''}
+          <button class="bp-acc-carte" data-choix="blueprint"><span class="ico">⬡</span><span class="tt">Partir d'un blueprint</span><span class="st">Forts, tours rondes, rosaces de la guilde : le gabarit en fond, puis posé d'un clic.</span></button>
           <button class="bp-acc-carte" data-choix="visite"><span class="ico">▶</span><span class="tt">Visite guidée</span><span class="st">Six étapes, à faire pour de vrai. Trois minutes.</span></button>
           <button class="bp-acc-carte" data-choix="plans"${EDITION_SITE ? '' : ' hidden'}><span class="ico">▤</span><span class="tt">Mes plans</span><span class="st">Les plans sauvegardés sur ton compte.</span></button>
           <button class="bp-acc-carte" data-choix="importer"><span class="ico">⬆</span><span class="tt">Importer un fichier</span><span class="st">Un plan .json reçu ou exporté.</span></button>
@@ -691,6 +706,7 @@
         const b = reprendreBrouillon(brouillon ? CLES.brouillon : CLES.precedent);
         if (b) toast('Brouillon repris : <b>' + esc(b.nom) + '</b> · ' + b.pieces + ' pièces', 'ok');
       } else if (choix === 'visite') { fermerAccueil('vide'); lancerVisite(); }
+      else if (choix === 'blueprint') { fermerAccueil('vide'); ouvrirBlueprints(); }
       else if (choix === 'plans') { fermerAccueil('vide'); window.bpOpenPlansModal && window.bpOpenPlansModal(); }
       else if (choix === 'importer') {
         fermerAccueil('vide');
@@ -1001,7 +1017,7 @@
       majAmorce();
     });
     on('fantome', d => { dernierFantome = d && d.pieceId ? d : null; rendreEtatPose(dernierFantome); });
-    on('pose', d => { noterRecent(d.pieceId); majAmorce(); planifierBrouillon(); });
+    on('pose', d => { noterRecent(d.pieceId); amorceEnCours = false; majAmorce(); planifierBrouillon(); });
     on('refus', d => toast('Pose refusée : ' + esc((d.raison || '').toLowerCase()), 'ko', 2000));
     on('modif', planifierBrouillon);
     on('charge', () => {
@@ -1025,11 +1041,14 @@
 
     $('#bp-amorce-fondation')?.addEventListener('click', () => armerPremiere('foundations'));
     $('#bp-amorce-visite')?.addEventListener('click', () => lancerVisite());
+    $('#bp-amorce-blueprint')?.addEventListener('click', () => ouvrirBlueprints());
+    $('#bp-amorce-fermer')?.addEventListener('click', () => { amorceEnCours = false; ls.set(CLES.amorce, true); majAmorce(); });
     initGalerieGuilde();
 
     // Arrivée : un plan dans l'URL (lien partagé) s'ouvre directement ; sinon, TOUJOURS l'accueil
     // (2026-12-19, choix de l'utilisateur — avant, un habitué avec un brouillon y était renvoyé sans
     // le voir). Le brouillon reste à un clic : c'est la grande carte « Reprendre mon brouillon ».
+    arriveeFaite = true;
     if (PLAN_DANS_URL) { majAmorce(); return; }
     ouvrirAccueil();
   }

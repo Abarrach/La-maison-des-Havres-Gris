@@ -155,6 +155,9 @@
 .bp-tool-btn.active { background: var(--hg-accent); color: var(--hg-accent-ink); border-color: var(--hg-accent); box-shadow: 0 2px 10px var(--hg-accent-glow); }
 .bp-tool-txt { font: 700 11px var(--hg-font-ui); letter-spacing: .4px; }
 .bp-tool-lib span { font: 600 11.5px var(--hg-font-ui); }
+/* Blueprints : bouton mis en avant (accent), c'est le raccourci le plus utile pour démarrer une base. */
+.bp-tool-btn.bp-tool-vedette { color: var(--hg-accent-hi); border-color: color-mix(in srgb, var(--hg-accent) 55%, transparent); background: color-mix(in srgb, var(--hg-accent) 12%, transparent); }
+.bp-tool-btn.bp-tool-vedette:hover, .bp-tool-btn.bp-tool-vedette.active { background: color-mix(in srgb, var(--hg-accent) 24%, transparent); border-color: var(--hg-accent); }
 #tool-zoom-reset { min-width: 50px; font-size: 10.5px; }
 .bp-chevron { font-style: normal; font-size: 10px; opacity: .7; }
 .bp-tool-aide { font: 700 14px var(--hg-font-ui); color: var(--hg-accent); }
@@ -364,6 +367,12 @@
   transition: left var(--bp-anim) var(--hg-ease-out);
 }
 .bp-amorce[hidden] { display: none; }
+.bp-amorce-fermer {
+  position: absolute; top: 8px; right: 10px; pointer-events: auto; cursor: pointer;
+  width: 26px; height: 26px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  color: var(--hg-text-2); font-size: 13px; line-height: 1; transition: background var(--hg-t-fast), color var(--hg-t-fast);
+}
+.bp-amorce-fermer:hover { background: var(--hg-bg-2, rgba(255,255,255,.06)); color: var(--hg-text-1, #fff); border-color: var(--hg-line); }
 .bp-amorce-titre { font: 400 22px var(--hg-font-display); letter-spacing: 1px; color: var(--hg-accent-hi); margin-bottom: 8px; }
 .bp-amorce-texte { font-size: 13px; line-height: 1.6; color: var(--hg-text-2); }
 .bp-amorce-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; pointer-events: auto; }

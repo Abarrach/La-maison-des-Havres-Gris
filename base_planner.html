@@ -1297,6 +1297,26 @@
     }
     .bp-tp-select:focus, .bp-tp-input:focus { outline: none; border-color: var(--hg-accent); }
     .bp-tp-btn:disabled, .bp-tp-num:disabled { opacity: 0.4; pointer-events: none; }
+    /* Liste des blueprints : vignettes dessinées, grand aperçu au survol (2026-12-19) */
+    #bp-gabarit-panel { width: 262px; }
+    .bp-gab-liste { max-height: 260px; overflow-y: auto; margin: 0 -4px 8px; padding: 0 4px; scrollbar-width: thin; }
+    .bp-gab-groupe { font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: var(--hg-text-3); margin: 8px 2px 4px; }
+    .bp-gab-groupe:first-child { margin-top: 0; }
+    .bp-gab-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 5px; margin-bottom: 2px;
+      background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--hg-text-2);
+      font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+    .bp-gab-item:hover, .bp-gab-item:focus-visible { background: var(--hg-surface-hover); border-color: var(--hg-line-strong); outline: none; color: var(--hg-text-1); }
+    .bp-gab-item.actif { border-color: var(--hg-accent); background: color-mix(in srgb, var(--hg-accent) 14%, transparent); color: var(--hg-text-1); }
+    .bp-gab-item canvas { flex: 0 0 34px; width: 34px; height: 34px; }
+    .bp-gab-item .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bp-gab-item .nb { font-size: 9.5px; color: var(--hg-text-3); }
+    .bp-gab-apercu { position: absolute; z-index: 31; width: 236px; padding: 10px; pointer-events: none;
+      background: color-mix(in srgb, var(--hg-bg-0) 96%, transparent); border: 1px solid var(--hg-line-strong);
+      border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.7); }
+    .bp-gab-apercu[hidden] { display: none; }
+    .bp-gab-apercu canvas { display: block; width: 216px; height: 216px; }
+    .bp-gab-apercu .titre { margin-top: 8px; font-size: 12px; color: var(--hg-text-1); font-weight: 600; }
+    .bp-gab-apercu .detail { margin-top: 2px; font-size: 10.5px; color: var(--hg-text-3); }
     .bp-tp-pad { display: grid; grid-template-columns: repeat(3, 24px); gap: 3px; justify-content: center; }
     .bp-tp-pad span { display: block; }
 
@@ -1683,9 +1703,7 @@
       <aside class="bp-tool-panel" id="bp-gabarit-panel" hidden>
         <header>Blueprints <button id="bp-gab-close" data-tip="Fermer (un blueprint épinglé reste affiché)">×</button></header>
         <div class="body">
-          <div class="bp-tp-row">
-            <select id="bp-gab-liste" class="bp-tp-select" aria-label="Choisir un blueprint"></select>
-          </div>
+          <div class="bp-gab-liste" id="bp-gab-liste" role="listbox" aria-label="Choisir un blueprint"></div>
           <p class="bp-tp-hint" id="bp-gab-etat" style="margin-top:0;"></p>
           <div class="bp-tp-row">
             <span class="bp-tp-label">Rotation</span>
@@ -2201,6 +2219,6 @@
 
 <!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
 <script src="planner_ui.js?v=lot69vedette" defer></script>
-<script type="module" src="base_planner.js?v=lot69vedette"></script>
+<script type="module" src="base_planner.js?v=lot70apercu"></script>
 </body>
 </html>

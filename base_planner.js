@@ -4782,21 +4782,93 @@ function supprimerGabaritPerso(id) {
   try { localStorage.setItem(CLE_GABARITS, JSON.stringify(liste)); } catch (e) {}
   refreshPanneauGabarit();
 }
+// Dessin à plat d'un blueprint (vignette de la liste, grand aperçu au survol). Même sens que la vue
+// 3D par défaut et que les planches d'origine : y du plan vers le bas de l'image.
+function dessinerGabarit(canvas, pieces, taille) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(taille * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, taille, taille);
+  if (!pieces.length) return;
+  const polys = pieces.map(p => ({ s: sommetsGabarit(p), p }));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const { s } of polys) for (const v of s) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const marge = taille * 0.06, k = (taille - 2 * marge) / Math.max(x1 - x0, y1 - y0, 1);
+  const ox = (taille - (x1 - x0) * k) / 2, oy = (taille - (y1 - y0) * k) / 2;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = taille > 80 ? 1 : 0.6;
+  for (const { s, p } of polys) {
+    ctx.beginPath();
+    s.forEach((v, i) => { const X = ox + (v.x - x0) * k, Y = oy + (v.y - y0) * k; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.closePath();
+    ctx.fillStyle = p.clair ? 'rgba(232,251,255,0.62)' : p.forme === 'carre' ? 'rgba(56,214,255,0.42)' : 'rgba(56,214,255,0.26)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(156,236,255,0.9)';
+    ctx.stroke();
+  }
+}
+let signatureListeGabarits = '';
+function construireListeGabarits() {
+  const box = document.getElementById('bp-gab-liste');
+  if (!box) return;
+  // Regroupée (les planches viennent par code : un même groupe reviendrait plusieurs fois).
+  const parGroupe = new Map();
+  for (const g of listeGabarits()) { if (!parGroupe.has(g.groupe)) parGroupe.set(g.groupe, []); parGroupe.get(g.groupe).push(g); }
+  const liste = [...parGroupe.values()].flat();
+  const sig = liste.map(g => g.id + ':' + g.nom).join('|');
+  if (sig !== signatureListeGabarits) {
+    signatureListeGabarits = sig;
+    box.innerHTML = '';
+    let groupe = null;
+    for (const g of liste) {
+      if (g.groupe !== groupe) {
+        groupe = g.groupe;
+        const h = document.createElement('div'); h.className = 'bp-gab-groupe'; h.textContent = groupe; box.appendChild(h);
+      }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bp-gab-item'; b.dataset.id = g.id; b.setAttribute('role', 'option');
+      const c = document.createElement('canvas');
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = g.nom;
+      const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = g.pieces().length;
+      b.append(c, nom, nb);
+      box.appendChild(b);
+      dessinerGabarit(c, g.pieces(), 34);
+    }
+  }
+  const actuel = gabarit ? gabarit.id : null;
+  box.querySelectorAll('.bp-gab-item').forEach(b => {
+    const oui = b.dataset.id === actuel;
+    b.classList.toggle('actif', oui); b.setAttribute('aria-selected', oui ? 'true' : 'false');
+  });
+}
+function montrerApercuGabarit(item) {
+  const ap = document.getElementById('bp-gab-apercu'), panel = document.getElementById('bp-gabarit-panel');
+  if (!ap || !panel) return;
+  const g = item && listeGabarits().find(e => e.id === item.dataset.id);
+  if (!g) { ap.hidden = true; return; }
+  const pieces = g.pieces();
+  const nc = pieces.filter(p => p.forme === 'carre').length;
+  dessinerGabarit(ap.querySelector('canvas'), pieces, 216);
+  ap.querySelector('.titre').textContent = g.nom;
+  ap.querySelector('.detail').textContent = `${nc} fondation${nc > 1 ? 's' : ''} carrée${nc > 1 ? 's' : ''} · ${pieces.length - nc} triangulaire${pieces.length - nc > 1 ? 's' : ''}`
+    + (pieces.some(p => p.clair) ? ' · cases claires = cases blanches de la planche' : '');
+  // À droite du panneau, à hauteur de la ligne survolée (sans sortir de la scène).
+  const parent = panel.offsetParent || panel.parentElement;
+  const rp = parent.getBoundingClientRect(), ri = item.getBoundingClientRect(), rpan = panel.getBoundingClientRect();
+  ap.hidden = false;
+  const h = ap.offsetHeight;
+  ap.style.left = (rpan.right - rp.left + 8) + 'px';
+  ap.style.top = Math.max(8, Math.min(rp.height - h - 8, ri.top - rp.top + ri.height / 2 - h / 2)) + 'px';
+}
+
 function refreshPanneauGabarit() {
   const panel = document.getElementById('bp-gabarit-panel');
   if (!panel) return;
   panel.hidden = !panneauGabarit;
   document.getElementById('tool-gabarit')?.classList.toggle('active', panneauGabarit);
-  if (!panneauGabarit) return;
-  const sel = document.getElementById('bp-gab-liste');
-  if (sel) {
-    const actuel = gabarit ? gabarit.id : sel.value;
-    const groupes = new Map();
-    for (const g of listeGabarits()) { if (!groupes.has(g.groupe)) groupes.set(g.groupe, []); groupes.get(g.groupe).push(g); }
-    sel.innerHTML = '<option value="">— Choisir un blueprint —</option>' + [...groupes].map(([gr, l]) =>
-      `<optgroup label="${gr}">${l.map(g => `<option value="${g.id}">${g.nom.replace(/</g, '&lt;')} (${g.pieces().length})</option>`).join('')}</optgroup>`).join('');
-    sel.value = actuel && listeGabarits().some(g => g.id === actuel) ? actuel : '';
-  }
+  if (!panneauGabarit) { montrerApercuGabarit(null); return; }
+  construireListeGabarits();
   const etat = document.getElementById('bp-gab-etat');
   if (etat) etat.textContent = !gabarit ? 'Choisis un modèle : il suit la souris, clic pour l\'épingler.'
     : gabarit.epingle ? `Épinglé à l'étage ${gabarit.floor} · rotation ${gabarit.rotation}°`
@@ -6081,7 +6153,20 @@ function initToolbar() {
     if (gabarit && !gabarit.epingle) retirerGabarit(false);
     if (state.buildTool === 'gabarit') setBuildTool(null); else refreshPanneauGabarit();
   });
-  document.getElementById('bp-gab-liste')?.addEventListener('change', e => { if (e.target.value) choisirGabarit(e.target.value); });
+  {
+    const liste = document.getElementById('bp-gab-liste'), panel = document.getElementById('bp-gabarit-panel');
+    if (liste && panel && !document.getElementById('bp-gab-apercu')) {
+      const ap = document.createElement('div');
+      ap.className = 'bp-gab-apercu'; ap.id = 'bp-gab-apercu'; ap.hidden = true;
+      ap.innerHTML = '<canvas></canvas><div class="titre"></div><div class="detail"></div>';
+      panel.parentElement.appendChild(ap);
+    }
+    liste?.addEventListener('click', e => { const b = e.target.closest('.bp-gab-item'); if (b) choisirGabarit(b.dataset.id); });
+    liste?.addEventListener('mouseover', e => { const b = e.target.closest('.bp-gab-item'); if (b) montrerApercuGabarit(b); });
+    liste?.addEventListener('focusin', e => { const b = e.target.closest('.bp-gab-item'); if (b) montrerApercuGabarit(b); });
+    liste?.addEventListener('mouseleave', () => montrerApercuGabarit(null));
+    liste?.addEventListener('focusout', () => montrerApercuGabarit(null));
+  }
   document.getElementById('bp-gab-tg')?.addEventListener('click', () => tournerGabarit(1));
   document.getElementById('bp-gab-td')?.addEventListener('click', () => tournerGabarit(-1));
   document.getElementById('bp-gab-poser')?.addEventListener('click', () => poserGabarit());

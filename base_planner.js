@@ -12,9 +12,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot62penta';
+import { createEngine, M, costMatch, typeMatch, j as tournerLocal } from './planner_socket_engine.js?v=lot62penta';
 import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
 import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
+import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot67gabarits';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -235,6 +236,10 @@ let groundPlane;
 let claimGroup;
 let ghostMesh    = null;
 let calquePenta  = null;   // champs de pentashield fusionnés (planner_pentashield.js)
+let gabarit      = null;   // blueprint en fond : { id, nom, base, rotation, pieces, cx, cy, floor, epingle }
+let gabaritObj   = null;   // son calque Three
+let gabaritOpacite = 0.35;
+let panneauGabarit = false;
 let signaturePenta = '';
 let hoverHelper  = null;   // indicateur sur l'edge/corner/cell ciblé
 const placedMeshes = new Map();  // itemId → mesh
@@ -4603,6 +4608,198 @@ function setBuildTool(tool) {
   if (panel) panel.hidden = (state.buildTool !== 'circle');
   renderer.domElement.style.cursor = state.buildTool ? 'crosshair' : 'grab';
   if (state.buildTool === 'circle') refreshCirclePanel();
+  if (state.buildTool === 'gabarit') panneauGabarit = true;
+  refreshPanneauGabarit();
+}
+
+// ============================================================
+// BLUEPRINTS (gabarits) — 2026-12-19, planner_blueprints.js
+// Un gabarit = une liste de fondations carrées / triangulaires (cm, rotation). Il suit la souris
+// case par case (un carré droit du gabarit tombe sur une case de la grille), tourne par pas de 30°,
+// s'épingle d'un clic et reste en fond, d'une autre couleur, pour construire dessus. Il ne compte ni
+// dans les matériaux, ni dans la stabilité, ni dans les collisions. « Poser les fondations » le
+// transforme en vraies pièces (un seul Ctrl+Z). Épinglé, il est enregistré avec le plan.
+// ============================================================
+const CLE_GABARITS = 'bp_gabarits_perso';
+const COULEUR_GABARIT = 0x38d6ff;
+function gabaritsPerso() {
+  try { const l = JSON.parse(localStorage.getItem(CLE_GABARITS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function listeGabarits() {
+  return [
+    ...GALERIE_GABARITS.map(g => ({ id: g.id, nom: g.nom, groupe: g.groupe, pieces: () => piecesGalerie(g.id) })),
+    ...gabaritsPerso().map(g => ({ id: g.id, nom: g.nom, groupe: 'Mes blueprints', pieces: () => g.pieces, perso: true })),
+  ];
+}
+// Sommets d'une pièce de gabarit (cm), au sens du moteur de sockets.
+function sommetsGabarit(p) {
+  const loc = p.forme === 'carre' ? [[256, 256], [-256, 256], [-256, -256], [256, -256]] : [[256, 147.8], [-256, 147.8], [0, -295.6]];
+  return loc.map(([x, y]) => { const r = tournerLocal(x, y, p.rotation); return { x: p.x + r.rx, y: p.y + r.ry }; });
+}
+function viderCalqueGabarit() {
+  if (!gabaritObj) return;
+  scene.remove(gabaritObj);
+  gabaritObj.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  gabaritObj = null;
+}
+function construireCalqueGabarit() {
+  viderCalqueGabarit();
+  if (!gabarit) return;
+  const E = WORLD_PER_CM, tris = [], lignes = [];
+  for (const p of gabarit.pieces) {
+    const s = sommetsGabarit(p);
+    for (let k = 1; k < s.length - 1; k++) tris.push(s[0], s[k], s[k + 1]);
+    for (let k = 0; k < s.length; k++) lignes.push(s[k], s[(k + 1) % s.length]);
+  }
+  const vers = pts => new Float32Array(pts.flatMap(p => [p.x * E, 0, p.y * E]));
+  const gFond = new THREE.BufferGeometry(); gFond.setAttribute('position', new THREE.BufferAttribute(vers(tris), 3));
+  const gTrait = new THREE.BufferGeometry(); gTrait.setAttribute('position', new THREE.BufferAttribute(vers(lignes), 3));
+  const fond = new THREE.Mesh(gFond, new THREE.MeshBasicMaterial({ color: COULEUR_GABARIT, transparent: true,
+    opacity: gabaritOpacite, side: THREE.DoubleSide, depthWrite: false }));
+  const trait = new THREE.LineSegments(gTrait, new THREE.LineBasicMaterial({ color: 0x9cecff, transparent: true,
+    opacity: Math.min(1, gabaritOpacite * 2.4), depthWrite: false }));
+  for (const o of [fond, trait]) { o.raycast = () => {}; o.renderOrder = 4; }
+  gabaritObj = new THREE.Group();
+  gabaritObj.name = 'gabarit';
+  gabaritObj.add(fond, trait);
+  scene.add(gabaritObj);
+  placerCalqueGabarit();
+}
+function placerCalqueGabarit() {
+  if (!gabaritObj || !gabarit) return;
+  gabaritObj.position.set(gabarit.cx * CM_PER_CELL * WORLD_PER_CM,
+    gabarit.floor * CM_PER_LEVEL * WORLD_PER_CM + FOUNDATION_DEPTH + 0.004,
+    gabarit.cy * CM_PER_CELL * WORLD_PER_CM);
+}
+function choisirGabarit(id) {
+  const g = listeGabarits().find(e => e.id === id);
+  if (!g) return;
+  const base = g.pieces();
+  const garde = gabarit && !gabarit.epingle ? gabarit : null;
+  gabarit = { id: g.id, nom: g.nom, base, rotation: 0, pieces: base,
+    cx: garde ? garde.cx : 0, cy: garde ? garde.cy : 0, floor: state.currentFloor || 0, epingle: false };
+  construireCalqueGabarit();
+  if (state.buildTool !== 'gabarit') setBuildTool('gabarit');
+  else refreshPanneauGabarit();
+}
+function suivreGabarit(clientX, clientY) {
+  if (!gabarit || gabarit.epingle) return;
+  const c = cursorCell(clientX, clientY);
+  if (!c) return;
+  gabarit.cx = c.cx; gabarit.cy = c.cy; gabarit.floor = state.currentFloor || 0;
+  placerCalqueGabarit();
+  setText(dom.hudCoords, `Blueprint « ${gabarit.nom} » · ${gabarit.pieces.length} fondations · clic pour l'épingler ici`);
+}
+function epinglerGabarit() {
+  if (!gabarit) return;
+  gabarit.epingle = true;
+  bpSetDirty(true);
+  setBuildTool(null);          // retour à la construction normale, le calque reste
+  showFloorResolveHud?.(state.currentFloor, 'Blueprint épinglé : construis dessus, ou « Poser les fondations »');
+}
+function tournerGabarit(sens) {
+  if (!gabarit) return;
+  gabarit.rotation = (((gabarit.rotation + 30 * sens) % 360) + 360) % 360;
+  gabarit.pieces = gabarit.rotation ? tournerPieces(gabarit.base, gabarit.rotation) : gabarit.base;
+  construireCalqueGabarit();
+  if (gabarit.epingle) bpSetDirty(true);
+  refreshPanneauGabarit();
+}
+function retirerGabarit(marquer = true) {
+  viderCalqueGabarit();
+  const avait = !!gabarit;
+  gabarit = null;
+  if (state.buildTool === 'gabarit') setBuildTool(null);
+  if (avait && marquer) bpSetDirty(true);
+  refreshPanneauGabarit();
+}
+function deplacerGabarit() {
+  if (!gabarit) return;
+  gabarit.epingle = false;
+  if (state.buildTool !== 'gabarit') setBuildTool('gabarit');
+}
+/** Transforme le gabarit en vraies fondations de la faction dominante (une entrée d'historique). */
+function poserGabarit() {
+  if (!gabarit) return;
+  const fId = autoToolPieceId('Foundation'), wId = autoToolPieceId('Foundation_Wedge');
+  if (!fId) { showFloorResolveHud?.(state.currentFloor, 'Aucune fondation disponible dans le catalogue'); return; }
+  const z = gabarit.floor, cz = z * CM_PER_LEVEL;
+  const deja = [];
+  for (const f of state.plan.floors) for (const it of f.items) {
+    if (it.z !== z) continue;
+    const p = state.piecesById.get(it.piece_id);
+    if (p && p.is_foundation) deja.push(it);
+  }
+  const entries = [];
+  let horsFief = 0, occupees = 0, sansTriangle = 0;
+  for (const p of gabarit.pieces) {
+    const x = p.x + gabarit.cx * CM_PER_CELL, y = p.y + gabarit.cy * CM_PER_CELL;
+    const id = p.forme === 'carre' ? fId : wId;
+    if (!id) { sansTriangle++; continue; }
+    if (!socketInClaim(x, y)) { horsFief++; continue; }
+    if (deja.some(it => Math.hypot((it.x || 0) - x, (it.y || 0) - y) < 120)) { occupees++; continue; }
+    entries.push({ piece_id: id, x, y, cz, z, rotation: p.rotation });
+  }
+  const n = bulkPlace(entries);
+  const notes = [horsFief && `${horsFief} hors du fief`, occupees && `${occupees} déjà occupées`,
+    sansTriangle && `${sansTriangle} triangles sans pièce pour cette faction`].filter(Boolean);
+  showFloorResolveHud?.(state.currentFloor, (n ? `${n} fondations posées` : 'Rien à poser ici') + (notes.length ? ' · ' + notes.join(', ') : ''));
+  bpEmit('gabarit-pose', { poses: n, horsFief, occupees });
+  if (n) retirerGabarit();
+}
+/** Sélection → blueprint personnel (fondations carrées et triangulaires seulement). */
+function enregistrerSelectionGabarit(nom) {
+  const pieces = [];
+  let ignorees = 0;
+  for (const id of state.selectedItemIds) {
+    const it = getItemById(id);
+    const p = it && state.piecesById.get(it.piece_id);
+    if (!p || !p.is_foundation) { ignorees++; continue; }
+    const forme = p.group === 'Foundation_Wedge' ? 'triangle' : p.group === 'Foundation' ? 'carre' : null;
+    if (!forme) { ignorees++; continue; }
+    const per = forme === 'carre' ? 90 : 120;
+    pieces.push({ forme, x: it.x || 0, y: it.y || 0, rotation: Math.round((((it.rotation || 0) % per) + per) % per) });
+  }
+  if (!pieces.length) { showFloorResolveHud?.(state.currentFloor, 'Sélectionne d\'abord des fondations (carrées ou triangulaires)'); return null; }
+  const liste = gabaritsPerso();
+  const g = { id: 'perso-' + Date.now().toString(36), nom: (nom || '').trim() || `Mon blueprint ${liste.length + 1}`, pieces: recentrerGabarit(pieces) };
+  liste.push(g);
+  try { localStorage.setItem(CLE_GABARITS, JSON.stringify(liste)); } catch (e) { showFloorResolveHud?.(state.currentFloor, 'Enregistrement impossible (stockage du navigateur plein ?)'); return null; }
+  showFloorResolveHud?.(state.currentFloor, `Blueprint « ${g.nom} » enregistré : ${pieces.length} fondations` + (ignorees ? ` (${ignorees} autres pièces ignorées)` : ''));
+  refreshPanneauGabarit();
+  return g.id;
+}
+function supprimerGabaritPerso(id) {
+  const liste = gabaritsPerso().filter(g => g.id !== id);
+  try { localStorage.setItem(CLE_GABARITS, JSON.stringify(liste)); } catch (e) {}
+  refreshPanneauGabarit();
+}
+function refreshPanneauGabarit() {
+  const panel = document.getElementById('bp-gabarit-panel');
+  if (!panel) return;
+  panel.hidden = !panneauGabarit;
+  document.getElementById('tool-gabarit')?.classList.toggle('active', panneauGabarit);
+  if (!panneauGabarit) return;
+  const sel = document.getElementById('bp-gab-liste');
+  if (sel) {
+    const actuel = gabarit ? gabarit.id : sel.value;
+    const groupes = new Map();
+    for (const g of listeGabarits()) { if (!groupes.has(g.groupe)) groupes.set(g.groupe, []); groupes.get(g.groupe).push(g); }
+    sel.innerHTML = '<option value="">— Choisir un blueprint —</option>' + [...groupes].map(([gr, l]) =>
+      `<optgroup label="${gr}">${l.map(g => `<option value="${g.id}">${g.nom.replace(/</g, '&lt;')} (${g.pieces().length})</option>`).join('')}</optgroup>`).join('');
+    sel.value = actuel && listeGabarits().some(g => g.id === actuel) ? actuel : '';
+  }
+  const etat = document.getElementById('bp-gab-etat');
+  if (etat) etat.textContent = !gabarit ? 'Choisis un modèle : il suit la souris, clic pour l\'épingler.'
+    : gabarit.epingle ? `Épinglé à l'étage ${gabarit.floor} · rotation ${gabarit.rotation}°`
+    : `Suit la souris · rotation ${gabarit.rotation}° · clic pour épingler`;
+  for (const id of ['bp-gab-tg', 'bp-gab-td', 'bp-gab-poser', 'bp-gab-retirer']) {
+    const b = document.getElementById(id); if (b) b.disabled = !gabarit;
+  }
+  const dep = document.getElementById('bp-gab-deplacer'); if (dep) dep.disabled = !gabarit || !gabarit.epingle;
+  const sup = document.getElementById('bp-gab-suppr');
+  if (sup) sup.hidden = !(gabarit && String(gabarit.id).startsWith('perso-'));
+  const op = document.getElementById('bp-gab-opacite-val'); if (op) op.textContent = Math.round(gabaritOpacite * 100) + ' %';
 }
 
 function refreshCirclePanel() {
@@ -5868,6 +6065,30 @@ function initToolbar() {
 
   // ── Construction assistée ──
   document.getElementById('tool-circle')?.addEventListener('click', () => setBuildTool('circle'));
+  // Ouvrir le panneau ne touche pas à la sélection (elle sert à « Enregistrer la sélection ») :
+  // le mode « suit la souris » ne démarre qu'au choix d'un modèle.
+  document.getElementById('tool-gabarit')?.addEventListener('click', () => { panneauGabarit = true; refreshPanneauGabarit(); });
+  document.getElementById('bp-gab-close')?.addEventListener('click', () => {
+    panneauGabarit = false;
+    if (gabarit && !gabarit.epingle) retirerGabarit(false);
+    if (state.buildTool === 'gabarit') setBuildTool(null); else refreshPanneauGabarit();
+  });
+  document.getElementById('bp-gab-liste')?.addEventListener('change', e => { if (e.target.value) choisirGabarit(e.target.value); });
+  document.getElementById('bp-gab-tg')?.addEventListener('click', () => tournerGabarit(1));
+  document.getElementById('bp-gab-td')?.addEventListener('click', () => tournerGabarit(-1));
+  document.getElementById('bp-gab-poser')?.addEventListener('click', () => poserGabarit());
+  document.getElementById('bp-gab-retirer')?.addEventListener('click', () => retirerGabarit());
+  document.getElementById('bp-gab-deplacer')?.addEventListener('click', () => deplacerGabarit());
+  document.getElementById('bp-gab-suppr')?.addEventListener('click', () => { if (gabarit) { const id = gabarit.id; retirerGabarit(false); supprimerGabaritPerso(id); } });
+  document.getElementById('bp-gab-enreg')?.addEventListener('click', () => {
+    const champ = document.getElementById('bp-gab-nom');
+    if (enregistrerSelectionGabarit(champ ? champ.value : '') && champ) champ.value = '';
+  });
+  document.getElementById('bp-gab-opacite')?.addEventListener('input', e => {
+    gabaritOpacite = +e.target.value;
+    if (gabaritObj) { gabaritObj.children[0].material.opacity = gabaritOpacite; gabaritObj.children[1].material.opacity = Math.min(1, gabaritOpacite * 2.4); }
+    refreshPanneauGabarit();
+  });
   document.getElementById('tool-autowall')?.addEventListener('click', autoWallPerimeter);
   document.getElementById('tool-walls-up')?.addEventListener('click', () => shiftWallsLevel(1));
   document.getElementById('tool-walls-down')?.addEventListener('click', () => shiftWallsLevel(-1));
@@ -6102,6 +6323,10 @@ function initKeyboard() {
     if (e.key === 'Escape' && moveDrag.active) { endMoveDrag(true); return; }
     if (e.key === 'Escape' && tracePenta.actif) { finTracePenta(false); return; }
 
+    if (e.key === 'Escape' && state.buildTool === 'gabarit') {
+      if (gabarit && !gabarit.epingle) retirerGabarit(false);
+      setBuildTool(null); return;
+    }
     if (e.key === 'Escape' && state.buildTool) { setBuildTool(null); return; }
     // Escape — annule le mode click-to-place ou désélectionne tout
     if (e.key === 'Escape') {
@@ -6286,6 +6511,8 @@ function initDragDrop() {
   el.addEventListener('click', (e) => {
     // Glissé (orbite caméra) → ni pose ni (dé)sélection : on laisse la vue pivoter.
     if (dragged) { dragged = false; return; }
+    // Blueprint : le clic l'épingle là où il est.
+    if (state.buildTool === 'gabarit') { epinglerGabarit(); return; }
     // Outil cercle : le clic pose le lot prévisualisé, l'outil reste actif.
     if (state.buildTool === 'circle') { commitCircle(e.clientX, e.clientY); showCirclePreview(e.clientX, e.clientY); return; }
     // Mode click-to-place : pose la pièce, garde le mode actif pour pose multiple
@@ -6360,6 +6587,12 @@ function initDragDrop() {
     if ((e.buttons & 1) && Math.hypot(e.clientX - downX, e.clientY - downY) > DRAG_PX) dragged = true;
 
     if (state.dragPieceId) return;  // pendant un drag, dragover gère le ghost
+    if (state.buildTool === 'gabarit') {
+      el.style.cursor = 'crosshair';
+      lastSocketClientPos = { x: e.clientX, y: e.clientY };
+      suivreGabarit(e.clientX, e.clientY);
+      return;
+    }
     // Outil cercle : aperçu du lot sous le curseur.
     if (state.buildTool === 'circle') {
       el.style.cursor = 'crosshair';
@@ -7149,6 +7382,9 @@ function bpSerializePlanData() {
     claim:        (state.plan && state.plan.claim) || null,
     floors,
     currentFloor: state.currentFloor,
+    // Blueprint épinglé (référence visuelle) : pièces en cm, sans coût.
+    gabarit: gabarit && gabarit.epingle ? { id: gabarit.id, nom: gabarit.nom, base: gabarit.base, rotation: gabarit.rotation,
+      cx: gabarit.cx, cy: gabarit.cy, floor: gabarit.floor } : undefined,
     item_count:   itemCount,
     floor_count:  floors.length,
   };
@@ -7177,6 +7413,14 @@ function bpApplyPlanData(data) {
   state.currentFloor = data.currentFloor != null ? data.currentFloor : 0;
   state.history   = [];
   state.histFront = -1;
+  retirerGabarit(false);
+  if (data.gabarit && Array.isArray(data.gabarit.base) && data.gabarit.base.length) {
+    const d = data.gabarit, rot = +d.rotation || 0;
+    gabarit = { id: d.id || 'plan', nom: d.nom || 'Blueprint', base: d.base, rotation: rot,
+      pieces: rot ? tournerPieces(d.base, rot) : d.base, cx: +d.cx || 0, cy: +d.cy || 0, floor: +d.floor || 0, epingle: true };
+    construireCalqueGabarit();
+    refreshPanneauGabarit();
+  }
 
   // Reconstruire les items (1ère passe : juste les données, pas les meshes)
   let skipped = 0;
@@ -7262,6 +7506,7 @@ function bpRefreshPlanHud() {
 
 /** Reset complet du state pour démarrer un plan vide. */
 function bpResetPlan() {
+  retirerGabarit(false);
   for (const m of placedMeshes.values()) { scene.remove(m); disposeMesh(m); }
   placedMeshes.clear();
   state.selectedItemId      = null;

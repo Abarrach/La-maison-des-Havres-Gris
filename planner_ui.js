@@ -140,7 +140,10 @@
       const haut = ($('#bp-height-range')?.textContent || '').trim();
       const r = $('#bp-fief-resume');
       if (r) r.textContent = blocs;
-      if (pill) pill.dataset.tip = 'Fief : ' + blocs.replace(/^\s*(\d+)\s*\/\s*(\d+).*$/, (m, n, t) => n + (n > 1 ? ' blocs' : ' bloc') + ' sur ' + t) + (haut ? ' · étages ' + haut : '') + ' — cliquer pour régler';
+      // Vocabulaire du jeu : le fief principal + des « extensions de fief » (pas des « blocs »).
+      const ext = blocs.replace(/^\s*(\d+)\s*\/\s*(\d+).*$/, (m, n, t) => { const e = +n - 1, max = +t - 1;
+        return e ? e + (e > 1 ? ' extensions' : ' extension') + ' de fief sur ' + max : 'aucune extension de fief (' + max + ' possibles)'; });
+      if (pill) pill.dataset.tip = 'Fief : ' + ext + (haut ? ' · étages ' + haut : '') + ' — cliquer pour régler';
     };
     ['#bp-claim-blocks', '#bp-height-range'].forEach(sel => {
       const el = $(sel);

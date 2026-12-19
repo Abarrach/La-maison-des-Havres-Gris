@@ -1595,7 +1595,7 @@
 
     <!-- Plan courant (haut droite) : fief, nom, état, Sauvegarder + menu du plan -->
     <div class="bp-planbar" id="bp-planbar">
-      <button class="bp-fief-pill" id="bp-fief-pill" aria-expanded="false" data-tip="Fief : blocs, pieux verticaux, hauteur disponible">
+      <button class="bp-fief-pill" id="bp-fief-pill" aria-expanded="false" data-tip="Fief : extensions de fief, extensions verticales, hauteur disponible">
         <span class="bp-fief-ico">⬚</span><span id="bp-fief-resume">1/6</span>
       </button>
       <div class="bp-planbar-nom"><span id="bp-planbar-nom">Nouveau plan</span><span class="bp-planbar-etat" id="bp-planbar-etat"></span></div>
@@ -1629,7 +1629,7 @@
       <!-- Stats claim -->
       <div class="bp-claim-stats" id="bp-claim-stats">
         <div class="bp-claim-stat">
-          <div class="bp-claim-stat-label">Blocs</div>
+          <div class="bp-claim-stat-label">Fief + extensions</div>
           <div class="bp-claim-stat-value" id="bp-claim-blocks">1 / 6</div>
         </div>
         <div class="bp-claim-stat">
@@ -1648,18 +1648,18 @@
 
       <!-- Mini-visualiseur de la forme du claim (1 ligne × 6 colonnes max) -->
       <div class="bp-claim-viz" id="bp-claim-viz">
-        <div class="bp-claim-viz-label">Forme du claim</div>
+        <div class="bp-claim-viz-label">Forme du fief</div>
         <div class="bp-claim-viz-grid" id="bp-claim-viz-grid"></div>
       </div>
 
-      <!-- Pieux verticaux (0–5 pips) -->
+      <!-- Extensions verticales (0–5 pips) -->
       <div class="bp-vert-ext-bar" id="bp-vert-ext-bar">
-        <label>Pieux verticaux</label>
-        <div class="bp-vert-pip" id="vp0" data-tip="Pieu 1"></div>
-        <div class="bp-vert-pip" id="vp1" data-tip="Pieu 2"></div>
-        <div class="bp-vert-pip" id="vp2" data-tip="Pieu 3"></div>
-        <div class="bp-vert-pip" id="vp3" data-tip="Pieu 4"></div>
-        <div class="bp-vert-pip" id="vp4" data-tip="Pieu 5"></div>
+        <label>Extensions verticales</label>
+        <div class="bp-vert-pip" id="vp0" data-tip="Extension verticale 1"></div>
+        <div class="bp-vert-pip" id="vp1" data-tip="Extension verticale 2"></div>
+        <div class="bp-vert-pip" id="vp2" data-tip="Extension verticale 3"></div>
+        <div class="bp-vert-pip" id="vp3" data-tip="Extension verticale 4"></div>
+        <div class="bp-vert-pip" id="vp4" data-tip="Extension verticale 5"></div>
       </div>
     </div>
     </div>
@@ -2038,7 +2038,7 @@
           <li><b>Choisis ce que tu poses.</b> Palette à gauche (<kbd class="bp-kbd">P</kbd> pour la replier) : onglets <b>Structures / Machines / Utilitaires / Véhicules</b>, recherche, et <b>Filtres</b> pour la faction et la catégorie. Clique une pièce pour l'armer (mode pose au clic) ; au survol, un aperçu 3D la montre avec son coût. Les pièces déjà posées reviennent en bas de l'écran : touches <kbd class="bp-kbd">1</kbd> à <kbd class="bp-kbd">9</kbd>. <b>Clic droit</b> sur une pièce de la palette (ou de cette barre) pour l'<b>épingler</b> : elle reste en tête de la barre.</li>
           <li><b>Commence par une fondation.</b> Les fondations se posent librement dans le fief. Tout le reste (sols, murs, toits…) <b>s'accroche tout seul</b> aux pièces déjà posées — approche le curseur d'un bord existant.</li>
           <li><b>Oriente &amp; ajuste.</b> <kbd class="bp-kbd">R</kbd> ou <kbd class="bp-kbd">Ctrl</kbd>+<kbd class="bp-kbd">molette</kbd> pour pivoter ; maintiens <kbd class="bp-kbd">Shift</kbd> pour poser en demi-niveau.</li>
-          <li><b>Change d'étage.</b> Rail vertical à droite (le plus haut en haut, sous-sols en dessous du trait). La pastille <b>Fief</b> en haut à droite règle les blocs et les pieux verticaux.</li>
+          <li><b>Change d'étage.</b> Rail vertical à droite (le plus haut en haut, sous-sols en dessous du trait). La pastille <b>Fief</b> en haut à droite règle les extensions de fief et les extensions verticales.</li>
           <li><b>Sélectionne, déplace, supprime.</b> Clique une pièce posée (elle s'illumine en doré), <kbd class="bp-kbd">Suppr</kbd> pour l'enlever. <kbd class="bp-kbd">Shift</kbd>/<kbd class="bp-kbd">Ctrl</kbd>+clic = sélection multiple, <kbd class="bp-kbd">Shift</kbd>+glisser = rectangle de sélection. Pour la <b>déplacer</b> : les flèches du clavier (une case à la fois, dans le sens de l'écran), <kbd class="bp-kbd">Page↑</kbd>/<kbd class="bp-kbd">Page↓</kbd> pour changer d'étage, ou le pavé du panneau de droite. À la souris : <b>glisse une pièce déjà sélectionnée</b>, ou <kbd class="bp-kbd">Alt</kbd>+glisser n'importe laquelle. <kbd class="bp-kbd">Échap</kbd> pendant le glissé annule. Toute la sélection bouge d'un bloc.</li>
           <li><b>Vérifie la stabilité.</b> Bouton <b>Stabilité</b> : vert = bien porté, orange = limite, rouge = instable. Une fondation porte 9 pièces de distance. Pendant la pose, la ligne d'état en bas annonce déjà la solidité de la pièce et son coût.</li>
           <li><b>Gagne du temps (menu « Outils »).</b> <b>Cercle</b> pose un disque ou un anneau de fondations d'un clic ;
@@ -2221,7 +2221,7 @@
 </script>
 
 <!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
-<script src="planner_ui.js?v=lot69vedette" defer></script>
-<script type="module" src="base_planner.js?v=lot71centrer"></script>
+<script src="planner_ui.js?v=lot72fief" defer></script>
+<script type="module" src="base_planner.js?v=lot72fief"></script>
 </body>
 </html>

@@ -7023,16 +7023,16 @@ function renderClaimViz() {
 
       if (isMain) {
         cell.textContent = '⚑';
-        cell.dataset.tip = 'Bloc principal (fixe)';
+        cell.dataset.tip = 'Fief principal (fixe)';
       } else if (isBlock) {
         cell.textContent = '×';
-        cell.dataset.tip = `Bloc (${gx},${gy}) — cliquer pour retirer`;
+        cell.dataset.tip = `Extension de fief (${gx},${gy}) — cliquer pour la retirer`;
         cell.style.cursor = 'pointer';
         const _gx = gx, _gy = gy;
         cell.addEventListener('click', () => removeClaimBlock(_gx, _gy));
       } else if (isAvail) {
         cell.textContent = '+';
-        cell.dataset.tip = 'Cliquer pour ajouter ce bloc';
+        cell.dataset.tip = 'Cliquer pour ajouter cette extension de fief';
         cell.style.cursor = 'pointer';
         const _gx = gx, _gy = gy;
         cell.addEventListener('click', () => addClaimBlock(_gx, _gy));

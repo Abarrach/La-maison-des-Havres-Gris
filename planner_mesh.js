@@ -33,7 +33,18 @@ export function pieceBox(sockets) {
  * @param {string} [opts.modelsBase='models/']   préfixe d'URL des .glb
  * @param {number} [opts.scale=0.01]             cm→unités monde (pour les boîtes fallback)
  */
-export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.01 }) {
+// Masque des modèles (2026-12-19), commun à toutes les fabriques : voir texMasque.
+// MASQUE_VUE : 0 = effet, 1–3 = canal seul (arêtes, dessus, occlusion), -1 = masque ignoré.
+// MASQUE_FORCES : x = ombre des creux, y = arêtes éclaircies, z = voile de sable sur le dessus.
+// Réglage choisi sur l'essai du 2026-12-19 : ombre à 0,55 (à 1, le canal du jeu fait des taches de
+// salissure sur les murs CHOAM et Porteurs d'eau), sable au-delà de 0,1 = tout vire au beige/kaki.
+export const MASQUE_VUE = { value: 0 };
+export const MASQUE_FORCES = { value: new THREE.Vector3(0.55, 0.35, 0.1) };
+
+// modelesVersion (2026-12-19) : ajouté en ?v= aux .glb et à couches.json, pour que les navigateurs
+// reprennent les modèles quand on les refabrique (masques) ; à changer seulement après un envoi de models/.
+export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.01, modelesVersion = '' }) {
+  const V = modelesVersion ? '?v=' + encodeURIComponent(modelesVersion) : '';
   const SCALE = scale;
   const loader = new GLTFLoader();
   const cache = new Map();                       // basename -> Promise<Object3D|null>
@@ -80,7 +91,7 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
       tex.needsUpdate = true;
       return { tex, index };
     };
-    couchesP = fetch(modelsBase + 'couches.json').then(r => r.ok ? r.json() : null).then(async liste => {
+    couchesP = fetch(modelsBase + 'couches.json' + V).then(r => r.ok ? r.json() : null).then(async liste => {
       const c = await tableau((liste && liste.textures) || [], 'couches');
       if (!c) return null;
       const n = await tableau((liste && liste.normales) || [], 'couches_n');
@@ -107,14 +118,19 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
     if (!basename) return Promise.resolve(null);
     if (cache.has(basename)) return cache.get(basename);
     const modele = new Promise(res => loader.load(
-      modelsBase + basename + '.glb',
+      modelsBase + basename + '.glb' + V,
       g => {
         // Modèle coloré par tools/build_colored_models.js (ou le tank) : couleurs de sommets
         // à afficher telles quelles. Les anciens modèles ont aussi un COLOR_0 (celui du jeu,
         // sans rapport avec la couleur) : c'est le générateur qui fait foi, pas l'attribut.
         g.scene.userData.couleurs = /^DuneMap/.test((g.asset && g.asset.generator) || '');
-        if (g.scene.userData.couleurs) g.scene.traverse(o => { if (o.isMesh) preparerCouches(o.geometry); });
-        res(g.scene);
+        const attente = [];
+        if (g.scene.userData.couleurs) g.scene.traverse(o => {
+          if (!o.isMesh) return;
+          preparerCouches(o.geometry);
+          if (o.geometry.userData.masque && o.geometry.attributes.uv1) attente.push(masquePret(o.geometry.userData.masque));
+        });
+        Promise.all(attente).then(() => res(g.scene));
       },
       undefined,
       () => res(null)));
@@ -158,6 +174,42 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
     }
     return reliefs.get(nom);
   }
+  // Masque propre d'un modèle (constructeur, 2026-12-19) : « Mesh Mask (Non VT) » du jeu, déplié sur
+  // les UV de la pièce (uv1), JPEG de masques/ (build_colored_models.js --masques) : R = arêtes
+  // saillantes, V = faces du dessus, B = occlusion ambiante. Une texture par masque, partagée.
+  const masques = new Map();
+  // Un masque pas encore arrivé se lit comme du noir, donc comme une ombre totale : loadModel attend
+  // les masques de son modèle (masquePret) avant de le rendre, et un masque introuvable est ignoré
+  // (vignettes de la palette noires sinon, dessinées une seule fois).
+  function masquePret(nom) {
+    if (!masques.has(nom)) {
+      const e = { tex: null, pret: null };
+      e.pret = new Promise(fin => {
+        const t = chargeurTex.load(modelsBase + 'masques/' + nom + '.jpg' + V, () => { e.tex = t; fin(); }, undefined, () => fin());
+        t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 1; t.anisotropy = 4;
+      });
+      masques.set(nom, e);
+    }
+    return masques.get(nom).pret;
+  }
+  const texMasque = nom => (masques.get(nom) || {}).tex || null;
+  const MASQUE_COULEUR = `
+vec3 mq = vec3( 0.0, 0.0, 1.0 );
+if ( uMasqueVue >= 0 ) {
+  mq = texture2D( aoMap, vAoMapUv ).rgb;
+  if ( uMasqueVue >= 1 ) { float v = uMasqueVue == 1 ? mq.r : uMasqueVue == 2 ? mq.g : mq.b; diffuseColor.rgb = vec3( v * v ); }
+  else {
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.45 + 0.03, mq.r * uMasqueForces.y );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.40, 0.22 ), mq.g * uMasqueForces.z );
+  }
+}`;
+  // Occlusion (déjà ramenée à 0–1 par DuneExtract --masques) : lumière ambiante surtout, un peu la directe.
+  const MASQUE_OCCLUSION = `
+if ( uMasqueVue == 0 ) {
+  float occ = mix( 1.0, mq.b, uMasqueForces.x );
+  reflectedLight.indirectDiffuse *= occ;
+  reflectedLight.directDiffuse *= mix( 1.0, occ, 0.4 );
+}`;
   const RELIEF_NORMALE = THREE.ShaderChunk.normal_fragment_maps.replace(
     'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
     'vec3 mapN = vec3( texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0, 0.0 );\n\tmapN.z = sqrt( max( 0.0, 1.0 - dot( mapN.xy, mapN.xy ) ) );') + '\n// fin relief piece';
@@ -203,7 +255,15 @@ if ( vNormCouche >= 0.0 ) {
     m.userData.couches = geo.userData.couches; m.userData.teintes = teintes;
     const relief = geo.userData.relief && geo.attributes.uv1 ? texRelief(geo.userData.relief) : null;
     if (relief) { m.normalMap = relief; m.aoMap = relief; m.normalScale.set(1, -1); }
+    const masque = !relief && geo.userData.masque && geo.attributes.uv1 ? texMasque(geo.userData.masque) : null;
+    if (masque) m.aoMap = masque;
     m.onBeforeCompile = sh => {
+      if (masque) {
+        sh.uniforms.uMasqueVue = MASQUE_VUE; sh.uniforms.uMasqueForces = MASQUE_FORCES;
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform int uMasqueVue;\nuniform vec3 uMasqueForces;')
+          .replace('#include <aomap_fragment>', MASQUE_OCCLUSION);
+      }
       if (relief) sh.fragmentShader = sh.fragmentShader
         .replace('#include <normal_fragment_maps>', RELIEF_NORMALE)
         .replace('#include <aomap_fragment>', RELIEF_OCCLUSION);
@@ -266,9 +326,9 @@ if (vTexCouche >= 0.0) {
   s = mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s));   // sRGB → linéaire
   couleurCouche *= s;
 }
-diffuseColor.rgb *= couleurCouche;`);
+diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
     };
-    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES + (relief ? '_relief' : '') + (avecNormales || avecVerre ? '_matiere' : '');
+    m.customProgramCacheKey = () => 'couches_' + MAX_COUCHES + (relief ? '_relief' : '') + (avecNormales || avecVerre ? '_matiere' : '') + (masque ? '_masque' : '');
     if (!propre) mats.set(opacity, m);
     return m;
   }
@@ -352,6 +412,7 @@ diffuseColor.rgb *= couleurCouche;`);
   return {
     buildObject, loadModel, pieceBox, clayMaterial, couleursDesSommets,
     setUseReal(v) { useReal = v; },
+    masqueVue: MASQUE_VUE,
     get SCALE() { return SCALE; },
   };
 }

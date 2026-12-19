@@ -12,8 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot57apercu';
-import { createMeshFactory } from './planner_mesh.js?v=lot57apercu';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot59masques';
+import { createMeshFactory } from './planner_mesh.js?v=lot59masques';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -25,7 +25,7 @@ const WORLD_PER_CM = 1 / CM_PER_CELL;// monde uniforme : 1 unité = 1 cellule (5
 // Accès catalogue normalisé pour le moteur (champs camelCase attendus)
 const engineGetPiece = id => state.piecesById.get(id);
 const socketEngine = createEngine(engineGetPiece);
-const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM });
+const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'masques1' });
 
 // ============================================================
 // CONSTANTES
@@ -396,7 +396,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot57apercu' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot59masques' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -7390,7 +7390,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot57apercu');
+    const r = await fetch('planner_costs.json?v=lot59masques');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();

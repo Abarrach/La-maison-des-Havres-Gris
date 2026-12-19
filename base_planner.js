@@ -4743,9 +4743,56 @@ function deplacerGabarit() {
   if (state.buildTool !== 'gabarit') setBuildTool('gabarit');
 }
 /** Transforme le gabarit en vraies fondations de la faction dominante (une entrée d'historique). */
+// Style des fondations posées par un blueprint (2026-12-19). Choisi dans le panneau Blueprints
+// (mémorisé dans le navigateur) ; « Automatique » = la fondation en main, sinon le filtre de
+// faction de la palette, sinon la faction la plus présente — et la forme qui manque suit la
+// faction de la pièce en main, pour ne plus mélanger carrés d'une faction et triangles d'une autre.
+const CLE_STYLE_GABARIT = 'bp_gab_style';
+const NOMS_STYLE_GABARIT = { choam_shelter: 'Shelter', choam: 'CHOAM', choam_lvl2: 'CHOAM niveau 2',
+  atreides: 'Atréides', harkonnen: 'Harkonnen', sardaukar: 'Sardaukar', smugglers: 'Contrebandiers',
+  watershippers: "Marchands d'eau", extra: 'Mini-sets' };
+let styleGabarit = (() => { try { return localStorage.getItem(CLE_STYLE_GABARIT) || ''; } catch { return ''; } })();
+const fondationDeFaction = (groupe, fac) =>
+  state.canonicals.find(p => getDisplayGroup(p) === groupe && p.faction_id === fac)?.id || null;
+/** Factions qui ont une fondation carrée (les triangles manquants retombent sur Shelter). */
+function stylesGabaritDisponibles() {
+  const vus = [];
+  for (const p of state.canonicals) {
+    if (getDisplayGroup(p) === 'Foundation' && !vus.includes(p.faction_id)) vus.push(p.faction_id);
+  }
+  const ordre = Object.keys(NOMS_STYLE_GABARIT), rang = f => (ordre.indexOf(f) + 1) || 99;
+  vus.sort((a, b) => rang(a) - rang(b));
+  return vus.map(f => ({ id: f, nom: NOMS_STYLE_GABARIT[f] || f, triangles: !!fondationDeFaction('Foundation_Wedge', f) }));
+}
+function piecesFondationGabarit() {
+  if (styleGabarit && fondationDeFaction('Foundation', styleGabarit)) {
+    return { fId: fondationDeFaction('Foundation', styleGabarit),
+      wId: fondationDeFaction('Foundation_Wedge', styleGabarit) || fondationDeFaction('Foundation_Wedge', 'choam_shelter') };
+  }
+  const act = state.activePieceId ? state.piecesById.get(state.activePieceId) : null;
+  const gAct = act && getDisplayGroup(act);
+  if (gAct === 'Foundation' || gAct === 'Foundation_Wedge') {
+    const autre = gAct === 'Foundation' ? 'Foundation_Wedge' : 'Foundation';
+    const pair = fondationDeFaction(autre, act.faction_id) || autoToolPieceId(autre);
+    return gAct === 'Foundation' ? { fId: act.id, wId: pair } : { fId: pair, wId: act.id };
+  }
+  return { fId: autoToolPieceId('Foundation'), wId: autoToolPieceId('Foundation_Wedge') };
+}
+function remplirStyleGabarit() {
+  const sel = document.getElementById('bp-gab-style');
+  if (!sel || sel.options.length > 1 || !state.canonicals?.length) return;
+  for (const s of stylesGabaritDisponibles()) {
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.nom + (s.triangles ? '' : ' (triangles en Shelter)');
+    sel.appendChild(o);
+  }
+  if (styleGabarit && ![...sel.options].some(o => o.value === styleGabarit)) styleGabarit = '';
+  sel.value = styleGabarit;
+}
+
 function poserGabarit() {
   if (!gabarit) return;
-  const fId = autoToolPieceId('Foundation'), wId = autoToolPieceId('Foundation_Wedge');
+  const { fId, wId } = piecesFondationGabarit();
   if (!fId) { showFloorResolveHud?.(state.currentFloor, 'Aucune fondation disponible dans le catalogue'); return; }
   const z = gabarit.floor, cz = z * CM_PER_LEVEL;
   const deja = [];
@@ -4879,6 +4926,7 @@ function montrerApercuGabarit(item) {
 }
 
 function refreshPanneauGabarit() {
+  remplirStyleGabarit();
   const panel = document.getElementById('bp-gabarit-panel');
   if (!panel) return;
   panel.hidden = !panneauGabarit;
@@ -6229,6 +6277,10 @@ function initToolbar() {
   document.getElementById('bp-gab-enreg')?.addEventListener('click', () => {
     const champ = document.getElementById('bp-gab-nom');
     if (enregistrerSelectionGabarit(champ ? champ.value : '') && champ) champ.value = '';
+  });
+  document.getElementById('bp-gab-style')?.addEventListener('change', e => {
+    styleGabarit = e.target.value;
+    try { if (styleGabarit) localStorage.setItem(CLE_STYLE_GABARIT, styleGabarit); else localStorage.removeItem(CLE_STYLE_GABARIT); } catch { /* navigation privée */ }
   });
   document.getElementById('bp-gab-opacite')?.addEventListener('input', e => {
     gabaritOpacite = +e.target.value;

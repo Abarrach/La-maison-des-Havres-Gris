@@ -1723,7 +1723,13 @@
             <button class="bp-tp-btn wide danger" id="bp-gab-retirer" data-tip="Enlever le blueprint du fond">Retirer</button>
           </div>
           <div class="bp-tp-row">
-            <button class="bp-tp-btn wide" id="bp-gab-poser" data-tip="Pose les fondations du blueprint pour de vrai (faction dominante, un seul Ctrl+Z). Les cases hors fief ou déjà occupées sont sautées.">Poser les fondations</button>
+            <span class="bp-tp-label">Style</span>
+            <select class="bp-tp-select" id="bp-gab-style" style="flex:1; min-width:0;" data-tip="Faction des fondations posées. Automatique : la fondation que tu tiens en main, sinon le filtre de faction de la palette, sinon la faction la plus présente sur ton plan.">
+              <option value="">Automatique</option>
+            </select>
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide" id="bp-gab-poser" data-tip="Pose les fondations du blueprint pour de vrai, dans le style choisi ci-dessus (un seul Ctrl+Z). Les cases hors fief ou déjà occupées sont sautées.">Poser les fondations</button>
           </div>
           <div class="bp-tp-row">
             <button class="bp-tp-btn wide danger" id="bp-gab-suppr" hidden data-tip="Supprime ce blueprint de ta liste">Supprimer ce blueprint de ma liste</button>
@@ -2222,6 +2228,6 @@
 
 <!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
 <script src="planner_ui.js?v=lot72fief" defer></script>
-<script type="module" src="base_planner.js?v=lot73echap"></script>
+<script type="module" src="base_planner.js?v=lot74style"></script>
 </body>
 </html>

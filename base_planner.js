@@ -4705,6 +4705,22 @@ function epinglerGabarit() {
   setBuildTool(null);          // retour à la construction normale, le calque reste
   showFloorResolveHud?.(state.currentFloor, 'Blueprint épinglé : construis dessus, ou « Poser les fondations »');
 }
+// Milieu du fief : le centre de la forme (boîte englobante) tombe au centre des blocs du claim, au
+// pas d'une case près (un décalage entier garde les carrés droits sur la grille).
+function centrerGabaritSurFief() {
+  if (!gabarit || !gabarit.pieces.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of gabarit.pieces) for (const v of sommetsGabarit(p)) {
+    x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+  }
+  const f = claimBoundsWorld();
+  gabarit.cx = Math.round((f.minX + f.maxX) / 2 - (x0 + x1) / 2 / CM_PER_CELL);
+  gabarit.cy = Math.round((f.minZ + f.maxZ) / 2 - (y0 + y1) / 2 / CM_PER_CELL);
+  if (!gabarit.epingle) gabarit.floor = state.currentFloor || 0;
+  placerCalqueGabarit();
+  if (!gabarit.epingle) epinglerGabarit(); else bpSetDirty(true);
+  refreshPanneauGabarit();
+}
 function tournerGabarit(sens) {
   if (!gabarit) return;
   gabarit.rotation = (((gabarit.rotation + 30 * sens) % 360) + 360) % 360;
@@ -4877,6 +4893,7 @@ function refreshPanneauGabarit() {
     const b = document.getElementById(id); if (b) b.disabled = !gabarit;
   }
   const dep = document.getElementById('bp-gab-deplacer'); if (dep) dep.disabled = !gabarit || !gabarit.epingle;
+  const cen = document.getElementById('bp-gab-centrer'); if (cen) cen.disabled = !gabarit;
   const sup = document.getElementById('bp-gab-suppr');
   if (sup) sup.hidden = !(gabarit && String(gabarit.id).startsWith('perso-'));
   const op = document.getElementById('bp-gab-opacite-val'); if (op) op.textContent = Math.round(gabaritOpacite * 100) + ' %';
@@ -6172,6 +6189,7 @@ function initToolbar() {
   document.getElementById('bp-gab-poser')?.addEventListener('click', () => poserGabarit());
   document.getElementById('bp-gab-retirer')?.addEventListener('click', () => retirerGabarit());
   document.getElementById('bp-gab-deplacer')?.addEventListener('click', () => deplacerGabarit());
+  document.getElementById('bp-gab-centrer')?.addEventListener('click', () => centrerGabaritSurFief());
   document.getElementById('bp-gab-suppr')?.addEventListener('click', () => { if (gabarit) { const id = gabarit.id; retirerGabarit(false); supprimerGabaritPerso(id); } });
   document.getElementById('bp-gab-enreg')?.addEventListener('click', () => {
     const champ = document.getElementById('bp-gab-nom');

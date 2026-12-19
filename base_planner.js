@@ -3459,7 +3459,9 @@ function roundFloorCellSupported(gx, gy, floor) {
   return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
     .some(([dx, dy]) => surf.has((cx + dx) + ',' + (cy + dy)));
 }
-function socketComputeSnap(pieceId, cur) {
+// client : position de la croix à l'écran ({x, y} en px). Sans elle (diagnostic __bp.diagSnap,
+// qui donne un point en cm), l'accroche se mesure au sol depuis `cur`, de l'onglet vers le haut.
+function socketComputeSnap(pieceId, cur, client = null) {
   const placed = socketPlacedList();
   const piece = state.piecesById.get(pieceId);
   // Étage cible : par défaut l'ONGLET courant (intention explicite de l'utilisateur — il
@@ -3549,28 +3551,102 @@ function socketComputeSnap(pieceId, cur) {
     });
   }
   const occ = socketEngine.occSet(occList);
-  // On essaie l'étage visé puis on MONTE. À chaque niveau, snapPiece renvoie l'accroche
-  // LIBRE la plus proche du curseur. On retient le niveau dont l'accroche est la plus proche :
-  // si l'emplacement sous le curseur est déjà occupé, l'accroche du DESSUS (juste au-dessus)
-  // est plus proche que la case voisine libre → la pièce s'empile vers le haut. Ainsi cliquer
-  // plusieurs fois au même endroit monte étage par étage.
   // Échelles : elles pendent sous l'accroche et reposent sur le niveau de l'étage, comme une
   // fondation (cz = niveau×384) et non au-dessus (murs, sols : (niveau+1)×384).
   const niv = (piece?.sockets || []).some(s => (s.types || []).some(t => /LadderToBuildingSocket/.test(t))) ? 0 : 1;
+  // ── L'ACCROCHE SOUS LA CROIX (2026-12-19) ──
+  // Chaque étage, de l'onglet + 1 (empiler sur ce qu'on voit) jusqu'en bas, est essayé là où le
+  // RAYON de la souris traverse son plan de pose. La pose retenue est celle qui passe le plus
+  // près du rayon, en 3D — pour une pièce debout (mur, fenêtre, porte, pentashield vertical),
+  // sur toute sa hauteur : le fantôme apparaît sous la croix, que l'on vise l'arête au sol, le
+  // haut d'un mur déjà posé (empiler) ou l'emplacement du mur en l'air. Ce que la pièce touchée
+  // cache (plus loin qu'elle sur le rayon) est écarté. Au-dessus de l'onglet + 1, les étages
+  // sont estompés par la coupe : Page↑ pour y monter.
+  // Avant : on partait de l'onglet et on mesurait AU SOL depuis le point touché — viser le haut
+  // d'un mur revenait à viser son pied, la première case libre du bas gagnait, et en vue
+  // penchée le point touché tombait loin de l'arête regardée.
   const base = curFloor;
-  const top = Math.min(base + 8, getMaxFloor());
-  const NEAR = CM_PER_CELL * 0.65;   // « bien sous le curseur » (< accroche d'une case voisine ~362)
+  const debout = estDebout(piece);
   let best = null;
-  for (let floor = base; floor <= top; floor++) {
-    const zHint = (floor + niv) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
-    const r = socketEngine.snapPiece(cur, pieceId, placed, occ, { zHint, zTol: CM_PER_LEVEL / 2 });
-    if (!r) { if (best) break; else continue; }   // plus rien au-dessus → stop (pile contiguë)
-    const dOr = Math.hypot(cur.x - r.pos.x, cur.y - r.pos.y);
-    if (!best || dOr < best.dOr - 1) best = { r, dOr, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
-    // PRIORITÉ AU PLUS BAS : si l'accroche est bien sous le curseur, on s'arrête (pas d'empilement
-    // intempestif). L'auto-empilement ne se déclenche que si l'étage courant n'a RIEN de proche
-    // (case occupée → l'accroche libre la plus proche est une voisine lointaine → on monte).
-    if (dOr <= NEAR) break;
+  const sousLaCroix = [];   // toutes les poses évaluées au rayon, pour le cycle Tab
+  const rayon = client ? rayonCm(client.x, client.y) : null;
+  if (rayon) {
+    const hit = cur.onGeometry && isFinite(cur.z) ? { x: cur.x, y: cur.y, z: cur.z } : null;
+    const tHit = hit ? (hit.x - rayon.o.x) * rayon.d.x + (hit.y - rayon.o.y) * rayon.d.y + (hit.z - rayon.o.z) * rayon.d.z : Infinity;
+    const lo = Math.max(getMinFloor(), base - 12), hi = Math.min(getMaxFloor(), base + 1);
+    for (let floor = lo; floor <= hi; floor++) {
+      const zHint = (floor + niv) * CM_PER_LEVEL;
+      // Le rayon est lu tout le long de sa traversée de la tranche de l'étage (du pied de la pose
+      // à son sommet pour une pièce debout) : viser l'emplacement d'un mur en l'air, ou une vue
+      // rasante où le rayon reste longtemps à la même hauteur, tombe loin du point où il croise
+      // le plan de pose. Points tous les 200 cm au sol au plus fin, 20 au plus, et seulement
+      // près de pièces de l'étage (cases occupées ± 1).
+      // Tranche élargie de 3/4 d'étage : en vue rasante, viser un mur posé pour empiler dessus
+      // laisse le rayon sous l'emplacement du dessus, sans jamais y entrer.
+      const zBas = zHint - 288, zHaut = zHint + (debout ? CM_PER_LEVEL : 0) + 288;
+      const dz = Math.abs(rayon.d.z) > 1e-9 ? rayon.d.z : 1e-9;   // rayon horizontal : tranche infinie
+      let t1 = (zBas - rayon.o.z) / dz, t2 = (zHaut - rayon.o.z) / dz;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      t1 = Math.max(t1, 0);
+      t2 = Math.min(t2, tHit + CM_PER_CELL, t1 + 8000);
+      if (!(t2 >= t1)) continue;
+      // Pièces de cet étage qui longent la trace au sol du rayon (une base de 1 200 pièces en
+      // garde quelques dizaines : sans ce tri, 60 ms par mouvement de souris).
+      const ax = rayon.o.x + t1 * rayon.d.x, ay = rayon.o.y + t1 * rayon.d.y;
+      const bx = rayon.o.x + t2 * rayon.d.x, by = rayon.o.y + t2 * rayon.d.y;
+      const ux = bx - ax, uy = by - ay, l2 = ux * ux + uy * uy, marge = 2 * CM_PER_CELL;
+      const proches = placed.filter(it => {
+        if (Math.abs((it.z || 0) - zHint) > 3 * CM_PER_LEVEL) return false;
+        const s = l2 ? Math.max(0, Math.min(1, ((it.x - ax) * ux + (it.y - ay) * uy) / l2)) : 0;
+        return Math.hypot(it.x - ax - s * ux, it.y - ay - s * uy) <= marge;
+      });
+      if (!proches.length) continue;
+      const casesEtage = new Set(proches.map(it => Math.floor(it.x / CM_PER_CELL) + ',' + Math.floor(it.y / CM_PER_CELL)));
+      const pres = (x, y) => { const i = Math.floor(x / CM_PER_CELL), j = Math.floor(y / CM_PER_CELL);
+        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (casesEtage.has((i + a) + ',' + (j + c))) return true; return false; };
+      const sol = Math.hypot(rayon.d.x, rayon.d.y) || 1e-6;
+      const n = Math.min(20, Math.max(1, Math.ceil((t2 - t1) * sol / 200)));
+      const vus = new Set();
+      for (let k = 0; k <= n; k++) {
+        const t = t1 + (t2 - t1) * k / n;
+        const curF = { x: rayon.o.x + t * rayon.d.x, y: rayon.o.y + t * rayon.d.y };
+        if (!pres(curF.x, curF.y)) continue;
+        // Plusieurs accroches par étage : la plus proche au sol n'est pas toujours celle sous le rayon.
+        for (const r of socketEngine.snapCandidates(curF, pieceId, proches, occ, { zHint, zTol: CM_PER_LEVEL / 2 }, 16)) {
+          const cle = r.pos.x + ',' + r.pos.y + ',' + r.pos.z + ',' + r.rotation;
+          if (vus.has(cle)) continue;
+          vus.add(cle);
+          const a = approcheRayon(rayon, r.pos, debout ? CM_PER_LEVEL : 0);
+          if (a.t > tHit + 60) continue;                    // pose cachée derrière la pièce visée
+          // Deux poses que le rayon traverse toutes deux (vue rasante : l'arête du bord et celle
+          // de la case derrière) : la première rencontrée gagne (1 cm par 100 cm de profondeur).
+          // Et quand la souris touche une pièce, la pose proche du point touché passe devant celle
+          // que le rayon ne fait que frôler en chemin (1 cm de score pour 5 cm d'écart).
+          const d = Math.max(a.d, 50) + a.t / 100 + 15 * Math.abs(floor - base)
+                  + (hit ? 0.2 * distanceSegment(hit, r.pos, debout ? CM_PER_LEVEL : 0) : 0);
+          sousLaCroix.push({ r, d });
+          if (!best || d < best.d) best = { r, d, curF, proches, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
+        }
+      }
+    }
+  }
+  // Sans rayon (diagnostic __bp.diagSnap, en cm) : l'ancienne règle, de l'onglet vers le haut.
+  // Avec rayon, elle ne sert plus : rien sous le rayon = rien à poser (et sur une base de
+  // 1 200 pièces elle coûtait ~70 ms par mouvement de souris dans le vide).
+  if (!best && !rayon) {
+    const top = Math.min(base + 8, getMaxFloor());
+    const NEAR = CM_PER_CELL * 0.65;   // « bien sous le curseur » (< accroche d'une case voisine ~362)
+    for (let floor = base; floor <= top; floor++) {
+      const zHint = (floor + niv) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
+      const r = socketEngine.snapPiece(cur, pieceId, placed, occ, { zHint, zTol: CM_PER_LEVEL / 2 });
+      if (!r) { if (best) break; else continue; }   // plus rien au-dessus → stop (pile contiguë)
+      const dOr = Math.hypot(cur.x - r.pos.x, cur.y - r.pos.y);
+      if (!best || dOr < best.d - 1) best = { r, d: dOr, curF: cur, proches: placed, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
+      // PRIORITÉ AU PLUS BAS : si l'accroche est bien sous le curseur, on s'arrête (pas d'empilement
+      // intempestif). L'auto-empilement ne se déclenche que si l'étage courant n'a RIEN de proche
+      // (case occupée → l'accroche libre la plus proche est une voisine lointaine → on monte).
+      if (dOr <= NEAR) break;
+    }
   }
   if (!best) {
     state.snapCycleCount = 1;
@@ -3589,9 +3665,14 @@ function socketComputeSnap(pieceId, cur) {
   // à 2 fondations voisines…). Le moteur retient le meilleur score, qui n'est pas toujours
   // celui que l'utilisateur vise. On récupère la liste complète à l'étage retenu et Tab
   // fait défiler les alternatives — candidat 0 = comportement historique.
-  const cands = socketEngine.snapCandidates(cur, pieceId, placed, occ, {
-    zHint: (best.hintFloor + niv) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
-  });
+  // Visée au rayon : les poses les plus proches du rayon, toutes hauteurs confondues (8 au plus).
+  const cands = sousLaCroix.length
+    ? sousLaCroix.sort((p, q) => p.d - q.d).filter((c, i, t) => t.findIndex(o =>
+        o.r.pos.x === c.r.pos.x && o.r.pos.y === c.r.pos.y && o.r.pos.z === c.r.pos.z && o.r.rotation === c.r.rotation) === i)
+        .slice(0, 8).map(c => c.r)
+    : socketEngine.snapCandidates(best.curF, pieceId, best.proches, occ, {
+        zHint: (best.hintFloor + niv) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
+      });
   state.snapCycleCount = Math.max(1, cands.length);
   const pick = cands.length ? cands[((state.snapCycle % cands.length) + cands.length) % cands.length] : best.r;
   return {
@@ -3601,6 +3682,44 @@ function socketComputeSnap(pieceId, cur) {
     floor: cands.length ? Math.round(pick.pos.z / CM_PER_LEVEL) - niv : best.floor,
   };
 }
+// Pièce « debout » : on la vise sur toute sa hauteur (mur, fenêtre, porte, pentashield vertical).
+function estDebout(piece) {
+  if (!piece) return false;
+  if (piece.is_pentashield) return piece.pentashield?.orientation === 'vertical';
+  const cat = getEffectiveCategory(piece);
+  return cat === 'walls' || cat === 'windows' || cat === 'doors';
+}
+// Rayon de la souris en cm (x, y au sol, z en hauteur) : origine et direction unitaire.
+function rayonCm(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
+  mouseNDC.y = -((clientY - rect.top)  / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, activeCam);
+  const o = raycaster.ray.origin, d = raycaster.ray.direction;
+  if (![o.x, o.y, o.z, d.x, d.y, d.z].every(isFinite)) return null;
+  return { o: { x: o.x / WORLD_PER_CM, y: o.z / WORLD_PER_CM, z: o.y / WORLD_PER_CM }, d: { x: d.x, y: d.z, z: d.y } };
+}
+// Distance (cm) d'un point à une pose : son origine, ou le segment vertical d'une pièce debout.
+function distanceSegment(p, pos, hauteur) {
+  const z = hauteur ? Math.max(pos.z, Math.min(pos.z + hauteur, p.z)) : pos.z;
+  return Math.hypot(p.x - pos.x, p.y - pos.y, p.z - z);
+}
+// Plus courte distance (cm) entre le rayon et une pose : son origine, ou le segment vertical
+// [origine, origine + hauteur] d'une pièce debout. t = abscisse du point le plus proche sur le rayon.
+function approcheRayon(r, pos, hauteur) {
+  const wx = pos.x - r.o.x, wy = pos.y - r.o.y, wz = pos.z - r.o.z;
+  let s = 0;
+  if (hauteur) {
+    const b = r.d.z, den = 1 - b * b;
+    const e = r.d.x * wx + r.d.y * wy + r.d.z * wz;
+    s = den > 1e-9 ? (b * e - wz) / den : 0;
+    s = Math.max(0, Math.min(hauteur, s));
+  }
+  const px = wx, py = wy, pz = wz + s;
+  const t = px * r.d.x + py * r.d.y + pz * r.d.z;
+  return { t, d: Math.hypot(px - t * r.d.x, py - t * r.d.y, pz - t * r.d.z) };
+}
+
 // Une pièce posée en `pos` (cm) serait-elle stable ? (mode sockets)
 // Les ancres (fondation/pilier au sol) le sont toujours.
 function socketCandidateStable(pieceId, pos, zLevel, rotation) {
@@ -3735,7 +3854,7 @@ function socketShowGhost(pieceId, clientX, clientY) {
   lastSocketClientPos = { x: clientX, y: clientY };
   const cur = socketCursorCm(clientX, clientY);
   if (!cur) return false;
-  const snap = socketComputeSnap(pieceId, cur);
+  const snap = socketComputeSnap(pieceId, cur, { x: clientX, y: clientY });
   if (!snap) { clearGhost(); lastSocketSnap = null; bpEmit('fantome', null); return false; }
   const lvl = snap.floor != null ? snap.floor : (state.currentFloor || 0);
   snap.inClaim = socketInClaim(snap.pos.x, snap.pos.y);   // dans la zone de fief ?
@@ -3771,7 +3890,7 @@ function socketShowGhost(pieceId, clientX, clientY) {
 function socketPlaceAt(pieceId, clientX, clientY) {
   const cur = socketCursorCm(clientX, clientY);
   if (!cur) return null;
-  const snap = (lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur);
+  const snap = (lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur, { x: clientX, y: clientY });
   if (!snap) return null;   // pose refusée (snap null = pas d'accrochage valide)
   // Refus hors de la zone de fief
   if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); bpEmit('refus', { raison: 'Hors de la zone de fief' }); return null; }
@@ -5851,9 +5970,19 @@ function initKeyboard() {
     }
     // Page↑ / Page↓ — même déplacement, mais d'un niveau d'étage.
     if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const sens = e.key === 'PageUp' ? 1 : -1;
       if (state.selectedItemIds.size || state.selectedItemId) {
         e.preventDefault();
-        moveSelected(0, 0, e.key === 'PageUp' ? 1 : -1);
+        moveSelected(0, 0, sens);
+      } else {
+        // Sans sélection (pièce en main ou non) : change d'étage, comme un clic sur l'onglet
+        // (2026-12-19). Le fantôme est recalculé tout de suite au même endroit de l'écran.
+        e.preventDefault();
+        const z = Math.max(getMinFloor(), Math.min(getMaxFloor(), (state.currentFloor || 0) + sens));
+        if (z !== state.currentFloor) {
+          switchFloor(z);
+          if (state.activePieceId) tryShowGhostForPiece(state.activePieceId, lastSocketClientPos.x, lastSocketClientPos.y);
+        }
       }
       return;
     }
@@ -7444,6 +7573,7 @@ window.__bp = {
   diagSnap(id, cur) { return state.piecesById.get(id) ? socketComputeSnap(id, cur) : null; },
   /** Diagnostic : point visé (cm) sous une position écran, tel que la pose le voit. */
   diagCurseur(clientX, clientY) { return socketCursorCm(clientX, clientY); },
+  diagSnapEcran(id, clientX, clientY) { const cur = socketCursorCm(clientX, clientY); return cur && state.piecesById.get(id) ? socketComputeSnap(id, cur, { x: clientX, y: clientY }) : null; },
   apercu(canvas, id) { return apercuPiece(canvas, id); },   // aperçu 3D tournant (survol de la palette)
   apercuStop() { apercuStop(); },
   switchFloor(z) { switchFloor(z); },

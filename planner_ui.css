@@ -319,6 +319,39 @@
   text-shadow: 0 1px 2px #000;
 }
 .bp-recent.arrive { animation: bp-arrive 380ms var(--hg-ease-spring); }
+/* Épingles : en tête de la barre, liseré doré + punaise ; séparées des récentes */
+.bp-recent.epingle { border-color: color-mix(in srgb, var(--hg-accent) 70%, transparent); }
+.bp-recent-epingle {
+  position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--hg-accent); box-shadow: 0 0 0 2px var(--bp-verre-fort), 0 0 8px var(--hg-accent-glow);
+}
+.bp-recents-sep { align-self: stretch; width: 1px; margin: 4px 2px; background: var(--hg-line-strong); }
+
+/* ---------- Aperçu 3D au survol de la palette ---------- */
+.bp-apercu {
+  position: absolute; z-index: 45; width: 264px; padding: 0 0 12px; border-radius: 16px; overflow: hidden;
+  pointer-events: none; opacity: 0; transform: translateX(-8px) scale(.98); transform-origin: left center;
+  transition: opacity 160ms var(--hg-ease-out), transform 160ms var(--hg-ease-out), top 160ms var(--hg-ease-out);
+}
+.bp-apercu.visible { opacity: 1; transform: none; }
+.bp-apercu[hidden] { display: none; }
+.bp-apercu-scene {
+  height: 200px; margin-bottom: 10px;
+  background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--hg-accent) 16%, transparent), transparent 70%);
+  border-bottom: 1px solid var(--hg-line);
+}
+.bp-apercu-scene canvas { display: block; width: 100%; height: 100%; }
+.bp-apercu.sans-3d .bp-apercu-scene { display: none; }
+.bp-apercu-nom { padding: 0 14px; font-weight: 700; font-size: 14px; color: var(--hg-text); }
+.bp-apercu-meta { padding: 2px 14px 0; font-size: 11px; letter-spacing: .4px; color: var(--hg-text-3); }
+.bp-apercu-meta:empty { display: none; }
+.bp-apercu-infos { padding: 8px 14px 0; display: grid; gap: 4px; }
+.bp-apercu-infos:empty { display: none; }
+.bp-apercu-ligne { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--hg-text-2); }
+.bp-apercu-ligne b { text-align: right; color: var(--hg-text); font-weight: 600; }
+.bp-apercu-epingle { margin: 10px 14px 0; padding-top: 8px; border-top: 1px solid var(--hg-line); font-size: 11px; color: var(--hg-text-3); }
+.bp-apercu-epingle b { color: var(--hg-accent); font-weight: 600; }
+.bp-accueil-ouvert .bp-apercu { display: none; }
 
 /* ---------- Amorce (scène vide) ---------- */
 .bp-amorce {

@@ -12,6 +12,7 @@
      d'entrée, galerie (exemples + plans montrés par la guilde).
    - Brouillon automatique dans le navigateur (localStorage), repris au retour.
    - Amorce sur scène vide, ligne d'état pendant la pose, pièces récentes (1–9), notifications.
+   - Aperçu 3D au survol de la palette ; clic droit = épingler une pièce dans la barre 1–9.
    - Visite guidée : six étapes qui ATTENDENT l'action réelle du joueur.
 
    Classique (pas un module) et chargé en `defer` AVANT base_planner.js : les écouteurs
@@ -32,7 +33,7 @@
   };
   const CLES = {
     brouillon: 'bp_brouillon', precedent: 'bp_brouillon_precedent', vu: 'bp_accueil_vu',
-    visite: 'bp_visite_faite', palette: 'bp_palette_repliee', recents: 'bp_recents',
+    visite: 'bp_visite_faite', palette: 'bp_palette_repliee', recents: 'bp_recents', epingles: 'bp_epingles',
   };
   // Édition publique (planner-standalone) : pas de serveur → ni « Mes plans » ni galerie de la guilde.
   const EDITION_SITE = !!document.getElementById('btn-my-plans');
@@ -191,7 +192,7 @@
       if (e.key === 'p' || e.key === 'P') { replier(!layout.classList.contains('bp-palette-repliee')); return; }
       if (e.key === 'g' || e.key === 'G') { $('#tool-grid')?.click(); return; }
       if (/^[1-9]$/.test(e.key)) {
-        const id = recents[+e.key - 1];
+        const id = emplacements()[+e.key - 1];
         if (id && bp) { bp.setActivePiece(id); e.preventDefault(); }
       }
     });
@@ -320,22 +321,159 @@
       rendreRecents(id);
     } else rendreRecents();
   }
+  // ======================================================================
+  // ÉPINGLES — clic droit sur une tuile de la palette (ou de la barre) : la pièce reste
+  // en tête de la barre 1–9, sans être chassée par les dernières posées.
+  // ======================================================================
+  let epingles = [];
+  const estEpinglee = id => epingles.includes(id);
+  // Barre du bas : les épingles d'abord (dans leur ordre), puis les récentes non épinglées.
+  function emplacements() {
+    return epingles.concat(recents.filter(id => !epingles.includes(id))).slice(0, 9);
+  }
+  function basculerEpingle(id) {
+    if (!id || !bp || !bp.piece(id)) return;
+    const nom = esc(bp.piece(id).label_fr || id);
+    if (estEpinglee(id)) {
+      epingles = epingles.filter(x => x !== id);
+      toast('Pièce désépinglée : <b>' + nom + '</b>', 'info', 1800);
+    } else {
+      if (epingles.length >= 9) { toast('Neuf pièces déjà épinglées : désépingle-en une (clic droit dans la barre).', 'ko', 3200); return; }
+      epingles.push(id);
+      toast('Pièce épinglée : <b>' + nom + '</b> (touche <kbd>' + epingles.length + '</kbd>)', 'ok', 2200);
+    }
+    ls.set(CLES.epingles, epingles);
+    rendreRecents(estEpinglee(id) ? id : null);
+    majCarteEpingle();
+  }
+
   function rendreRecents(nouveau) {
     const box = $('#bp-recents');
     if (!box || !bp) return;
     recents = recents.filter(id => bp.piece(id));
-    box.hidden = !recents.length;
+    epingles = epingles.filter(id => bp.piece(id));
+    const liste = emplacements();
+    box.hidden = !liste.length;
     box.innerHTML = '';
-    recents.forEach((id, i) => {
+    liste.forEach((id, i) => {
       const p = bp.piece(id);
+      const epi = estEpinglee(id);
+      if (i > 0 && !epi && estEpinglee(liste[i - 1])) box.insertAdjacentHTML('beforeend', '<span class="bp-recents-sep"></span>');
       const b = document.createElement('button');
-      b.className = 'bp-recent' + (bp.activePieceId === id ? ' active' : '') + (id === nouveau && !MOINS_D_ANIM ? ' arrive' : '');
-      b.dataset.tip = (p.label_fr || id) + ' — touche ' + (i + 1);
-      b.innerHTML = '<span class="bp-recent-num">' + (i + 1) + '</span>';
+      b.className = 'bp-recent' + (epi ? ' epingle' : '') + (bp.activePieceId === id ? ' active' : '') + (id === nouveau && !MOINS_D_ANIM ? ' arrive' : '');
+      b.dataset.tip = (p.label_fr || id) + ' — touche ' + (i + 1) + (epi ? ' · épinglée (clic droit : désépingler)' : ' · clic droit : épingler');
+      b.innerHTML = '<span class="bp-recent-num">' + (i + 1) + '</span>' + (epi ? '<span class="bp-recent-epingle" aria-hidden="true"></span>' : '');
       b.addEventListener('click', () => bp.setActivePiece(bp.activePieceId === id ? null : id));
+      b.addEventListener('contextmenu', e => { e.preventDefault(); basculerEpingle(id); });
       box.appendChild(b);
       bp.vignette(id).then(url => { if (url) b.style.backgroundImage = 'url("' + url + '")'; else b.insertAdjacentText('beforeend', '■'); });
     });
+  }
+
+  // ======================================================================
+  // APERÇU AU SURVOL DE LA PALETTE — la pièce en 3D qui tourne, avec ce qu'il faut savoir
+  // avant de la prendre. Clic droit sur la tuile : épingler.
+  // ======================================================================
+  let carte = null, carteId = null, minuterieCarte = null, minuterieCacher = null;
+  const SANS_SURVOL = window.matchMedia && matchMedia('(hover: none)').matches;
+  // Noms complets des factions (les pastilles de la palette sont abrégées)
+  const FACTIONS = { choam_shelter: 'Shelter', choam: 'CHOAM', choam_lvl2: 'CHOAM niveau 2', atreides: 'Atréides',
+    harkonnen: 'Harkonnen', sardaukar: 'Sardaukar', smugglers: 'Contrebandiers', watershippers: 'Porteurs d\'eau', extra: 'Mini-sets' };
+  function nomCategorie(id) {
+    const v = bp.categorie(id);
+    const opt = v && $('#bp-category-select option[value="' + v + '"]');
+    return opt ? opt.textContent.trim() : '';
+  }
+  function majCarteEpingle() {
+    if (!carte || !carteId) return;
+    const el = carte.querySelector('.bp-apercu-epingle');
+    if (el) el.innerHTML = estEpinglee(carteId)
+      ? '<b>Épinglée</b> dans la barre · clic droit : désépingler'
+      : 'Clic : prendre · <b>clic droit : épingler</b> dans la barre 1–9';
+  }
+  function remplirCarte(id) {
+    const p = bp.piece(id);
+    if (!p) return false;
+    const fac = p.faction_id && p.faction_id !== 'placeables' ? esc(FACTIONS[p.faction_id] || p.faction_label || '') : '';
+    const cat = esc(nomCategorie(id));
+    const cout = bp.cout(id) || [];
+    const rs = p.real_size_m;
+    const taille = rs && rs.w ? [rs.w, rs.d, rs.h].filter(v => v).map(v => String(Math.round(v * 10) / 10).replace('.', ',')).join(' × ') + ' m' : '';
+    carte.querySelector('.bp-apercu-nom').textContent = p.label_fr || id;
+    carte.querySelector('.bp-apercu-meta').innerHTML = [fac, cat].filter(Boolean).join(' · ');
+    carte.querySelector('.bp-apercu-infos').innerHTML =
+      (cout.length ? '<div class="bp-apercu-ligne"><span>Coût</span><b>' + cout.map(([m, q]) => q + ' ' + esc(m)).join('<br>') + '</b></div>' : '')
+      + (taille ? '<div class="bp-apercu-ligne"><span>Taille</span><b>' + taille + '</b></div>' : '');
+    majCarteEpingle();
+    return true;
+  }
+  function placerCarte(item) {
+    const L = layout.getBoundingClientRect(), S = $('#bp-sidebar').getBoundingClientRect(), I = item.getBoundingClientRect();
+    const h = carte.offsetHeight || 320;
+    let top = I.top + I.height / 2 - h / 2 - L.top;
+    top = Math.max(12, Math.min(top, L.height - h - 12));
+    carte.style.left = (S.right - L.left + 10) + 'px';
+    carte.style.top = top + 'px';
+  }
+  function montrerCarte(item) {
+    const id = item.dataset.pieceId;
+    if (!id) return;
+    carteId = id;
+    if (!remplirCarte(id)) { carteId = null; return; }
+    carte.hidden = false;
+    placerCarte(item);
+    carte.classList.remove('vide');
+    carte.classList.toggle('sans-3d', !bp.piece(id).mesh);
+    bp.apercu(carte.querySelector('canvas'), id).then(ok => { if (!ok && carteId === id) carte.classList.add('sans-3d'); });
+    requestAnimationFrame(() => carte.classList.add('visible'));
+  }
+  function cacherCarte() {
+    clearTimeout(minuterieCarte);
+    if (!carte || carte.hidden) return;
+    carte.classList.remove('visible');
+    carteId = null;
+    bp && bp.apercuStop && bp.apercuStop();
+    setTimeout(() => { if (!carteId) carte.hidden = true; }, MOINS_D_ANIM ? 0 : 160);
+  }
+  function initApercu() {
+    const liste = $('#bp-piece-list');
+    if (!liste || carte) return;
+    carte = document.createElement('div');
+    carte.className = 'bp-apercu bp-verre';
+    carte.id = 'bp-apercu';
+    carte.hidden = true;
+    carte.setAttribute('aria-hidden', 'true');
+    carte.innerHTML = '<div class="bp-apercu-scene"><canvas width="264" height="200"></canvas></div>'
+      + '<div class="bp-apercu-nom"></div><div class="bp-apercu-meta"></div>'
+      + '<div class="bp-apercu-infos"></div><div class="bp-apercu-epingle"></div>';
+    layout.appendChild(carte);
+
+    // Clic droit sur une tuile : épingler (la palette n'avait pas de menu contextuel)
+    liste.addEventListener('contextmenu', e => {
+      const item = e.target.closest('.bp-piece-item');
+      if (!item) return;
+      e.preventDefault();
+      basculerEpingle(item.dataset.pieceId);
+    });
+    if (SANS_SURVOL) return;
+    liste.addEventListener('mouseover', e => {
+      const item = e.target.closest('.bp-piece-item');
+      if (!item) return;
+      clearTimeout(minuterieCacher);
+      clearTimeout(minuterieCarte);
+      if (item.dataset.pieceId === carteId) return;
+      // Première carte après un court arrêt (on ne la fait pas clignoter en traversant la
+      // liste) ; ensuite, d'une tuile à l'autre, elle suit tout de suite.
+      minuterieCarte = setTimeout(() => montrerCarte(item), carteId ? 60 : 280);
+    });
+    liste.addEventListener('mouseleave', () => {
+      clearTimeout(minuterieCarte);
+      minuterieCacher = setTimeout(cacherCarte, 120);
+    });
+    liste.addEventListener('scroll', cacherCarte, { passive: true });
+    liste.addEventListener('dragstart', cacherCarte);
+    document.addEventListener('bp:pose', cacherCarte);
+    window.addEventListener('blur', cacherCarte);
   }
 
   // ======================================================================
@@ -654,7 +792,7 @@
   ];
   const FIN = {
     titre: 'Bien joué !',
-    texte: 'Tu as les bases. Garde ton plan avec <b>Sauvegarder</b> en haut à droite (le menu <b>⋯</b> partage, exporte, importe). Les pièces déjà posées reviennent en bas : touches <kbd>1</kbd>–<kbd>9</kbd>. Tous les raccourcis sont dans <b>?</b>.',
+    texte: 'Tu as les bases. Garde ton plan avec <b>Sauvegarder</b> en haut à droite (le menu <b>⋯</b> partage, exporte, importe). Les pièces déjà posées reviennent en bas : touches <kbd>1</kbd>–<kbd>9</kbd> ; un <b>clic droit</b> sur une pièce l\'y épingle. Tous les raccourcis sont dans <b>?</b>.',
   };
 
   function lancerVisite() {
@@ -839,7 +977,9 @@
     bp = window.__bp;
     if (!bp) return;
     recents = (ls.get(CLES.recents, []) || []).filter(id => bp.piece(id)).slice(0, 9);
+    epingles = (ls.get(CLES.epingles, []) || []).filter(id => bp.piece(id)).slice(0, 9);
     rendreRecents();
+    initApercu();
 
     on('arme', d => {
       if (!d.pieceId) { dernierFantome = null; }

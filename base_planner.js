@@ -12,8 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot56refonte';
-import { createMeshFactory } from './planner_mesh.js?v=lot56refonte';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot57apercu';
+import { createMeshFactory } from './planner_mesh.js?v=lot57apercu';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -396,7 +396,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot56refonte' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot57apercu' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -5174,6 +5174,78 @@ function renderThumb(piece) {
   return pr;
 }
 
+// ============================================================
+// APERÇU 3D AU SURVOL DE LA PALETTE (carte de planner_ui.js) — un seul renderer, posé sur
+// le canvas de la carte ; la pièce tourne lentement. Même éclairage que les vignettes.
+// ============================================================
+const _apercu = { renderer: null, canvas: null, scene: null, cam: null, head: null, obj: null, mats: [], id: null, raf: 0, t0: 0, jeton: 0 };
+function _apercuVider() {
+  if (_apercu.raf) cancelAnimationFrame(_apercu.raf);
+  _apercu.raf = 0;
+  if (_apercu.obj) _apercu.scene.remove(_apercu.obj);
+  for (const m of _apercu.mats) m.dispose();
+  _apercu.obj = null; _apercu.mats = []; _apercu.id = null;
+}
+function apercuPiece(canvas, pieceId) {
+  const piece = state.piecesById.get(pieceId);
+  if (!canvas || !piece || !piece.mesh) { apercuStop(); return Promise.resolve(false); }
+  if (_apercu.id === pieceId && _apercu.canvas === canvas) return Promise.resolve(true);
+  if (_apercu.canvas !== canvas) {
+    if (_apercu.renderer) _apercu.renderer.dispose();
+    _apercu.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    _apercu.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    _apercu.renderer.setClearColor(0x000000, 0);
+    _apercu.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    _apercu.renderer.toneMappingExposure = 1.6;
+    _apercu.canvas = canvas;
+    _apercu.scene = new THREE.Scene();
+    _apercu.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    _apercu.scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a3a, 1.0));
+    const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 7, 6); _apercu.scene.add(key);
+    _apercu.head = new THREE.DirectionalLight(0xffffff, 0.5); _apercu.scene.add(_apercu.head);
+    _apercu.cam = new THREE.PerspectiveCamera(30, 1, 0.01, 5000);
+  }
+  _apercuVider();
+  const jeton = ++_apercu.jeton;
+  return meshFactory.loadModel(piece.mesh).then(modele => {
+    if (!modele || jeton !== _apercu.jeton) return false;
+    const obj = modele.clone(true);
+    if (modele.userData.couleurs) meshFactory.couleursDesSommets(obj, 1);
+    else obj.traverse(o => { if (o.isMesh) { o.material = meshFactory.clayMaterial(0xcfc6b4, 1); _apercu.mats.push(o.material); } });
+    const box = new THREE.Box3().setFromObject(obj);
+    if (box.isEmpty()) return false;
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    // Pivot au centre de la pièce : elle tourne sur elle-même
+    const pivot = new THREE.Group();
+    obj.position.sub(centre);
+    pivot.add(obj);
+    _apercu.scene.add(pivot);
+    _apercu.obj = pivot; _apercu.id = pieceId;
+    const rayon = Math.max(size.length() * 0.5, 0.01);
+    const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height;
+    _apercu.renderer.setSize(w, h, false);
+    const cam = _apercu.cam;
+    cam.aspect = w / h;
+    const dist = rayon / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.18;
+    cam.position.set(dist * 0.62, dist * 0.5, dist * 0.62);
+    cam.near = dist / 100; cam.far = dist * 10;
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    _apercu.head.position.copy(cam.position);
+    _apercu.t0 = performance.now();
+    const tourne = !MOINS_D_ANIM.matches;
+    const image = now => {
+      if (_apercu.obj !== pivot) return;
+      pivot.rotation.y = tourne ? (now - _apercu.t0) / 1000 * 0.7 : 0;
+      _apercu.renderer.render(_apercu.scene, cam);
+      if (tourne) _apercu.raf = requestAnimationFrame(image);
+    };
+    image(performance.now());
+    return true;
+  }).catch(() => false);
+}
+function apercuStop() { _apercu.jeton++; _apercuVider(); }
+
 // Applique la vignette à l'icône (longhands explicites → jamais réinitialisés par un raccourci CSS).
 function _applyThumb(el, url) {
   el.style.backgroundImage = 'url(' + url + ')';
@@ -7211,6 +7283,8 @@ window.__bp = {
   deselectAll() { deselectAll(); },
   /** Vignette (data URL) du vrai mesh d'une pièce, ou null. */
   vignette(id) { const p = state.piecesById.get(id); return p ? renderThumb(p) : Promise.resolve(null); },
+  apercu(canvas, id) { return apercuPiece(canvas, id); },   // aperçu 3D tournant (survol de la palette)
+  apercuStop() { apercuStop(); },
   switchFloor(z) { switchFloor(z); },
   toggleStability() { toggleStabilityMode(); },
   toggleSummary(f) { toggleSummary(f); },
@@ -7316,7 +7390,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot56refonte');
+    const r = await fetch('planner_costs.json?v=lot57apercu');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();

@@ -1362,7 +1362,7 @@
     .bp-summary-credit a:hover { color: var(--hg-accent); }
   </style>
   <!-- Refonte 2026-12 « la scène d'abord » : APRÈS le <style> ci-dessus (ses règles passent devant) -->
-  <link rel="stylesheet" href="planner_ui.css?v=lot56refonte">
+  <link rel="stylesheet" href="planner_ui.css?v=lot57apercu">
 </head>
 <body class="fade-in hg-page">
 <script src="auth-guard.js"></script>
@@ -1960,7 +1960,7 @@
         <h3>Prise en main</h3>
         <p class="bp-help-note" style="margin:0 0 10px;"><button class="bp-modal-btn confirm" id="help-lancer-visite" style="padding:7px 14px;">▶ Lancer la visite guidée</button> &nbsp;six étapes, à faire pour de vrai.</p>
         <ol class="bp-help-steps">
-          <li><b>Choisis ce que tu poses.</b> Palette à gauche (<kbd class="bp-kbd">P</kbd> pour la replier) : onglets <b>Structures / Machines / Utilitaires / Véhicules</b>, recherche, et <b>Filtres</b> pour la faction et la catégorie. Clique une pièce pour l'armer (mode pose au clic). Les pièces déjà posées reviennent en bas de l'écran : touches <kbd class="bp-kbd">1</kbd> à <kbd class="bp-kbd">9</kbd>.</li>
+          <li><b>Choisis ce que tu poses.</b> Palette à gauche (<kbd class="bp-kbd">P</kbd> pour la replier) : onglets <b>Structures / Machines / Utilitaires / Véhicules</b>, recherche, et <b>Filtres</b> pour la faction et la catégorie. Clique une pièce pour l'armer (mode pose au clic) ; au survol, un aperçu 3D la montre avec son coût. Les pièces déjà posées reviennent en bas de l'écran : touches <kbd class="bp-kbd">1</kbd> à <kbd class="bp-kbd">9</kbd>. <b>Clic droit</b> sur une pièce de la palette (ou de cette barre) pour l'<b>épingler</b> : elle reste en tête de la barre.</li>
           <li><b>Commence par une fondation.</b> Les fondations se posent librement dans le fief. Tout le reste (sols, murs, toits…) <b>s'accroche tout seul</b> aux pièces déjà posées — approche le curseur d'un bord existant.</li>
           <li><b>Oriente &amp; ajuste.</b> <kbd class="bp-kbd">R</kbd> ou <kbd class="bp-kbd">Ctrl</kbd>+<kbd class="bp-kbd">molette</kbd> pour pivoter ; maintiens <kbd class="bp-kbd">Shift</kbd> pour poser en demi-niveau.</li>
           <li><b>Change d'étage.</b> Rail vertical à droite (le plus haut en haut, sous-sols en dessous du trait). La pastille <b>Fief</b> en haut à droite règle les blocs et les pieux verticaux.</li>
@@ -2004,7 +2004,8 @@
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">T</kbd></span><span class="d">Vue solide</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">G</kbd></span><span class="d">Grille du fief</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">P</kbd></span><span class="d">Replier / ouvrir la palette</span></div>
-        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">1</kbd> … <kbd class="bp-kbd">9</kbd></span><span class="d">Reprendre une pièce récente</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">1</kbd> … <kbd class="bp-kbd">9</kbd></span><span class="d">Reprendre une pièce de la barre du bas (épinglée ou récente)</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Clic droit</kbd> sur une pièce</span><span class="d">L'épingler dans la barre du bas (ou la désépingler)</span></div>
       </div>
 
     </div>
@@ -2144,7 +2145,7 @@
 </script>
 
 <!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
-<script src="planner_ui.js?v=lot56refonte" defer></script>
-<script type="module" src="base_planner.js?v=lot56refonte"></script>
+<script src="planner_ui.js?v=lot57apercu" defer></script>
+<script type="module" src="base_planner.js?v=lot57apercu"></script>
 </body>
 </html>

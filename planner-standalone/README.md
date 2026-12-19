@@ -21,11 +21,18 @@ node tools/build_planner_standalone.js --models=<dossier>   # + les modèles 3D
 ```
 
 Le générateur part de `base_planner.html` et y applique quelques transformations : pas de
-garde de connexion ni d'en-tête du portail, et les boutons de sauvegarde serveur
-(Sauvegarder / Mes plans / Partager) remplacés par **Partager le lien / Exporter / Importer**
-(`tools/planner_standalone_partage.js`). Il recopie ensuite les fichiers que la page et les
-modules chargent (`base_planner.js`, `planner_socket_engine.js`, `planner_mesh.js`,
-`planner_pieces.json`, `planner_costs.json`, `base_pieces_v3.json`, `style.css`, `dune-tip.js`).
+garde de connexion ; l'en-tête du portail (`hg-header.js` : fil d'Ariane, menu des pages,
+Compte) remplacé par un en-tête simple qui garde le sélecteur de thème Sable / Givre / Cendre ;
+« Sauvegarder » remplacé par **Partager le lien**, et dans le menu ⋯, « Mes plans / Partager »
+(sauvegarde serveur) remplacés par **Exporter / Importer** (`tools/planner_standalone_partage.js`).
+Il recopie ensuite les fichiers que la page et les modules chargent (`base_planner.js`,
+`planner_ui.js` / `planner_ui.css` (interface : accueil, visite guidée, brouillon…),
+`planner_socket_engine.js`, `planner_mesh.js`, `planner_pieces.json`, `planner_costs.json`,
+`base_pieces_v3.json`, `hg-design.*`, `style.css`, `dune-tip.js`), les polices `fonts/` du thème
+et les **bases d'exemple** `planner_exemples/` de l'accueil.
+
+L'accueil repère seul l'édition publique (pas de bouton « Mes plans ») : il n'y propose ni
+« Mes plans » ni la galerie de la guilde (qui passe par le PHP du site).
 
 **Mettre à jour** après une évolution du planner du site = relancer le générateur. Si la page
 du site a changé au point qu'un repère n'est plus trouvé, il s'arrête en le nommant : il suffit
@@ -61,8 +68,13 @@ nginx est le plus simple pour ce volume.
 
 ## Utilisation
 
+- **Accueil** à la première visite : nouvelle base, visite guidée (6 étapes à faire pour de
+  vrai), import d'un fichier, cinq bases d'exemple (survol = aperçu en fond, clic = l'ouvrir).
+  Rouvrable depuis le menu ⋯.
 - **Construire** : comme le constructeur du site (structures, machines, utilitaires,
   véhicules, étages, vue 3D/plan, stabilité, Synthèse).
+- **Brouillon** : le plan en cours est gardé dans le navigateur (`localStorage`) et repris à
+  la visite suivante. Un lien `#p=…` ouvert passe devant le brouillon.
 - **Partager le lien** : génère un lien contenant le plan et le copie dans le presse-papiers.
 - **Exporter / Importer** : sauvegarde / charge un plan en fichier `.json`.
 

@@ -1,0 +1,30 @@
+{
+  "_note": "Bases d'exemple de l'accueil du Constructeur de Base (planner_ui.js). Plans générés le 2026-12-13 par le moteur de sockets du planner : 0 échec d'accroche, stabilité 100 % verte. Vignettes = captures de la scène (tools/… non requis : refaites à la main depuis la page si un plan change).",
+  "exemples": [
+    {
+      "fichier": "rotonde-atreides.json", "image": "rotonde-atreides.jpg",
+      "nom": "Rotonde", "faction": "Atréides", "pieces": 1386,
+      "description": "Angles courbes et arcades : hangar, ateliers, châteaux d'eau et soute fermée pour l'ornithoptère de transport."
+    },
+    {
+      "fichier": "bastion-sardaukar.json", "image": "bastion-sardaukar.jpg",
+      "nom": "Bastion", "faction": "Sardaukar", "pieces": 1181,
+      "description": "Talus massif et couronne en encorbellement, machines en double hauteur."
+    },
+    {
+      "fichier": "citerne-porteurs-d-eau.json", "image": "citerne-porteurs-d-eau.jpg",
+      "nom": "Citerne", "faction": "Porteurs d'eau", "pieces": 980,
+      "description": "Une tour tenue par six arcs-boutants, réserves d'eau au cœur."
+    },
+    {
+      "fichier": "griffe-harkonnen.json", "image": "griffe-harkonnen.jpg",
+      "nom": "Griffe", "faction": "Harkonnen", "pieces": 1239,
+      "description": "Pyramide renversée : murs inclinés évasés et angles hauts."
+    },
+    {
+      "fichier": "repaire-contrebandiers.json", "image": "repaire-contrebandiers.jpg",
+      "nom": "Repaire", "faction": "Contrebandiers", "pieces": 1280,
+      "description": "Deux tours reliées par une passerelle en L."
+    }
+  ]
+}

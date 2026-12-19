@@ -18,7 +18,13 @@
  *   - save           : crée un nouveau plan OU met à jour un existant (si `id` fourni)
  *   - delete         : supprime un plan (owner uniquement)
  *   - share          : génère/retourne un share_token pour le plan (owner uniquement)
- *   - unshare        : retire le token public (owner uniquement)
+ *   - unshare        : retire le token public (owner uniquement) — et sort le plan de la galerie
+ *   - gallery        : montre / retire un plan de la galerie de la guilde (owner uniquement ;
+ *                      montrer rend le plan public s'il ne l'était pas : la galerie l'ouvre par son lien)
+ *   - list_gallery   : plans montrés dans la galerie (sans leurs données), du plus récent au plus ancien
+ *
+ * La galerie est un CHOIX EXPLICITE du propriétaire (case dans « Partager ») : un plan
+ * partagé par lien n'y apparaît pas tout seul, le lien restait jusque-là entre deux personnes.
  */
 
 header('Content-Type: application/json');
@@ -58,6 +64,7 @@ function summarize($p) {
     'description'  => isset($p['description']) ? $p['description'] : '',
     'share_token'  => isset($p['share_token']) ? $p['share_token'] : null,
     'is_shared'    => !empty($p['share_token']),
+    'in_gallery'   => !empty($p['in_gallery']) && !empty($p['share_token']),
     'created_at'   => $p['created_at'],
     'updated_at'   => $p['updated_at'],
     'item_count'   => isset($p['data']['item_count']) ? $p['data']['item_count'] : null,
@@ -247,6 +254,7 @@ if ($action === 'unshare') {
         exit;
       }
       $p['share_token'] = null;
+      $p['in_gallery']  = false;
       $p['updated_at']  = time();
       savePlans($file, $index);
       echo json_encode(['status' => 'ok']);
@@ -255,6 +263,41 @@ if ($action === 'unshare') {
   }
   unset($p);
   echo json_encode(['status' => 'error', 'message' => 'not_found']);
+  exit;
+}
+
+// ─── GALLERY (montrer / retirer de la galerie de la guilde) ──────────────────
+if ($action === 'gallery') {
+  if (empty($owner)) { echo json_encode(['status' => 'error', 'message' => 'missing_owner']); exit; }
+  $id   = isset($input['id']) ? $input['id'] : '';
+  $show = !empty($input['show']);
+  foreach ($index['plans'] as &$p) {
+    if ($p['id'] === $id) {
+      if (strcasecmp($p['owner'], $owner) !== 0) {
+        echo json_encode(['status' => 'error', 'message' => 'forbidden']);
+        exit;
+      }
+      if ($show && empty($p['share_token'])) $p['share_token'] = genId('tok');
+      $p['in_gallery'] = $show;
+      savePlans($file, $index);
+      echo json_encode(['status' => 'ok', 'in_gallery' => $show, 'share_token' => $p['share_token']]);
+      exit;
+    }
+  }
+  unset($p);
+  echo json_encode(['status' => 'error', 'message' => 'not_found']);
+  exit;
+}
+
+// ─── LIST_GALLERY (plans montrés par leurs propriétaires) ──────────────────
+if ($action === 'list_gallery') {
+  $out = [];
+  foreach ($index['plans'] as $p) {
+    if (empty($p['in_gallery']) || empty($p['share_token'])) continue;
+    $out[] = summarize($p);
+  }
+  usort($out, function($a, $b) { return $b['updated_at'] - $a['updated_at']; });
+  echo json_encode(['status' => 'ok', 'plans' => array_slice($out, 0, 24)]);
   exit;
 }
 

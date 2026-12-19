@@ -116,7 +116,7 @@ window.MENU_PAGES = [
     href: "base_planner.html",
     img: "planner.jpg",
     title: "Constructeur de Base",
-    desc: "Planifiez vos bases en 3D avant de bâtir in-game — pièces dataminées, claim multi-étages, partage de plans.",
+    desc: "Dessinez votre base en 3D avant de bâtir en jeu — visite guidée, bases d'exemple, vraies pièces du jeu, stabilité et coûts.",
     icon: '<path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3zm0 2.7l5 4.5V18h-2v-6H9v6H7v-7.8l5-4.5z"/>'
   },
   {

@@ -12,8 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot54polaire';
-import { createMeshFactory } from './planner_mesh.js?v=lot54polaire';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot56refonte';
+import { createMeshFactory } from './planner_mesh.js?v=lot56refonte';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -212,6 +212,15 @@ const state = {
 };
 
 // ============================================================
+// ÉVÉNEMENTS POUR L'INTERFACE (planner_ui.js : accueil, didacticiel, ligne d'état,
+// brouillon). Le moteur ne fait que PRÉVENIR ; il ne dépend jamais de l'interface.
+// ============================================================
+function bpEmit(nom, detail) {
+  try { document.dispatchEvent(new CustomEvent('bp:' + nom, { detail: detail || {} })); }
+  catch (e) { console.warn('[bp:' + nom + ']', e); }
+}
+
+// ============================================================
 // THREE.JS GLOBALS
 // ============================================================
 // Dernier état fantôme (pour re-render ghost au keydown R pendant drag)
@@ -291,6 +300,7 @@ function pushHistory(undoFn, redoFn) {
     state.histFront++;
   }
   bpRefreshSummary();   // synthèse à jour si le panneau est ouvert
+  bpEmit('modif');
 }
 function undoAction() {
   if (state.histFront < 0) return;
@@ -298,6 +308,7 @@ function undoAction() {
   state.histFront--;
   bpSetDirty(true);
   bpRefreshSummary();
+  bpEmit('modif');
 }
 function redoAction() {
   if (state.histFront >= state.history.length - 1) return;
@@ -305,6 +316,7 @@ function redoAction() {
   state.history[state.histFront].redo();
   bpSetDirty(true);
   bpRefreshSummary();
+  bpEmit('modif');
 }
 
 // Réinjecte un item précédemment supprimé (pour undo place / redo remove)
@@ -361,8 +373,11 @@ async function init() {
   updateFloorVisibility();
   updateFloorBadges();
   applySolidView();     // mode solide actif par défaut → bouton actif + rendu opaque
+  setCameraMode('persp');   // refonte 2026-12 : on arrive en 3D (la vue de dessus reste sur V)
+  resetView();
   hideHint();
   animate();
+  bpEmit('pret');
 }
 
 document.addEventListener('DOMContentLoaded', init);
@@ -381,7 +396,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot54polaire' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot56refonte' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -559,6 +574,7 @@ function setupControls() {
   // (sinon Ctrl+molette zoome ET tourne en même temps en mode 3D).
   orbitControls.enableZoom = false;
   orbitControls.update();
+  orbitControls.addEventListener('end', () => bpEmit('orbite'));
 }
 
 // ============================================================
@@ -3181,6 +3197,7 @@ function setActivePiece(pieceId) {
   } else {
     hideVariantBar();
   }
+  bpEmit('arme', { pieceId: pieceId || null });
 }
 
 /**
@@ -3631,7 +3648,7 @@ function socketShowGhost(pieceId, clientX, clientY) {
   const cur = socketCursorCm(clientX, clientY);
   if (!cur) return false;
   const snap = socketComputeSnap(pieceId, cur);
-  if (!snap) { clearGhost(); lastSocketSnap = null; return false; }
+  if (!snap) { clearGhost(); lastSocketSnap = null; bpEmit('fantome', null); return false; }
   const lvl = snap.floor != null ? snap.floor : (state.currentFloor || 0);
   snap.inClaim = socketInClaim(snap.pos.x, snap.pos.y);   // dans la zone de fief ?
   // Mode stabilité : ghost rouge si la pièce serait instable (hors budget).
@@ -3652,6 +3669,12 @@ function socketShowGhost(pieceId, clientX, clientY) {
   const cyc = state.snapCycleCount > 1
     ? ` · accroche ${(state.snapCycle % state.snapCycleCount) + 1}/${state.snapCycleCount} (Tab)` : '';
   setText(dom.hudCoords, `x:${Math.round(snap.pos.x)} y:${Math.round(snap.pos.y)} z:${Math.round(snap.pos.z)} cm${cyc}`);
+  bpEmit('fantome', {
+    pieceId, pos: { ...snap.pos }, niveau: lvl, rotation: snap.rotation,
+    accroche: !!snap.snapped, dansFief: !!snap.inClaim, instable: !!snap.unstable,
+    raison: snap.inClaim ? socketPlaceableReason(pieceId, snap.pos, lvl, snap.rotation) : 'Hors de la zone de fief',
+    accroches: state.snapCycleCount,
+  });
   return true;
 }
 function socketPlaceAt(pieceId, clientX, clientY) {
@@ -3660,7 +3683,7 @@ function socketPlaceAt(pieceId, clientX, clientY) {
   const snap = (lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur);
   if (!snap) return null;   // pose refusée (snap null = pas d'accrochage valide)
   // Refus hors de la zone de fief
-  if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); return null; }
+  if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); bpEmit('refus', { raison: 'Hors de la zone de fief' }); return null; }
   // Anti-superposition : rejeter si une pièce du MÊME type occupe déjà ce point d'origine
   // (même x,y,z à ~30 cm près). On compare au type pour autoriser sol+trappe, mur+fenêtre…
   const all = socketPlacedList();
@@ -3675,12 +3698,14 @@ function socketPlaceAt(pieceId, clientX, clientY) {
   // Mode stabilité ON : refuse la pose si la pièce serait instable (hors budget de 9 pas).
   if (state.showStability && !socketCandidateStable(pieceId, snap.pos, targetFloor.z, snap.rotation)) {
     showFloorResolveHud?.(state.currentFloor, 'Pose refusée : stabilité insuffisante');
+    bpEmit('refus', { raison: 'Stabilité insuffisante' });
     return null;
   }
   // Machines / véhicules : refuse si occupé / sans sol porteur / à travers un mur.
   const placeReason = socketPlaceableReason(pieceId, snap.pos, targetFloor.z, snap.rotation);
   if (placeReason) {
     showFloorResolveHud?.(state.currentFloor, 'Pose refusée : ' + placeReason.toLowerCase());
+    bpEmit('refus', { raison: placeReason });
     return null;
   }
   const item = {
@@ -3694,11 +3719,13 @@ function socketPlaceAt(pieceId, clientX, clientY) {
   const mesh = socketBuildMesh(item);
   scene.add(mesh);
   placedMeshes.set(item.id, mesh);
+  animerPose(mesh);
   updateFloorVisibility();
   updateFloorBadges();
   updatePieceCount();
   recomputeStabilityIfActive();
   resetSnapCycle();   // l'accroche choisie vient d'être consommée
+  bpEmit('pose', { itemId: item.id, pieceId });
   const saved = JSON.parse(JSON.stringify(item));
   pushHistory(
     () => _removeItemCore(saved.id),
@@ -3942,6 +3969,7 @@ function select(mesh, mode = 'replace') {
     if (dom.noSelection)  dom.noSelection.style.display  = 'flex';
     if (dom.selectedInfo) dom.selectedInfo.style.display = 'none';
   }
+  bpEmit('selection', { nombre: state.selectedItemIds.size });
 }
 
 /** Désélectionne tout, ou un id spécifique si fourni. */
@@ -3970,6 +3998,7 @@ function deselectAll() {
   state.selectedItemId = null;
   if (dom.noSelection)  dom.noSelection.style.display  = 'flex';
   if (dom.selectedInfo) dom.selectedInfo.style.display = 'none';
+  bpEmit('selection', { nombre: 0 });
 }
 
 // ============================================================
@@ -5529,6 +5558,7 @@ function setCameraMode(mode) {
   document.getElementById('tool-view-ortho')?.classList.toggle('active', mode === 'ortho');
   document.getElementById('tool-view-3d')?.classList.toggle('active',    mode === 'persp');
   renderer.domElement.style.cursor = (mode === 'persp') ? 'grab' : 'crosshair';
+  bpEmit('camera', { mode });
 }
 function zoomBy(factor) {
   if (state.cameraMode === 'ortho') {
@@ -5591,9 +5621,10 @@ function switchFloor(z, doScroll = true) {
     });
     if (doScroll) {
       const active = scroll.querySelector('.bp-floor-tab.active');
-      if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     }
   }
+  bpEmit('etage', { z });
 }
 function initKeyboard() {
   document.addEventListener('keydown', (e) => {
@@ -6250,7 +6281,7 @@ function updateFloorTabs() {
 
   // Scroll vers l'onglet actif
   const active = scroll.querySelector('.bp-floor-tab.active');
-  if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
 
   updateFloorBadges();
 }
@@ -6538,6 +6569,7 @@ function toggleStabilityMode() {
   applyStabilityVisuals();
   const btn = document.getElementById('tool-stability');
   if (btn) btn.classList.toggle('active', state.showStability);
+  bpEmit('stabilite', { actif: state.showStability });
 }
 
 /**
@@ -6744,6 +6776,7 @@ function bpApplyPlanData(data) {
   state.dirty = false;            // un plan fraîchement chargé n'est pas "modifié"
   bpRefreshPlanHud();
   recomputeStabilityIfActive();
+  bpEmit('charge');
 }
 
 /** Marque le plan comme modifié / à jour et rafraîchit l'indicateur. */
@@ -6751,6 +6784,7 @@ function bpSetDirty(v) {
   if (state.dirty === v) return;
   state.dirty = v;
   bpRefreshPlanHud();
+  bpEmit('etat', { modifie: v });
 }
 /** Y a-t-il des pièces posées dans le plan ? */
 function bpPlanHasItems() {
@@ -6818,6 +6852,7 @@ function bpResetPlan() {
   updateFloorBadges();
   updatePieceCount();
   bpRefreshPlanHud();
+  bpEmit('vide');
 }
 
 /** Crée un nouveau plan, avec confirmation si le plan courant n'est pas enregistré. */
@@ -7105,8 +7140,45 @@ window.bpDebug = {
 // ============================================================
 // BOUCLE DE RENDU
 // ============================================================
+// Pose animée (refonte 2026-12) : la pièce descend de 40 cm en 220 ms, avec un anneau
+// doré qui s'élargit à sa base. Purement visuel : l'item est déjà posé dans le plan, seule
+// la position AFFICHÉE du mesh est décalée le temps de l'animation. Coupé si le système
+// demande moins d'animations.
+const POSES_ANIMEES = [];
+const MOINS_D_ANIM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+function animerPose(mesh) {
+  if (MOINS_D_ANIM.matches || !mesh) return;
+  const y0 = mesh.position.y;
+  mesh.position.y = y0 + 0.4;
+  const anneau = new THREE.Mesh(
+    new THREE.RingGeometry(0.42, 0.5, 40),
+    new THREE.MeshBasicMaterial({ color: 0xe8c063, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  anneau.rotation.x = -Math.PI / 2;
+  anneau.position.set(mesh.position.x, y0 + 0.02, mesh.position.z);
+  anneau.renderOrder = 5;
+  scene.add(anneau);
+  POSES_ANIMEES.push({ mesh, y0, anneau, t0: performance.now() });
+}
+function avancerPoses(now) {
+  for (let i = POSES_ANIMEES.length - 1; i >= 0; i--) {
+    const a = POSES_ANIMEES[i];
+    const t = Math.min(1, (now - a.t0) / 220);
+    const e = 1 - Math.pow(1 - t, 3);                    // ease-out
+    if (a.mesh.parent) a.mesh.position.y = a.y0 + 0.4 * (1 - e);
+    const ta = Math.min(1, (now - a.t0) / 520);
+    a.anneau.scale.setScalar(1 + ta * 1.6);
+    a.anneau.material.opacity = 0.85 * (1 - ta);
+    if (t >= 1 && a.mesh.parent) a.mesh.position.y = a.y0;
+    if (ta >= 1) {
+      scene.remove(a.anneau); a.anneau.geometry.dispose(); a.anneau.material.dispose();
+      POSES_ANIMEES.splice(i, 1);
+    }
+  }
+}
 function animate() {
   if (!window.__bpPauseRender) requestAnimationFrame(animate);
+  if (POSES_ANIMEES.length) avancerPoses(performance.now());
   if (orbitControls.enabled) orbitControls.update();
   renderer.render(scene, activeCam);
 }
@@ -7130,6 +7202,44 @@ window.__bp = {
   applyPlan(d) { return bpApplyPlanData(d); },
   inClaim(x, y) { return socketInClaim(x, y); },
   summary() { return computeSummary(); },
+  // ── Pour planner_ui.js (refonte 2026-12) ──
+  get orbit() { return orbitControls; },
+  get activePieceId() { return state.activePieceId; },
+  setCameraMode(m) { setCameraMode(m); },
+  resetView() { resetView(); },
+  setActivePiece(id) { setActivePiece(id); },
+  deselectAll() { deselectAll(); },
+  /** Vignette (data URL) du vrai mesh d'une pièce, ou null. */
+  vignette(id) { const p = state.piecesById.get(id); return p ? renderThumb(p) : Promise.resolve(null); },
+  switchFloor(z) { switchFloor(z); },
+  toggleStability() { toggleStabilityMode(); },
+  toggleSummary(f) { toggleSummary(f); },
+  piece(id) { return state.piecesById.get(id) || null; },
+  categorie(id) { const p = state.piecesById.get(id); return p ? getEffectiveCategory(p) : null; },
+  /** Coût d'une pièce : [[matériau FR, quantité], …] ou null si inconnu. */
+  cout(id) {
+    const p = state.piecesById.get(id); if (!p) return null;
+    const c = resolvePieceCost(p); if (!c) return null;
+    return Object.entries(c.resources || {}).map(([m, q]) => [MATERIAL_FR[m] || m, q]);
+  },
+  /** Budget de stabilité qu'aurait la pièce si on la posait là (0–9), ou null si instable. */
+  budgetCandidat(id, pos, z, rot) {
+    const p = state.piecesById.get(id);
+    if (p && (p.is_foundation || p.is_pillar) && (pos.z || 0) <= 1) return STABILITY_BUDGET;
+    const cand = { id: '_ghost_ui_', piece_id: id, x: pos.x, y: pos.y, cz: pos.z, z, rotation: rot || 0 };
+    const b = computeStabilitySocket([cand]).get('_ghost_ui_');
+    return (b != null && b >= 0) ? b : null;
+  },
+  budgetMax: STABILITY_BUDGET,
+  get planInfo() {
+    return { id: state.currentPlanId || null, nom: state.currentPlanName || (state.plan && state.plan.name) || 'Nouveau plan',
+      modifie: !!state.dirty, lectureSeule: !!state.readonly, pieces: socketPlacedList().length };
+  },
+  restaurerIdentite(id, nom, modifie) {   // brouillon repris : on raccroche le plan serveur d'origine
+    state.currentPlanId = id || null; state.currentPlanName = nom || '';
+    if (state.plan) state.plan.name = nom || 'Nouveau plan';
+    bpSetDirty(modifie !== false); bpRefreshPlanHud();
+  },
 };
 
 // ============================================================
@@ -7206,7 +7316,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot54polaire');
+    const r = await fetch('planner_costs.json?v=lot56refonte');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();
@@ -7363,6 +7473,7 @@ function toggleSummary(force) {
   if (panel) panel.hidden = !SUMMARY.open;
   if (btn) btn.classList.toggle('active', SUMMARY.open);
   if (SUMMARY.open) renderSummary();
+  bpEmit('synthese', { ouvert: SUMMARY.open });
 }
 // Rafraîchit la synthèse si le panneau est ouvert (appelé après chaque mutation).
 function bpRefreshSummary() { if (SUMMARY.open) renderSummary(); }

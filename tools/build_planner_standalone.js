@@ -16,10 +16,12 @@
  * nommant, au lieu de produire une page à moitié cassée.
  *
  * Transformations : pas d'auth-guard / page-guard ni d'en-tête du portail (compte, Menu) ;
- * « Sauvegarder / Mes plans / Partager » (sauvegarde serveur) remplacés par
- * « Partager le lien / Exporter / Importer » : le plan voyage dans l'URL (#p=…, gzip +
- * base64url) ou dans un fichier .json. S'appuie sur window.bpSerializePlanData /
- * bpApplyPlanData, exposés par base_planner.js.
+ * « Sauvegarder » devient « Partager le lien » et le menu ⋯ perd « Mes plans / Partager »
+ * (sauvegarde serveur) au profit d'« Exporter / Importer » : le plan voyage dans l'URL
+ * (#p=…, gzip + base64url) ou dans un fichier .json. S'appuie sur window.bpSerializePlanData /
+ * bpApplyPlanData, exposés par base_planner.js. L'accueil (planner_ui.js) repère seul
+ * l'édition publique (pas de #btn-my-plans) : ni « Mes plans » ni galerie de la guilde ;
+ * les bases d'exemple (planner_exemples/) sont recopiées.
  *
  * Sortie : planner-standalone/ — seuls README.md et nginx.conf y sont suivis par git, le
  * reste est régénéré (cf. .gitignore).
@@ -47,20 +49,41 @@ html = remplacer(html, /<title>Constructeur de Base[^<]*<\/title>/,
   '<title>Constructeur de Base (édition publique) — Havres Gris</title>', 'title');
 html = remplacer(html, /<script src="(?:auth|page)-guard\.js"[^>]*><\/script>\n?/g,
   '', 'auth-guard / page-guard', 2);
+// En-tête : celui du portail (hg-header.js : fil d'Ariane, menu des pages, Compte) mènerait
+// vers des pages absentes ici. On garde un en-tête simple, avec le sélecteur de thème
+// (les boutons data-set-theme sont pris en charge par hg-design.js).
+html = remplacer(html, /<script src="hg-header\.js"[^>]*><\/script>\n?/, '', 'script hg-header.js');
 html = remplacer(html, '<div class="title">Constructeur de Base</div>',
-  '<div class="title">Constructeur de Base <span style="color:#6b5836; font-weight:400; font-size:0.7em;">— Édition publique</span></div>',
+  '<div class="title"><b>Havres Gris</b><span>Constructeur de base · édition publique</span></div>',
   'titre de l\'en-tête');
 html = remplacer(html, /<a href="account\.html" class="user-account-widget"[\s\S]*?<a href="menu\.html" class="disconnect">Menu<\/a>/,
-  '<span style="color:#6b5836; font-size:12px; letter-spacing:0.5px;">Maison des Havres Gris · Dune Awakening</span>',
+  '<div class="hg-theme-switch" role="group" aria-label="Thème">'
+  + '<button type="button" data-set-theme="sable" aria-label="Thème Sable">Sable</button>'
+  + '<button type="button" data-set-theme="givre" aria-label="Thème Givre">Givre</button>'
+  + '<button type="button" data-set-theme="cendre" aria-label="Thème Cendre">Cendre</button></div>',
   'compte + Menu');
+html = remplacer(html, '</head>', `<style>
+  /* En-tête de l'édition publique (généré : tools/build_planner_standalone.js) */
+  header[data-hg-header] { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 56px; padding: 0 clamp(12px, 2.4vw, 32px); border-bottom: 1px solid var(--hg-line);
+    background: color-mix(in srgb, var(--hg-bg-0) 70%, transparent); backdrop-filter: blur(16px); }
+  header[data-hg-header] .title { display: flex; flex-direction: column; line-height: 1.25; }
+  header[data-hg-header] .title b { font-family: var(--hg-font-display); font-size: .78rem; letter-spacing: .34em; text-transform: uppercase; color: var(--hg-text); }
+  header[data-hg-header] .title span { font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--hg-text-3); }
+</style>
+</head>`, 'fin du <head>');
 html = remplacer(html, /<script>\(function\(\)\{var u=localStorage\.getItem\("user"\)[^\n]*<\/script>\n?/,
   '', 'script du pseudo');
-html = remplacer(html, /[ \t]*<button[^>]*id="btn-save-plan"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-my-plans"[^>]*>[^<]*<\/button>\n[ \t]*<button[^>]*id="btn-share-plan"[^>]*>[^<]*<\/button>(?:\n[ \t]*<button[^>]*id="btn-file-(?:export|import)"[^>]*>[^<]*<\/button>|\n[ \t]*<input[^>]*id="file-import-input"[^>]*>)*/,
-  `    <button class="bp-action-btn share" id="btn-share-link" title="Copier un lien qui contient ce plan">🔗 Partager le lien</button>
-    <button class="bp-action-btn primary" id="btn-export-plan" title="Télécharger ce plan en fichier .json">⬇ Exporter</button>
-    <button class="bp-action-btn secondary" id="btn-import-plan" title="Charger un plan depuis un fichier .json">⬆ Importer</button>
-    <input type="file" id="import-file-input" accept="application/json,.json" style="display:none;">`,
-  'boutons Sauvegarder / Mes plans / Partager');
+// Barre du plan (refonte 2026-12) : « Sauvegarder » devient « Partager le lien », et le menu ⋯
+// perd Mes plans / Partager (serveur) au profit d'Exporter / Importer (fichier).
+html = remplacer(html, /<button class="bp-action-btn primary" id="btn-save-plan"[^>]*>[^<]*<\/button>/,
+  '<button class="bp-action-btn primary" id="btn-share-link" data-tip="Copier un lien qui contient tout le plan">🔗 Partager le lien</button>',
+  'bouton Sauvegarder');
+html = remplacer(html, /[ \t]*<button class="bp-menu-item" id="btn-my-plans">[\s\S]*?<input type="file" id="file-import-input"[^>]*>/,
+  `          <button class="bp-menu-item" id="btn-export-plan" data-tip="Télécharger ce plan en fichier .json"><span class="bp-menu-glyphe">↓</span><span>Exporter (.json)</span></button>
+          <button class="bp-menu-item" id="btn-import-plan" data-tip="Charger un plan depuis un fichier .json"><span class="bp-menu-glyphe">↑</span><span>Importer (.json)</span></button>
+          <input type="file" id="import-file-input" accept="application/json,.json" hidden>`,
+  'menu du plan (Mes plans / Partager / Exporter / Importer)');
 html = remplacer(html, /[ \t]*\/\/ Boutons modales — passe par bpOpen\*Modal[\s\S]*?(?=[ \t]*\/\/ Bouton Aide)/,
   fs.readFileSync(path.join(__dirname, 'planner_standalone_partage.js'), 'utf8').replace(/\r\n/g, '\n'),
   'écouteurs des boutons de sauvegarde');
@@ -81,6 +104,8 @@ for (let i = 0; i < modules.length; i++) {
   for (const m of code.matchAll(/['"`]([A-Za-z0-9_-]+\.json)(?:\?[^'"`]*)?['"`]/g)) fichiers.add(m[1]);
 }
 modules.forEach(f => fichiers.add(f));
+// couches.json est lu dans models/ (modelsBase + 'couches.json', planner_mesh.js) : il voyage avec --models.
+fichiers.delete('couches.json');
 
 fs.mkdirSync(SORTIE, { recursive: true });
 fs.writeFileSync(path.join(SORTIE, 'index.html'), html);
@@ -92,6 +117,18 @@ for (const f of [...fichiers].sort()) {
   total += fs.statSync(src).size;
   console.log(`  ${f}`);
 }
+// Polices du thème (hg-design.css : url(fonts/…)) et filigrane de style.css
+fs.cpSync(path.join(RACINE, 'fonts'), path.join(SORTIE, 'fonts'), { recursive: true });
+fs.mkdirSync(path.join(SORTIE, 'images'), { recursive: true });
+fs.copyFileSync(path.join(RACINE, 'images', 'logoguilde.png'), path.join(SORTIE, 'images', 'logoguilde.png'));
+console.log('  fonts/ + images/logoguilde.png');
+
+// Bases d'exemple de l'accueil (chargées par planner_ui.js, hors du scan ci-dessus)
+const EXEMPLES = path.join(RACINE, 'planner_exemples');
+if (!fs.existsSync(path.join(EXEMPLES, 'index.json'))) throw new Error('planner_exemples/index.json introuvable');
+fs.cpSync(EXEMPLES, path.join(SORTIE, 'planner_exemples'), { recursive: true });
+for (const f of fs.readdirSync(EXEMPLES)) total += fs.statSync(path.join(EXEMPLES, f)).size;
+console.log(`  planner_exemples/ (${fs.readdirSync(EXEMPLES).length} fichiers)`);
 console.log(`✔ planner-standalone/index.html + ${fichiers.size} fichiers (${(total / 1048576).toFixed(1)} Mo)`);
 
 // ── Modèles 3D (gros : seulement sur demande) ─────────────────────────────────────

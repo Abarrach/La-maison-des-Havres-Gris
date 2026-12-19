@@ -636,6 +636,9 @@
     const brouillon = ls.get(CLES.brouillon, null);
     const precedent = ls.get(CLES.precedent, null);
     const repris = brouillon || precedent;
+    // Brouillon en cours : « Reprendre » devient la grande carte (geste le plus probable, l'accueil
+    // s'ouvrant désormais à chaque visite), « Nouvelle base » passe juste après.
+    const carteNouveau = `<button class="bp-acc-carte${brouillon ? '' : ' principale'}" data-choix="nouveau"><span class="ico">＋</span><span class="tt">Nouvelle base</span><span class="st">Une grille vide, ton fief, et c'est parti.</span></button>`;
     const el = document.createElement('div');
     el.className = 'bp-accueil';
     el.id = 'bp-accueil';
@@ -648,8 +651,9 @@
         <p class="bp-acc-intro">Dessine ta base avant d'y mettre une pierre : les vraies pièces du jeu,
           qui s'accrochent comme en jeu, avec la stabilité, le coût en matériaux et l'énergie calculés pour toi.</p>
         <div class="bp-acc-choix">
-          <button class="bp-acc-carte principale" data-choix="nouveau"><span class="ico">＋</span><span class="tt">Nouvelle base</span><span class="st">Une grille vide, ton fief, et c'est parti.</span></button>
-          <button class="bp-acc-carte" data-choix="brouillon"${repris ? '' : ' hidden'}><span class="ico">↺</span><span class="tt">Reprendre ${brouillon ? 'mon brouillon' : 'le brouillon précédent'}</span><span class="st">${repris ? esc(repris.nom) + ' · ' + repris.pieces + ' pièces · ' + depuis(repris.t) : ''}</span></button>
+          ${brouillon ? '' : carteNouveau}
+          <button class="bp-acc-carte${brouillon ? ' principale' : ''}" data-choix="brouillon"${repris ? '' : ' hidden'}><span class="ico">↺</span><span class="tt">Reprendre ${brouillon ? 'mon brouillon' : 'le brouillon précédent'}</span><span class="st">${repris ? esc(repris.nom) + ' · ' + repris.pieces + ' pièces · ' + depuis(repris.t) : ''}</span></button>
+          ${brouillon ? carteNouveau : ''}
           <button class="bp-acc-carte" data-choix="visite"><span class="ico">▶</span><span class="tt">Visite guidée</span><span class="st">Six étapes, à faire pour de vrai. Trois minutes.</span></button>
           <button class="bp-acc-carte" data-choix="plans"${EDITION_SITE ? '' : ' hidden'}><span class="ico">▤</span><span class="tt">Mes plans</span><span class="st">Les plans sauvegardés sur ton compte.</span></button>
           <button class="bp-acc-carte" data-choix="importer"><span class="ico">⬆</span><span class="tt">Importer un fichier</span><span class="st">Un plan .json reçu ou exporté.</span></button>
@@ -1021,20 +1025,11 @@
     $('#bp-amorce-visite')?.addEventListener('click', () => lancerVisite());
     initGalerieGuilde();
 
-    // Premier contact : plan dans l'URL > brouillon (si déjà venu) > accueil.
+    // Arrivée : un plan dans l'URL (lien partagé) s'ouvre directement ; sinon, TOUJOURS l'accueil
+    // (2026-12-19, choix de l'utilisateur — avant, un habitué avec un brouillon y était renvoyé sans
+    // le voir). Le brouillon reste à un clic : c'est la grande carte « Reprendre mon brouillon ».
     if (PLAN_DANS_URL) { majAmorce(); return; }
-    const brouillon = ls.get(CLES.brouillon, null);
-    const dejaVenu = ls.get(CLES.vu, false);
-    if (brouillon && brouillon.data && dejaVenu) {
-      reprendreBrouillon(CLES.brouillon);
-      const t = toast('Brouillon repris : <b>' + esc(brouillon.nom) + '</b> · ' + brouillon.pieces + ' pièces · '
-        + '<a href="#" id="bp-toast-accueil" style="pointer-events:auto">accueil</a>', 'ok', 4500);
-      t && (t.style.pointerEvents = 'auto');
-      $('#bp-toast-accueil')?.addEventListener('click', e => { e.preventDefault(); ouvrirAccueil(); });
-      majAmorce();
-    } else {
-      ouvrirAccueil();
-    }
+    ouvrirAccueil();
   }
 
   document.addEventListener('DOMContentLoaded', initPanneaux);

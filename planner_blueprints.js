@@ -12,12 +12,18 @@
 // les triangles retombent exactement où le jeu les accrocherait (leur pointe s'arrête avant le bord
 // de la case voisine, d'où le décalage visible sur la grille carrée).
 //
-// Lire les formes directement sur des images a été essayé (suivi des traits, puis squelette) : sur
-// des planches basse définition aux traits pâles, trop de tuiles manquaient. Les gabarits viennent
-// donc de la géométrie, et de « Enregistrer la sélection comme blueprint » dans le constructeur.
+// Trois sources : la géométrie (hexagones, tours rondes, bandes, ci-dessous), « Enregistrer la
+// sélection comme blueprint » dans le constructeur, et les planches de la guilde LUES SUR IMAGES par
+// tools/lire_blueprints.mjs (planner_blueprints_galerie.js, généré). La lecture trouve l'échelle et
+// l'angle, suit les traits de sommet en sommet en coordonnées exactes, puis se contrôle (pas de
+// tuiles superposées, pas de trait isolé, part du dessin hors tuiles) ; chaque forme retenue a aussi
+// été regardée en superposition sur son image. Sur les planches d'origine (basse définition, traits
+// pâles) elle échouait : il faut les PNG agrandis (×4) de la guilde.
 //
 // Pur, sans Three ni DOM.
 // ============================================================
+
+import { FORMES_LUES } from './planner_blueprints_galerie.js?v=lot68planches';
 
 export const COTE_CM = 512;
 
@@ -88,8 +94,17 @@ function bandeTriangles(n) {
   return out;
 }
 
+/** Tuile lue sur une planche : [type 'c'|'t', a, b, c, d, k, clair] → sommets exacts. */
+function tuileLue([t, a, b, c, d, k, clair]) {
+  const P = [a, b, c, d];
+  const s = t === 'c' ? [P, plus(P, dir(k)), plus(P, dir(k), dir(k + 3)), plus(P, dir(k + 3))] : [P, plus(P, dir(k)), plus(P, dir(k + 2))];
+  return { type: t === 'c' ? 'carre' : 'triangle', sommets: s, clair: !!clair };
+}
+
 /** Galerie de départ. Chaque entrée : { id, nom, groupe, tuiles() }. */
 export const GALERIE = [
+  // Planches de la guilde (tools/lire_blueprints.mjs) : lues sur les images, contrôlées une par une.
+  ...FORMES_LUES.map(f => ({ id: 'planche-' + f.code, nom: f.nom, groupe: f.groupe, tuiles: () => f.tuiles.map(tuileLue) })),
   ...[1, 2, 3, 4].map(n => ({ id: 'hexagone-' + n, nom: n === 1 ? 'Hexagone' : `Hexagone ×${n}`, groupe: 'Hexagones',
     tuiles: () => hexagone([0, 0, 0, 0], n) })),
   ...[1, 2, 3, 4, 5, 6].map(n => ({ id: 'tour-' + n, nom: `Tour ronde ${n}`, groupe: 'Tours rondes (dodécagones)',
@@ -123,7 +138,7 @@ export function tuilesEnPieces(tuiles) {
       rot = Math.atan2(-vx, -vy) * 180 / Math.PI;
       rot = (((Math.round(rot / 30) * 30) % 120) + 120) % 120;
     }
-    brut.push({ forme: t.type, x: cx, y: cy, rotation: rot });
+    brut.push({ forme: t.type, x: cx, y: cy, rotation: rot, ...(t.clair ? { clair: 1 } : {}) });
   }
   return recentrer(brut);
 }
@@ -138,7 +153,7 @@ export function recentrer(pieces) {
     const ref = droits.reduce((m, p) => Math.hypot(p.x - mx, p.y - my) < Math.hypot(m.x - mx, m.y - my) ? p : m);
     dx = 256 - ref.x; dy = 256 - ref.y;
   }
-  return pieces.map(p => ({ forme: p.forme, x: +(p.x + dx).toFixed(2), y: +(p.y + dy).toFixed(2), rotation: p.rotation }));
+  return pieces.map(p => ({ forme: p.forme, x: +(p.x + dx).toFixed(2), y: +(p.y + dy).toFixed(2), rotation: p.rotation, ...(p.clair ? { clair: 1 } : {}) }));
 }
 
 /** Rotation d'un gabarit de deg (multiple de 30), au sens du moteur, puis recentrage. */
@@ -147,7 +162,7 @@ export function tournerPieces(pieces, deg) {
   return recentrer(pieces.map(p => {
     const per = p.forme === 'carre' ? 90 : 120;
     return { forme: p.forme, x: p.x * c + p.y * s, y: -p.x * s + p.y * c,
-      rotation: Math.round((((p.rotation + deg) % per) + per) % per) };
+      rotation: Math.round((((p.rotation + deg) % per) + per) % per), ...(p.clair ? { clair: 1 } : {}) };
   }));
 }
 

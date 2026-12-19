@@ -15,7 +15,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createEngine, M, costMatch, typeMatch, j as tournerLocal } from './planner_socket_engine.js?v=lot62penta';
 import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
 import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
-import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot67gabarits';
+import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot68planches';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -4645,10 +4645,11 @@ function viderCalqueGabarit() {
 function construireCalqueGabarit() {
   viderCalqueGabarit();
   if (!gabarit) return;
-  const E = WORLD_PER_CM, tris = [], lignes = [];
+  const E = WORLD_PER_CM, tris = [], trisClairs = [], lignes = [];
   for (const p of gabarit.pieces) {
     const s = sommetsGabarit(p);
-    for (let k = 1; k < s.length - 1; k++) tris.push(s[0], s[k], s[k + 1]);
+    const cible = p.clair ? trisClairs : tris;   // cases blanches de la planche d'origine
+    for (let k = 1; k < s.length - 1; k++) cible.push(s[0], s[k], s[k + 1]);
     for (let k = 0; k < s.length; k++) lignes.push(s[k], s[(k + 1) % s.length]);
   }
   const vers = pts => new Float32Array(pts.flatMap(p => [p.x * E, 0, p.y * E]));
@@ -4662,6 +4663,13 @@ function construireCalqueGabarit() {
   gabaritObj = new THREE.Group();
   gabaritObj.name = 'gabarit';
   gabaritObj.add(fond, trait);
+  if (trisClairs.length) {
+    const gClair = new THREE.BufferGeometry(); gClair.setAttribute('position', new THREE.BufferAttribute(vers(trisClairs), 3));
+    const clair = new THREE.Mesh(gClair, new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true,
+      opacity: gabaritOpacite, side: THREE.DoubleSide, depthWrite: false }));
+    clair.raycast = () => {}; clair.renderOrder = 4;
+    gabaritObj.add(clair);
+  }
   scene.add(gabaritObj);
   placerCalqueGabarit();
 }
@@ -6086,7 +6094,10 @@ function initToolbar() {
   });
   document.getElementById('bp-gab-opacite')?.addEventListener('input', e => {
     gabaritOpacite = +e.target.value;
-    if (gabaritObj) { gabaritObj.children[0].material.opacity = gabaritOpacite; gabaritObj.children[1].material.opacity = Math.min(1, gabaritOpacite * 2.4); }
+    if (gabaritObj) {
+      gabaritObj.children[0].material.opacity = gabaritOpacite; gabaritObj.children[1].material.opacity = Math.min(1, gabaritOpacite * 2.4);
+      if (gabaritObj.children[2]) gabaritObj.children[2].material.opacity = gabaritOpacite;
+    }
     refreshPanneauGabarit();
   });
   document.getElementById('tool-autowall')?.addEventListener('click', autoWallPerimeter);

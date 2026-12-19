@@ -255,7 +255,14 @@
     const piece = bp.piece(id);
     const nom = esc(piece ? (piece.label_fr || piece.id) : id);
     let statut, cls;
-    if (!f) { statut = 'Vise le fief ou une pièce posée'; cls = 'libre'; }
+    if (!f) {
+      // Rien à quoi s'accrocher : on dit À QUEL ÉTAGE on cherche (l'onglet courant), cause la plus
+      // fréquente d'un fantôme absent (onglet resté sur un étage vide).
+      const z = (bp.state && bp.state.currentFloor) || 0;
+      const etage = z === 0 ? 'RDC' : (z > 0 ? 'N' + z : 'S' + (-z));
+      statut = 'Rien où l\'accrocher ici · vise une pièce de l\'étage ' + etage + ' ou change d\'étage';
+      cls = 'libre';
+    }
     else if (f.raison) { statut = '✕ ' + esc(f.raison); cls = 'ko'; }
     else if (f.instable) { statut = '✕ Instable ici'; cls = 'ko'; }
     else if (f.accroche) { statut = '✓ S\'accroche'; cls = 'ok'; }

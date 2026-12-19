@@ -26,7 +26,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createMeshFactory } from './planner_mesh.js?v=lot59masques';
+import { createMeshFactory } from './planner_mesh.js?v=lot60pose';
 
 const ARMURE = ['head', 'chest', 'hands', 'legs', 'feet'];
 const ARMES = ['weapon1', 'weapon2'];

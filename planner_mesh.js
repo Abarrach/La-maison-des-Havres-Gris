@@ -152,7 +152,9 @@ export function createMeshFactory({ getPiece, modelsBase = 'models/', scale = 0.
   function materiauCouleurs(opacity) {
     if (!materiauxCouleurs.has(opacity)) materiauxCouleurs.set(opacity, new THREE.MeshStandardMaterial({
       vertexColors: true, metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
-      transparent: opacity < 1, opacity }));
+      // Quasi invisible (coupe de pose du constructeur) : n'écrit pas la profondeur, sinon un étage
+      // estompé cacherait encore le fantôme posé derrière lui.
+      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2 }));
     return materiauxCouleurs.get(opacity);
   }
   // Matériau texturé d'une primitive : sa table de couches (texture + teinte) en uniforms,
@@ -249,7 +251,7 @@ if ( vNormCouche >= 0.0 ) {
       teintes.push(new THREE.Vector3(...((c && c.c) || [1, 1, 1])));
     }
     const m = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.85, side: THREE.DoubleSide,
-      transparent: opacity < 1, opacity });
+      transparent: opacity < 1, opacity, depthWrite: opacity >= 0.2 });
     // Table des couches et teintes VIVANTES (mêmes Vector3 que l'uniform) : la cabine d'essayage
     // de l'optimiseur y applique les teintures de maison sans recompiler (couche.k = catégorie).
     m.userData.couches = geo.userData.couches; m.userData.teintes = teintes;
@@ -368,9 +370,18 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
    * @param {object} opts  { color, opacity, role }  role='ghost'|'placed'
    * @returns {THREE.Group}
    */
-  function buildObject(type, { color = 0xcfc6b4, opacity = 1 } = {}) {
+  // rayonX : silhouette vue À TRAVERS la géométrie (pas de test de profondeur), dessinée en dernier.
+  // Doublure du fantôme du constructeur : posé derrière un mur, il restait sinon invisible.
+  function rayonX(obj) {
+    obj.traverse(o => {
+      if (!o.material) return;
+      o.material.depthTest = false; o.material.depthWrite = false; o.renderOrder = 999;
+    });
+  }
+  function buildObject(type, { color = 0xcfc6b4, opacity = 1, rayonX: aTravers = false } = {}) {
     const piece = getPiece(type);
     const g = makeBox(piece || { sockets: [] }, color, opacity);
+    if (aTravers) rayonX(g);
     if (useReal && piece && piece.mesh) {
       loadModel(piece.mesh).then(scene => {
         if (!scene || g.userData.swapped || g.userData.disposed) return;
@@ -403,6 +414,7 @@ diffuseColor.rgb *= couleurCouche;` + (masque ? MASQUE_COULEUR : ''));
         // Ombres portées et reçues : c'est ce qui donne le relief (murs sur le sol, débords).
         // Pas pour le fantôme : une pièce pas encore posée ne doit pas assombrir le plan.
         if (opacity === 1) m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        if (aTravers) rayonX(m);
         g.add(m);
       });
     }

@@ -12,8 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot59masques';
-import { createMeshFactory } from './planner_mesh.js?v=lot59masques';
+import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot60pose';
+import { createMeshFactory } from './planner_mesh.js?v=lot60pose';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -287,7 +287,23 @@ function setText(el, v) { if (el) el.textContent = v; }
 // ============================================================
 const HISTORY_MAX = 50;
 
+// Lot d'historique : les entrées poussées pendant enLot(fn) n'en font qu'UNE (une action sur
+// toute une sélection = un seul Ctrl+Z, quelle que soit sa taille).
+let histLot = null;
+function enLot(fn) {
+  if (histLot) { fn(); return; }
+  histLot = [];
+  try { fn(); } finally {
+    const lot = histLot; histLot = null;
+    if (lot.length === 1) pushHistory(lot[0].undo, lot[0].redo);
+    else if (lot.length) pushHistory(
+      () => { for (let i = lot.length - 1; i >= 0; i--) lot[i].undo(); },
+      () => { for (const e of lot) e.redo(); },
+    );
+  }
+}
 function pushHistory(undoFn, redoFn) {
+  if (histLot) { histLot.push({ undo: undoFn, redo: redoFn }); return; }
   bpSetDirty(true);                       // toute pose/suppression/rotation = plan modifié
   // Supprime le stack redo si on est en milieu d'historique
   state.history.splice(state.histFront + 1);
@@ -396,7 +412,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot59masques' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot60pose' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -664,6 +680,14 @@ function screenToWorld(clientX, clientY) {
   const hits = raycaster.intersectObject(groundPlane);
   return hits.length > 0 ? hits[0].point : null;
 }
+// Pièces que la souris peut toucher : visibles, et pas estompées par la coupe de pose. Three.js
+// ne regarde pas `visible` quand il lance un rayon : sans ce filtre, la visée touchait les étages
+// masqués au-dessus de l'onglet courant (ghost cherché ailleurs que sous le curseur).
+function meshesTouchables() {
+  const out = [];
+  for (const m of placedMeshes.values()) if (m.visible && !m.userData.coupe) out.push(m);
+  return out;
+}
 function raycastPlacedMeshes(clientX, clientY) {
   const rect = renderer.domElement.getBoundingClientRect();
   mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
@@ -671,7 +695,7 @@ function raycastPlacedMeshes(clientX, clientY) {
   raycaster.setFromCamera(mouseNDC, activeCam);
   // RÉCURSIF : en mode sockets les pièces sont des Group (vrai mesh glb en sous-objets),
   // sans géométrie propre → un raycast non-récursif ne touchait jamais rien.
-  const hits = raycaster.intersectObjects(Array.from(placedMeshes.values()), true);
+  const hits = raycaster.intersectObjects(meshesTouchables(), true);
   if (!hits.length) return null;
   // Le ray touche un sous-mesh : remonter jusqu'au groupe porteur de l'itemId.
   let o = hits[0].object;
@@ -1767,8 +1791,36 @@ function buildMeshForPiece(piece, item) {
 // ============================================================
 // VISIBILITÉ PAR ÉTAGE — opacité, overlay doré N-1
 // ============================================================
+// ── Coupe pendant la pose (2026-12-19) ──
+// La vue solide (active par défaut) montre tous les étages opaques, quel que soit l'onglet. En
+// posant au RDC d'une tour, le fantôme naissait DANS la tour, invisible, et la visée touchait le
+// haut de la tour (« la pièce est choisie, rien n'apparaît, impossible de poser »). Tant qu'une
+// pièce est armée, les étages AU-DESSUS de l'onglet courant passent en quasi-transparence, et la
+// visée les traverse (socketCursorCm). Hors pose, la vue solide reste entière.
+const OPACITE_COUPE = 0.12;
+function appliquerCoupe() {
+  const arme = state.solidView && !!(state.activePieceId || state.dragPieceId);
+  const cur = state.currentFloor || 0;
+  for (const mesh of placedMeshes.values()) {
+    if (!mesh.userData.socket) continue;
+    const voulu = arme && (mesh.userData.floorZ ?? 0) > cur;
+    if (voulu === !!mesh.userData.coupe) continue;
+    mesh.userData.coupe = voulu;
+    const op = voulu ? OPACITE_COUPE : 1;
+    if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) { meshFactory.couleursDesSommets(mesh, op); continue; }
+    mesh.traverse(o => { if (o.isMesh && o.material) {
+      o.material.transparent = op < 1; o.material.opacity = op; o.material.depthWrite = op >= 0.2; o.material.needsUpdate = true;
+    }});
+  }
+}
+/** Après une remise à plat des matériaux (vue solide, stabilité) : la coupe est à réappliquer. */
+function reappliquerCoupe() {
+  for (const mesh of placedMeshes.values()) mesh.userData.coupe = false;
+  appliquerCoupe();
+}
+
 function updateFloorVisibility() {
-  if (state.solidView) return;   // vue solide gère elle-même l'opacité
+  if (state.solidView) { appliquerCoupe(); return; }   // vue solide : tout opaque, sauf la coupe de pose
   const cur   = state.currentFloor;
   const selId = state.selectedItemId;
   for (const [itemId, mesh] of placedMeshes) {
@@ -1781,6 +1833,7 @@ function updateFloorVisibility() {
       const ft = mesh.userData.floorTop ?? fz;
       if (fz > cur) { mesh.visible = false; continue; }    // entièrement au-dessus
       mesh.visible = true;
+      mesh.userData.coupe = false;
       const op = (cur <= ft) ? 1 : 0.28;                   // dans le span = opaque, sinon estompé
       if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) { meshFactory.couleursDesSommets(mesh, op); continue; }
       mesh.traverse(o => { if (o.isMesh && o.material) {
@@ -3136,6 +3189,12 @@ function removeItem(itemId) {
     );
   }
 }
+/** Supprime plusieurs pièces en UNE action annulable. (Une entrée d'historique par pièce :
+ *  Ctrl+Z n'en rendait qu'une, et au-delà de 50 — taille de l'historique — la suppression
+ *  d'une sélection ne pouvait plus être annulée en entier.) */
+function removeItems(ids) {
+  enLot(() => { for (const id of ids) removeItem(id); });
+}
 
 // ============================================================
 // GHOST (preview drag)
@@ -3144,7 +3203,13 @@ function removeItem(itemId) {
  *  à chaque dragover pour reconstruire le ghost, la rotation doit persister). */
 function clearGhost() {
   if (ghostMesh) {
-    disposeMesh(ghostMesh);
+    // Matériaux du fantôme : les siens (teinte). Géométrie du modèle : PARTAGÉE avec toutes les
+    // pièces posées du même type (clone) → on ne libère que les boîtes de secours. disposeMesh la
+    // libérait à chaque mouvement de souris : renvoi du modèle à la carte graphique à chaque fois.
+    ghostMesh.traverse(o => {
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+      if (o.geometry && (o.geometry.type === 'BoxGeometry' || o.geometry.type === 'EdgesGeometry')) o.geometry.dispose();
+    });
     scene.remove(ghostMesh);
     ghostMesh = null;
   }
@@ -3165,6 +3230,7 @@ function endDrag() {
   }
   lastGhostState = null;
   state.dragPieceId = null;
+  appliquerCoupe();
 }
 
 // ============================================================
@@ -3197,6 +3263,7 @@ function setActivePiece(pieceId) {
   } else {
     hideVariantBar();
   }
+  appliquerCoupe();
   bpEmit('arme', { pieceId: pieceId || null });
 }
 
@@ -3300,7 +3367,7 @@ function socketCursorCm(clientX, clientY) {
   mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
   mouseNDC.y = -((clientY - rect.top)  / rect.height) * 2 + 1;
   raycaster.setFromCamera(mouseNDC, activeCam);
-  const hits = raycaster.intersectObjects(Array.from(placedMeshes.values()), true);
+  const hits = raycaster.intersectObjects(meshesTouchables(), true);
   if (hits.length) {
     const p = hits[0].point;
     if (isFinite(p.x) && isFinite(p.y) && isFinite(p.z)) {
@@ -3313,8 +3380,16 @@ function socketCursorCm(clientX, clientY) {
       return { x: p.x / WORLD_PER_CM, y: p.z / WORLD_PER_CM, z: cz, floor, onGeometry: true };
     }
   }
-  // Sinon (curseur dans le vide) : projection sur le plan du sol à l'étage courant.
-  const world = screenToWorld(clientX, clientY);
+  // Sinon (curseur dans le vide) : projection sur le PLAN DE POSE de l'étage courant, à la hauteur
+  // où la pièce armée se posera (dessus des fondations pour un mur du RDC, plancher de N3…).
+  // Avant : toujours le plan du sol (y=0), quel que soit l'étage. En vue 3D, viser le vide juste à
+  // côté d'un bord retombait plusieurs mètres plus loin, hors de portée d'accroche : pas de
+  // fantôme pour les murs de périmètre, ni pour rien aux étages. Sans pièce armée (outil cercle,
+  // qui pose des fondations) : le niveau des fondations de l'étage.
+  const pidPose = state.activePieceId || state.dragPieceId;
+  const piecePose = pidPose ? state.piecesById.get(pidPose) : null;
+  const czPlan = piecePose ? expectedCzFor(piecePose, state.currentFloor) : (state.currentFloor || 0) * CM_PER_LEVEL;
+  const world = screenToWorldAtHeight(clientX, clientY, czPlan * WORLD_PER_CM);
   if (!world) return null;
   const x = world.x / WORLD_PER_CM, y = world.z / WORLD_PER_CM;
   // Guard NaN : quand le curseur sort du ground plane (bord haut du canvas, angle rasant),
@@ -3470,16 +3545,19 @@ function socketComputeSnap(pieceId, cur) {
   // si l'emplacement sous le curseur est déjà occupé, l'accroche du DESSUS (juste au-dessus)
   // est plus proche que la case voisine libre → la pièce s'empile vers le haut. Ainsi cliquer
   // plusieurs fois au même endroit monte étage par étage.
+  // Échelles : elles pendent sous l'accroche et reposent sur le niveau de l'étage, comme une
+  // fondation (cz = niveau×384) et non au-dessus (murs, sols : (niveau+1)×384).
+  const niv = (piece?.sockets || []).some(s => (s.types || []).some(t => /LadderToBuildingSocket/.test(t))) ? 0 : 1;
   const base = curFloor;
   const top = Math.min(base + 8, getMaxFloor());
   const NEAR = CM_PER_CELL * 0.65;   // « bien sous le curseur » (< accroche d'une case voisine ~362)
   let best = null;
   for (let floor = base; floor <= top; floor++) {
-    const zHint = (floor + 1) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
+    const zHint = (floor + niv) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
     const r = socketEngine.snapPiece(cur, pieceId, placed, occ, { zHint, zTol: CM_PER_LEVEL / 2 });
     if (!r) { if (best) break; else continue; }   // plus rien au-dessus → stop (pile contiguë)
     const dOr = Math.hypot(cur.x - r.pos.x, cur.y - r.pos.y);
-    if (!best || dOr < best.dOr - 1) best = { r, dOr, floor: Math.round(r.pos.z / CM_PER_LEVEL) - 1, hintFloor: floor };
+    if (!best || dOr < best.dOr - 1) best = { r, dOr, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
     // PRIORITÉ AU PLUS BAS : si l'accroche est bien sous le curseur, on s'arrête (pas d'empilement
     // intempestif). L'auto-empilement ne se déclenche que si l'étage courant n'a RIEN de proche
     // (case occupée → l'accroche libre la plus proche est une voisine lointaine → on monte).
@@ -3503,7 +3581,7 @@ function socketComputeSnap(pieceId, cur) {
   // celui que l'utilisateur vise. On récupère la liste complète à l'étage retenu et Tab
   // fait défiler les alternatives — candidat 0 = comportement historique.
   const cands = socketEngine.snapCandidates(cur, pieceId, placed, occ, {
-    zHint: (best.hintFloor + 1) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
+    zHint: (best.hintFloor + niv) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
   });
   state.snapCycleCount = Math.max(1, cands.length);
   const pick = cands.length ? cands[((state.snapCycle % cands.length) + cands.length) % cands.length] : best.r;
@@ -3511,7 +3589,7 @@ function socketComputeSnap(pieceId, cur) {
     pos: pick.pos,
     rotation: norm360(pick.rotation + (state.ghostRotation || 0)),
     snapped: true,
-    floor: cands.length ? Math.round(pick.pos.z / CM_PER_LEVEL) - 1 : best.floor,
+    floor: cands.length ? Math.round(pick.pos.z / CM_PER_LEVEL) - niv : best.floor,
   };
 }
 // Une pièce posée en `pos` (cm) serait-elle stable ? (mode sockets)
@@ -3660,7 +3738,10 @@ function socketShowGhost(pieceId, clientX, clientY) {
   clearGhost();
   const col = (!snap.inClaim || snap.unstable || snap.blocked) ? COLOR_GHOST_BAD
             : (snap.snapped ? COLOR_GHOST_OK : 0x6a8f6a);
-  const g = meshFactory.buildObject(pieceId, { color: col, opacity: 0.5 });
+  // Fantôme + sa silhouette vue à travers les murs (pose derrière un mur du même étage).
+  const g = new THREE.Group();
+  g.add(meshFactory.buildObject(pieceId, { color: col, opacity: 0.5 }));
+  g.add(meshFactory.buildObject(pieceId, { color: col, opacity: 0.18, rayonX: true }));
   applyTransformSocket(g, { x: snap.pos.x, y: snap.pos.y, cz: snap.pos.z, rotation: snap.rotation });
   ghostMesh = g;
   scene.add(ghostMesh);
@@ -4798,7 +4879,11 @@ function updateSelectedPanel(mesh) {
     dom.selIcon.style.border     = '1px solid ' + facCss(piece.faction_id, 0.6);
     dom.selIcon.textContent      = fmtDimsLabel(piece.dimensions || {});
   }
-  if (dom.deleteBtn) dom.deleteBtn.onclick = () => removeItem(item.id);
+  // Toute la sélection, comme la touche Suppr (le bouton n'ôtait que la pièce affichée).
+  if (dom.deleteBtn) dom.deleteBtn.onclick = () => {
+    removeItems(state.selectedItemIds.size ? Array.from(state.selectedItemIds) : [item.id]);
+    deselectAll();
+  };
   if (dom.rotCw)     dom.rotCw.onclick  = () => rotateSelected(+90);
   if (dom.rotCcw)    dom.rotCcw.onclick = () => rotateSelected(-90);
   // Déplacement — mêmes directions que les flèches du clavier (repère écran).
@@ -5301,6 +5386,7 @@ function createPieceEl(p) {
   // - un dragstart "accidentel" sur une pièce déjà active n'efface plus la surbrillance
   el.addEventListener('dragstart', (e) => {
     state.dragPieceId = p.id;
+    appliquerCoupe();
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData('text/plain', p.id);
   });
@@ -5605,6 +5691,7 @@ function applySolidView() {
         if (mesh.userData.cornerGlass) { mesh.userData.cornerGlass.material.opacity = 0.18; mesh.userData.cornerGlass.material.needsUpdate = true; }
       }
     }
+    reappliquerCoupe();
   } else {
     // ── Mode normal : restaurer la visibilité ───────────────────────────────
     for (const mesh of placedMeshes.values()) {
@@ -5792,7 +5879,7 @@ function initKeyboard() {
       }
       // Rotation +90° sur toutes les pièces sélectionnées (chacune autour de son propre centre)
       if (state.selectedItemIds.size > 0) {
-        for (const id of Array.from(state.selectedItemIds)) {
+        enLot(() => { for (const id of Array.from(state.selectedItemIds)) {
           if (state.selectedItemId === id) rotateSelected(+90);
           else {
             // Pour les autres : rotation directe sans passer par le scalaire
@@ -5801,7 +5888,7 @@ function initKeyboard() {
             rotateSelected(+90);
             state.selectedItemId = prev;
           }
-        }
+        } });
         return;
       }
       resetView(); // fallback : reset caméra si rien de sélectionné
@@ -5810,7 +5897,7 @@ function initKeyboard() {
 
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedItemIds.size > 0) {
       // Suppression multi : on parcourt une copie (removeItem modifie le Set indirectement)
-      for (const id of Array.from(state.selectedItemIds)) removeItem(id);
+      removeItems(Array.from(state.selectedItemIds));
       deselectAll();
     }
     if (e.key === 'v' || e.key === 'V') setCameraMode(state.cameraMode === 'ortho' ? 'persp' : 'ortho');
@@ -5923,7 +6010,10 @@ function initDragDrop() {
     endDrag();
   });
 
-  el.addEventListener('dragleave', () => endDrag());
+  // Sortie du canvas en cours de glisser : on efface le fantôme, SANS oublier la pièce glissée.
+  // (endDrag ici oubliait dragPieceId : en repassant sur le canvas — après avoir survolé un
+  // bandeau posé dessus — plus de fantôme, et le lâcher ne posait rien. dragend s'en charge.)
+  el.addEventListener('dragleave', () => { clearGhost(); lastGhostState = null; });
 
   el.addEventListener('click', (e) => {
     // Glissé (orbite caméra) → ni pose ni (dé)sélection : on laisse la vue pivoter.
@@ -5969,6 +6059,15 @@ function initDragDrop() {
 
   let lastCursorRay = 0;
   el.addEventListener('mousemove', (e) => {
+    // États de geste ORPHELINS : le relâché a pu se perdre (bouton lâché hors de la fenêtre,
+    // glisser-déposer interrompu sans dragend). Sans ce garde-fou, la souris restait « prise » :
+    // plus de fantôme ni de pose tant qu'on ne rechargeait pas la page. Un vrai glisser-déposer
+    // ne produit pas de mousemove, et les deux autres gestes exigent le bouton enfoncé.
+    if (!(e.buttons & 1)) {
+      if (moveDrag.active) endMoveDrag(false);
+      if (marquee.active) { marquee.active = false; orbitControls.enabled = marquee.orbitWasOn; marqueeHide(); }
+    }
+    if (state.dragPieceId && !e.buttons) endDrag();
     // Déplacement en cours : la pièce suit le curseur, rien d'autre ne s'exécute.
     if (moveDrag.active) {
       updateMoveDrag(e.clientX, e.clientY);
@@ -6625,6 +6724,7 @@ function applyStabilityVisuals() {
     if (!mesh.material || !mesh.material.color) continue;
     mesh.material.color.setHex(state.showStability ? stabilityColorFor(state.stabilityMap.get(id)) : getPieceColor(piece));
   }
+  reappliquerCoupe();   // les matériaux viennent d'être refaits : opaques
 }
 
 /** Recalcule + applique si le mode stabilité est actif. À appeler après pose/suppression/move. */
@@ -7283,6 +7383,10 @@ window.__bp = {
   deselectAll() { deselectAll(); },
   /** Vignette (data URL) du vrai mesh d'une pièce, ou null. */
   vignette(id) { const p = state.piecesById.get(id); return p ? renderThumb(p) : Promise.resolve(null); },
+  /** Diagnostic (tools / console) : accroche calculée par le moteur pour un curseur en cm { x, y, z, floor }. */
+  diagSnap(id, cur) { return state.piecesById.get(id) ? socketComputeSnap(id, cur) : null; },
+  /** Diagnostic : point visé (cm) sous une position écran, tel que la pose le voit. */
+  diagCurseur(clientX, clientY) { return socketCursorCm(clientX, clientY); },
   apercu(canvas, id) { return apercuPiece(canvas, id); },   // aperçu 3D tournant (survol de la palette)
   apercuStop() { apercuStop(); },
   switchFloor(z) { switchFloor(z); },
@@ -7390,7 +7494,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot59masques');
+    const r = await fetch('planner_costs.json?v=lot60pose');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();

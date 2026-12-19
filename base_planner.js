@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // (sinon le navigateur sert l'ancienne version mise en cache).
 import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot62penta';
 import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
-import { creerCalquePentashield, champsPentashield } from './planner_pentashield.js?v=lot63peintures';
+import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -3887,10 +3887,11 @@ function socketShowGhost(pieceId, clientX, clientY) {
   });
   return true;
 }
-function socketPlaceAt(pieceId, clientX, clientY) {
-  const cur = socketCursorCm(clientX, clientY);
-  if (!cur) return null;
-  const snap = (lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur, { x: clientX, y: clientY });
+// snapForce : pose imposée (tracé de pentashield), sans passer par le curseur.
+function socketPlaceAt(pieceId, clientX, clientY, snapForce = null) {
+  const cur = snapForce ? null : socketCursorCm(clientX, clientY);
+  if (!snapForce && !cur) return null;
+  const snap = snapForce || ((lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur, { x: clientX, y: clientY }));
   if (!snap) return null;   // pose refusée (snap null = pas d'accrochage valide)
   // Refus hors de la zone de fief
   if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); bpEmit('refus', { raison: 'Hors de la zone de fief' }); return null; }
@@ -3942,6 +3943,116 @@ function socketPlaceAt(pieceId, clientX, clientY) {
     () => restoreItem(JSON.parse(JSON.stringify(saved))),
   );
   return item.id;
+}
+
+// ── TRACÉ DE PENTASHIELD (2026-12-19) ──
+// Comme en jeu : on accroche un coin (le fantôme), on glisse jusqu'au coin opposé, on relâche.
+// Le champ suit le plan de la case de départ — le mur pour un pentashield vertical (largeur le long
+// du mur, hauteur en étages), le plancher pour un horizontal — et ne dépasse pas la taille maximale
+// du jeu (PENTA_MAX). Les cases déjà occupées ou hors du fief sont sautées. Une seule entrée
+// d'historique : Ctrl+Z retire tout le champ tracé. Ctrl+glisser garde l'orbite de la caméra.
+const tracePenta = { actif: false, bouge: false, pieceId: null, ancre: null, rotation: 0,
+  orientation: null, axe: null, cases: [], sig: '', x0: 0, y0: 0, orbitWasOn: true };
+let calqueTrace = null;
+function debutTracePenta(e) {
+  const piece = state.piecesById.get(state.activePieceId);
+  if (!piece || !piece.is_pentashield) return false;
+  const s = (lastSocketSnap && lastSocketSnap.pieceId === piece.id) ? lastSocketSnap.snap : null;
+  if (!s || !s.inClaim) return false;
+  const orientation = piece.pentashield?.orientation === 'horizontal' ? 'horizontal' : 'vertical';
+  let axe = null;
+  if (orientation === 'vertical') {
+    const r = ((((s.rotation || 0) % 360) + 360) % 360) * Math.PI / 180;
+    if (Math.abs(Math.abs(Math.cos(r)) - 1) < 0.02) axe = 'x';
+    else if (Math.abs(Math.abs(Math.sin(r)) - 1) < 0.02) axe = 'y';
+    else return false;   // mur en biais : pose case par case
+  }
+  Object.assign(tracePenta, { actif: true, bouge: false, pieceId: piece.id, ancre: { ...s.pos },
+    rotation: s.rotation || 0, orientation, axe, cases: [], sig: '', x0: e.clientX, y0: e.clientY,
+    orbitWasOn: orbitControls.enabled });
+  orbitControls.enabled = false;
+  return true;
+}
+// Cases couvertes entre le coin de départ et le point visé (dans le plan du champ).
+function casesTracePenta(clientX, clientY) {
+  const r = rayonCm(clientX, clientY);
+  if (!r) return null;
+  const A = tracePenta.ancre, M = PENTA_MAX[tracePenta.orientation];
+  let p = null, di = 0, dj = 0;
+  if (tracePenta.orientation === 'vertical') {
+    const n = tracePenta.axe === 'x' ? r.d.y : r.d.x;
+    const c = tracePenta.axe === 'x' ? A.y - r.o.y : A.x - r.o.x;
+    if (Math.abs(n) < 1e-3) return null;          // plan vu par la tranche
+    const t = c / n;
+    if (t <= 0) return null;
+    p = { x: r.o.x + t * r.d.x, y: r.o.y + t * r.d.y, z: r.o.z + t * r.d.z };
+    di = Math.round(((tracePenta.axe === 'x' ? p.x - A.x : p.y - A.y)) / CM_PER_CELL);
+    dj = Math.floor((p.z - A.z) / CM_PER_LEVEL);
+  } else {
+    if (Math.abs(r.d.z) < 1e-3) return null;
+    const t = (A.z - r.o.z) / r.d.z;
+    if (t <= 0) return null;
+    p = { x: r.o.x + t * r.d.x, y: r.o.y + t * r.d.y, z: A.z };
+    di = Math.round((p.x - A.x) / CM_PER_CELL);
+    dj = Math.round((p.y - A.y) / CM_PER_CELL);
+  }
+  di = Math.max(-(M.l - 1), Math.min(M.l - 1, di));
+  dj = Math.max(-(M.h - 1), Math.min(M.h - 1, dj));
+  const piece = state.piecesById.get(tracePenta.pieceId);
+  const niv = (piece?.sockets || []).some(s => (s.types || []).some(t => /LadderToBuildingSocket/.test(t))) ? 0 : 1;
+  const posees = socketPlacedList().filter(it => it.building_type === tracePenta.pieceId);
+  const out = [];
+  for (let j = Math.min(0, dj); j <= Math.max(0, dj); j++) for (let i = Math.min(0, di); i <= Math.max(0, di); i++) {
+    let pos;
+    if (tracePenta.orientation === 'vertical') pos = tracePenta.axe === 'x'
+      ? { x: A.x + i * CM_PER_CELL, y: A.y, z: A.z + j * CM_PER_LEVEL }
+      : { x: A.x, y: A.y + i * CM_PER_CELL, z: A.z + j * CM_PER_LEVEL };
+    else pos = { x: A.x + i * CM_PER_CELL, y: A.y + j * CM_PER_CELL, z: A.z };
+    const floor = Math.round(pos.z / CM_PER_LEVEL) - niv;
+    if (floor < getMinFloor() || floor > getMaxFloor()) continue;
+    if (!socketInClaim(pos.x, pos.y)) continue;
+    if (posees.some(it => Math.abs(it.x - pos.x) < 30 && Math.abs(it.y - pos.y) < 30 && Math.abs(it.z - pos.z) < 30)) continue;
+    out.push({ pos, floor });
+  }
+  return { cases: out, l: Math.abs(di) + 1, h: Math.abs(dj) + 1 };
+}
+function majTracePenta(clientX, clientY) {
+  const res = casesTracePenta(clientX, clientY);
+  if (!res) return;
+  tracePenta.cases = res.cases;
+  const sig = res.cases.map(c => c.pos.x + ',' + c.pos.y + ',' + c.pos.z).join(';');
+  if (sig !== tracePenta.sig) {
+    tracePenta.sig = sig;
+    if (!calqueTrace) {
+      calqueTrace = creerCalquePentashield({ THREE, meshFactory, echelle: WORLD_PER_CM });
+      scene.add(calqueTrace.groupe);
+    }
+    const piece = state.piecesById.get(tracePenta.pieceId);
+    calqueTrace.reconstruire(res.cases.map((c, k) => ({ id: 'trace' + k, x: c.pos.x, y: c.pos.y, cz: c.pos.z,
+      rotation: tracePenta.rotation, piece })));
+  }
+  clearGhost();
+  const unite = tracePenta.orientation === 'vertical' ? 'étage' : 'case';
+  setText(dom.hudCoords, `Pentashield ${res.l} case${res.l > 1 ? 's' : ''} × ${res.h} ${unite}${res.h > 1 ? 's' : ''}`
+    + ` — ${res.cases.length} à poser · relâche pour poser, Échap pour annuler`);
+}
+function finTracePenta(poser) {
+  if (!tracePenta.actif) return 0;
+  tracePenta.actif = false;
+  orbitControls.enabled = tracePenta.orbitWasOn;
+  if (calqueTrace) calqueTrace.reconstruire([]);
+  tracePenta.sig = '';
+  if (!poser || !tracePenta.bouge) return 0;
+  let n = 0;
+  enLot(() => {
+    for (const c of tracePenta.cases) {
+      const snap = { pos: { ...c.pos }, rotation: tracePenta.rotation, floor: c.floor, snapped: true };
+      if (socketPlaceAt(tracePenta.pieceId, 0, 0, snap)) n++;
+    }
+  });
+  bpEmit('trace', { pieceId: tracePenta.pieceId, cases: n });
+  showFloorResolveHud?.(state.currentFloor, n ? `Pentashield posé : ${n} case${n > 1 ? 's' : ''}` : 'Rien à poser ici');
+  return n;
 }
 
 /** Affiche le ghost pour une pièce à la position écran donnée. Renvoie true si OK. */
@@ -5989,6 +6100,7 @@ function initKeyboard() {
 
     // Échap pendant un glissé : remet la sélection où elle était.
     if (e.key === 'Escape' && moveDrag.active) { endMoveDrag(true); return; }
+    if (e.key === 'Escape' && tracePenta.actif) { finTracePenta(false); return; }
 
     if (e.key === 'Escape' && state.buildTool) { setBuildTool(null); return; }
     // Escape — annule le mode click-to-place ou désélectionne tout
@@ -6108,6 +6220,8 @@ function initDragDrop() {
       orbitControls.enabled = false;
       return;
     }
+    // Pentashield en main : glisser depuis le fantôme trace le champ (Ctrl+glisser = orbite).
+    if (state.activePieceId && !e.ctrlKey && !e.metaKey && !e.altKey && debutTracePenta(e)) return;
     // Déplacement à la souris — voir moveDragCandidates() pour les deux gestes acceptés.
     const cand = moveDragCandidates(e);
     if (cand) beginMoveDrag(e.clientX, e.clientY, cand);
@@ -6115,6 +6229,13 @@ function initDragDrop() {
 
   // mouseup sur window : le glissé peut se terminer hors du canvas.
   window.addEventListener('mouseup', (e) => {
+    if (tracePenta.actif) {
+      // Simple clic (pas de glissé) : laissé au handler 'click', qui pose la case seule.
+      if (tracePenta.bouge) { finTracePenta(true); dragged = true;
+        if (state.activePieceId) tryShowGhostForPiece(state.activePieceId, e.clientX, e.clientY); }
+      else finTracePenta(false);
+      return;
+    }
     if (moveDrag.active) {
       const bouge = endMoveDrag(false);
       if (bouge) dragged = true;            // empêche le 'click' de suivre
@@ -6135,6 +6256,7 @@ function initDragDrop() {
     // Glissé abandonné (alt-tab) : on entérine ce qui est VISIBLE à l'écran — annuler
     // ferait disparaître un déplacement que l'utilisateur voit déjà fait.
     if (moveDrag.active) { endMoveDrag(false); return; }
+    if (tracePenta.actif) { finTracePenta(false); return; }
     if (!marquee.active) return;
     marquee.active = false;
     orbitControls.enabled = marquee.orbitWasOn;
@@ -6210,6 +6332,7 @@ function initDragDrop() {
     // plus de fantôme ni de pose tant qu'on ne rechargeait pas la page. Un vrai glisser-déposer
     // ne produit pas de mousemove, et les deux autres gestes exigent le bouton enfoncé.
     if (!(e.buttons & 1)) {
+      if (tracePenta.actif) finTracePenta(false);
       if (moveDrag.active) endMoveDrag(false);
       if (marquee.active) { marquee.active = false; orbitControls.enabled = marquee.orbitWasOn; marqueeHide(); }
     }
@@ -6218,6 +6341,12 @@ function initDragDrop() {
     if (moveDrag.active) {
       updateMoveDrag(e.clientX, e.clientY);
       if (moveDrag.moved) dragged = true;   // le 'click' qui suit ne doit pas re-sélectionner
+      return;
+    }
+    // Tracé de pentashield en cours : seul l'aperçu du champ suit la souris.
+    if (tracePenta.actif) {
+      if (!tracePenta.bouge && Math.hypot(e.clientX - tracePenta.x0, e.clientY - tracePenta.y0) > DRAG_PX) tracePenta.bouge = true;
+      if (tracePenta.bouge) { dragged = true; majTracePenta(e.clientX, e.clientY); }
       return;
     }
     // Sélection rectangle en cours : on ne fait QUE redessiner le rectangle.
@@ -7536,6 +7665,7 @@ function animate() {
   if (!window.__bpPauseRender) requestAnimationFrame(animate);
   if (POSES_ANIMEES.length) avancerPoses(performance.now());
   majPentashields();
+  if (tracePenta.actif && calqueTrace) calqueTrace.animer(performance.now() / 1000, () => ({ visible: true, opacite: 0.75, selection: false }));
   if (orbitControls.enabled) orbitControls.update();
   renderer.render(scene, activeCam);
 }

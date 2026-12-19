@@ -550,7 +550,7 @@
   // ======================================================================
   // ACCUEIL
   // ======================================================================
-  const EXEMPLES_URL = 'planner_exemples/index.json?v=lot56refonte';
+  const EXEMPLES_URL = 'planner_exemples/index.json?v=lot75exemples';
   let exemples = null, galerieGuilde = null, chargeDemo = 0;
 
   async function chargerExemples() {
@@ -572,7 +572,7 @@
     return galerieGuilde;
   }
   async function donneesExemple(ex) {
-    const r = await fetch('planner_exemples/' + ex.fichier + '?v=lot56refonte');
+    const r = await fetch('planner_exemples/' + ex.fichier + '?v=lot75exemples');
     const j = await r.json();
     return j.data || j;
   }
@@ -595,8 +595,9 @@
       bp.setCameraMode('persp');
       bp.resetView();
       if (orbit) {
-        orbit.target.y = 4.2;
-        cam.position.set(orbit.target.x - 24, 19, orbit.target.z + 26);
+        const k = bp.echelleVue ? bp.echelleVue() : 1;   // fief étendu : on recule d'autant
+        orbit.target.y = 4.2 * Math.min(k, 1.6);
+        cam.position.set(orbit.target.x - 24 * k, 19 * k, orbit.target.z + 26 * k);
         orbit.autoRotate = !MOINS_D_ANIM;
         orbit.autoRotateSpeed = 0.55;
         orbit.update();
@@ -609,8 +610,9 @@
         bp.resetView();
         // Grosse base ouverte (exemple, brouillon) : on recule pour la voir en entier
         if (orbit && bp.planInfo.pieces > 40) {
-          orbit.target.y = 4.2;
-          cam.position.set(orbit.target.x - 24, 19, orbit.target.z + 26);
+          const k = bp.echelleVue ? bp.echelleVue() : 1;
+          orbit.target.y = 4.2 * Math.min(k, 1.6);
+          cam.position.set(orbit.target.x - 24 * k, 19 * k, orbit.target.z + 26 * k);
           orbit.update();
         }
       }

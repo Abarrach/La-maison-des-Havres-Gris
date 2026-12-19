@@ -1,30 +1,30 @@
 {
-  "_note": "Bases d'exemple de l'accueil du Constructeur de Base (planner_ui.js). Plans générés le 2026-12-13 par le moteur de sockets du planner : 0 échec d'accroche, stabilité 100 % verte. Vignettes = captures de la scène (tools/… non requis : refaites à la main depuis la page si un plan change).",
+  "_note": "Bases d'exemple de l'accueil du Constructeur de Base (planner_ui.js). Générées le 2026-12-19 à partir des planches de blueprints de la guilde (tuilage exact carrés + triangles), par le moteur de sockets du planner : 0 échec d'accroche, stabilité 100 % verte. Fiefs étendus (fief + 3 ou 5 extensions). Vignettes = captures de la scène.",
   "exemples": [
     {
-      "fichier": "rotonde-atreides.json", "image": "rotonde-atreides.jpg",
-      "nom": "Rotonde", "faction": "Atréides", "pieces": 1386,
-      "description": "Angles courbes et arcades : hangar, ateliers, châteaux d'eau et soute fermée pour l'ornithoptère de transport."
+      "fichier": "couronne-atreides.json", "image": "couronne-atreides.jpg",
+      "nom": "Couronne", "faction": "Atréides", "pieces": 2297,
+      "description": "Six tours rondes reliées par un chemin de ronde, et la rosace étoilée en donjon au centre. Planches B02 + B25, fief + 3 extensions."
     },
     {
-      "fichier": "bastion-sardaukar.json", "image": "bastion-sardaukar.jpg",
-      "nom": "Bastion", "faction": "Sardaukar", "pieces": 1181,
-      "description": "Talus massif et couronne en encorbellement, machines en double hauteur."
+      "fichier": "croix-harkonnen.json", "image": "croix-harkonnen.jpg",
+      "nom": "Croix", "faction": "Harkonnen", "pieces": 3056,
+      "description": "La forteresse en croix : onze tours à lanterne, la plus haute au cœur, rempart et chemin de ronde. Planche B07, fief + 5 extensions."
     },
     {
-      "fichier": "citerne-porteurs-d-eau.json", "image": "citerne-porteurs-d-eau.jpg",
-      "nom": "Citerne", "faction": "Porteurs d'eau", "pieces": 980,
-      "description": "Une tour tenue par six arcs-boutants, réserves d'eau au cœur."
+      "fichier": "ovale-sardaukar.json", "image": "ovale-sardaukar.jpg",
+      "nom": "Ovale", "faction": "Sardaukar", "pieces": 2564,
+      "description": "Grand ovale crénelé, six tours serrées et un donjon couronné de flèches. Planches B13 + B25, fief + 3 extensions."
     },
     {
-      "fichier": "griffe-harkonnen.json", "image": "griffe-harkonnen.jpg",
-      "nom": "Griffe", "faction": "Harkonnen", "pieces": 1239,
-      "description": "Pyramide renversée : murs inclinés évasés et angles hauts."
+      "fichier": "arbre-contrebandiers.json", "image": "arbre-contrebandiers.jpg",
+      "nom": "Arbre", "faction": "Contrebandiers", "pieces": 1856,
+      "description": "Sept tours en grappe qui grandissent vers le fond, lanternes vitrées au sommet. Planche B08, fief + 3 extensions."
     },
     {
-      "fichier": "repaire-contrebandiers.json", "image": "repaire-contrebandiers.jpg",
-      "nom": "Repaire", "faction": "Contrebandiers", "pieces": 1280,
-      "description": "Deux tours reliées par une passerelle en L."
+      "fichier": "cite-choam.json", "image": "cite-choam.jpg",
+      "nom": "Cité", "faction": "CHOAM niveau 2", "pieces": 2274,
+      "description": "Quatre blueprints réunis : cour fortifiée en grand dodécagone et sa tour à étages, salle en étoile, deux tours de guet. Fief + 5 extensions."
     }
   ]
 }

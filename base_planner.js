@@ -6400,15 +6400,22 @@ function zoomBy(factor) {
   }
   updateHudZoom();
 }
+/** Échelle de la vue d'ensemble : 1 pour un fief d'un bloc, plus pour un fief étendu (2026-12-19). */
+function echelleVue() {
+  const b = claimBoundsWorld();
+  return Math.pow(Math.max(1, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / BLOCK_CELLS), 0.45);
+}
 function resetView() {
-  const tgt = new THREE.Vector3(BLOCK_CELLS / 2, 0, BLOCK_CELLS / 2);
+  // Centrée sur le fief entier (avec ses extensions), plus seulement sur le bloc principal.
+  const cb = claimBoundsWorld(), k = echelleVue();
+  const tgt = new THREE.Vector3((cb.minX + cb.maxX) / 2, 0, (cb.minZ + cb.maxZ) / 2);
   if (state.cameraMode === 'ortho') {
-    state.orthoZoom = 40;
+    state.orthoZoom = 40 / k;
     applyOrthoSize();
     orthoCam.position.set(tgt.x, 50, tgt.z);
     orthoCam.lookAt(tgt);
   } else {
-    perspCam.position.set(tgt.x - 12, 18, tgt.z + 18);
+    perspCam.position.set(tgt.x - 12 * k, 18 * k, tgt.z + 18 * k);
     orbitControls.target.copy(tgt);
     orbitControls.update();
   }
@@ -8143,6 +8150,7 @@ window.__bp = {
   get activePieceId() { return state.activePieceId; },
   setCameraMode(m) { setCameraMode(m); },
   resetView() { resetView(); },
+  echelleVue() { return echelleVue(); },
   setActivePiece(id) { setActivePiece(id); },
   deselectAll() { deselectAll(); },
   /** Vignette (data URL) du vrai mesh d'une pièce, ou null. */

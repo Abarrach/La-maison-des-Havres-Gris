@@ -181,6 +181,8 @@
 
     // Menu du plan : accueil + visite
     $('#bp-ouvrir-accueil')?.addEventListener('click', () => ouvrirAccueil(true));
+    // Même geste depuis la barre d'outils (2026-12-19) : le menu ⋯ était trop caché.
+    $('#tool-accueil')?.addEventListener('click', () => ouvrirAccueil(true));
     $('#bp-ouvrir-visite')?.addEventListener('click', () => lancerVisite());
     $('#help-lancer-visite')?.addEventListener('click', () => { $('#modal-help')?.classList.remove('open'); lancerVisite(); });
 

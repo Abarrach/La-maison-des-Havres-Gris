@@ -14,7 +14,10 @@
 // bruits en cellules qui défilent vers le haut (T_VFX_Noise_Cellar_02/03, vitesses 0,104 et 0,27),
 // bords renforcés (T_VFX_ShieldFrame_Square, Frame Power 2). La couleur est celle que le jeu donne
 // au champ d'un joueur qui a l'accès (m_PentashieldAccessAllowedColor : bleu). Les bruits sont
-// recalculés dans le shader (bruit de Worley) : rien à télécharger.
+// calculés une fois au chargement (bruit de Worley, texture 128 px qui se répète) : rien à
+// télécharger. Le premier essai les recalculait dans le shader, pour chaque point et à chaque
+// image (2 × 9 cellules) : trop lourd sur une petite carte graphique avec de grands champs
+// superposés à l'écran. Une lecture de texture coûte une fraction de ça.
 // Aux 4 coins, les bras du jeu (SM_Env_Prop_Neut_PentashieldWall, en miroir comme dans
 // BP_CHOAM_PentashieldSurfaceVertical / Horizontal).
 // ============================================================
@@ -113,28 +116,21 @@ const VERTEX = /* glsl */`
     vV = normalize(-mv.xyz);
     gl_Position = projectionMatrix * mv;
   }`;
+const CELLULES = 8;           // cellules par côté de la texture de bruit
 const FRAGMENT = /* glsl */`
   varying vec2 vM;
   varying vec3 vN, vV;
   uniform vec2 uTaille;
   uniform float uTemps, uOpacite, uSel;
   uniform vec3 uCouleur;
-  vec2 h2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
-  // Bruit en cellules (Worley), l'équivalent des textures T_VFX_Noise_Cellar du jeu.
-  float cellules(vec2 p, float t) {
-    vec2 i = floor(p), f = fract(p); float d = 1.0;
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-      vec2 g = vec2(float(x), float(y)), o = h2(i + g);
-      o = 0.5 + 0.45 * sin(t + 6.2831 * o);
-      d = min(d, length(g + o - f));
-    }
-    return d;
-  }
+  uniform sampler2D uBruit;   // r, g : deux bruits en cellules (Worley) de ${CELLULES} cellules par tuile
   void main() {
     float t = uTemps;
-    // Deux bruits qui montent, à des vitesses et des échelles différentes (Noise 1 / Noise 2).
-    float n1 = 1.0 - cellules(vM * 0.45 + vec2(0.0, -t * 0.22), t * 0.5);
-    float n2 = 1.0 - cellules(vM * 1.1 + vec2(t * 0.15, -t * 0.06), t * 0.35);
+    // Deux bruits qui montent, à des vitesses et des échelles différentes (Noise 1 / Noise 2),
+    // chacun mêlé à une seconde lecture décalée pour que les cellules se transforment en montant.
+    vec2 p1 = vM * 0.45 / ${CELLULES}.0, p2 = vM * 1.1 / ${CELLULES}.0;
+    float n1 = 1.0 - mix(texture2D(uBruit, p1 + vec2(0.0, -t * 0.028)).r, texture2D(uBruit, p1 * 1.07 + vec2(0.37, -t * 0.02)).g, 0.5 + 0.5 * sin(t * 0.3));
+    float n2 = 1.0 - mix(texture2D(uBruit, p2 + vec2(t * 0.019, -t * 0.008)).g, texture2D(uBruit, p2 * 0.93 + vec2(0.61, -t * 0.012)).r, 0.5 + 0.5 * sin(t * 0.23 + 1.7));
     float bruit = smoothstep(0.5, 1.0, n1 * 0.6 + n2 * 0.45);
     // Vagues de lumière : bandes fines qui montent, à peine ondulées par le bruit.
     float phase = vM.y * 0.3 - t * 0.4 + n1 * 0.18 + sin(vM.x * 0.25 + t * 0.2) * 0.12;
@@ -151,6 +147,33 @@ const FRAGMENT = /* glsl */`
     gl_FragColor = vec4(c, clamp(a, 0.0, 0.8) * uOpacite);
   }`;
 
+// Texture de bruit : deux bruits en cellules (Worley) indépendants dans r et g, qui se répètent
+// sans couture (cellules prises modulo la tuile). Distance au point le plus proche, ramenée à 0..1.
+function textureBruit(THREE, taille = 128) {
+  const n = CELLULES, data = new Uint8Array(taille * taille * 4);
+  let graine = 1234567;
+  const alea = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+  const points = [0, 1].map(() => Array.from({ length: n * n }, () => [alea(), alea()]));
+  for (let py = 0; py < taille; py++) for (let px = 0; px < taille; px++) {
+    const fx = px / taille * n, fy = py / taille * n, ix = Math.floor(fx), iy = Math.floor(fy);
+    for (let canal = 0; canal < 2; canal++) {
+      let d = 9;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const cx = ix + dx, cy = iy + dy;
+        const p = points[canal][((cy % n + n) % n) * n + ((cx % n + n) % n)];
+        d = Math.min(d, Math.hypot(cx + p[0] - fx, cy + p[1] - fy));
+      }
+      data[(py * taille + px) * 4 + canal] = Math.round(Math.min(1, d) * 255);
+    }
+    data[(py * taille + px) * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, taille, taille, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
 /**
  * Calque des champs fusionnés.
  * @param {object} o  { THREE, meshFactory, echelle (cm → unités monde) }
@@ -159,6 +182,7 @@ export function creerCalquePentashield({ THREE, meshFactory, echelle }) {
   const groupe = new THREE.Group();
   groupe.name = 'pentashields';
   const couleur = new THREE.Color(0.1, 0.36, 1.0);
+  const bruit = textureBruit(THREE);
   let champs = [];            // { obj, mat, ids, champ }
   let modeleBras = null;      // Object3D chargé une fois
   meshFactory.loadModel(MODELE_BRAS).then(m => { modeleBras = m; if (champs.length) reconstruireBras(); });
@@ -192,7 +216,7 @@ export function creerCalquePentashield({ THREE, meshFactory, echelle }) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
       uniforms: { uTaille: { value: new THREE.Vector2(lM, hM) }, uTemps: { value: 0 },
-                  uOpacite: { value: 1 }, uSel: { value: 0 }, uCouleur: { value: couleur } },
+                  uOpacite: { value: 1 }, uSel: { value: 0 }, uCouleur: { value: couleur }, uBruit: { value: bruit } },
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     const geo = new THREE.PlaneGeometry((champ.a1 - champ.a0) * E, (champ.b1 - champ.b0) * E);

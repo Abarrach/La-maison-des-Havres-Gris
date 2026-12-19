@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // (sinon le navigateur sert l'ancienne version mise en cache).
 import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot62penta';
 import { createMeshFactory } from './planner_mesh.js?v=lot62penta';
-import { creerCalquePentashield, champsPentashield } from './planner_pentashield.js?v=lot62penta';
+import { creerCalquePentashield, champsPentashield } from './planner_pentashield.js?v=lot63peintures';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)

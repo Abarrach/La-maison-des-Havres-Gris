@@ -110,6 +110,13 @@ try {
   const liste = Array.isArray(u) ? u : (u.utilities || u.items || Object.values(u).find(Array.isArray) || []);
   for (const x of liste) if (x && x.since && x.mesh) MODELES_SURCHARGE.add(x.mesh);
 } catch { /* sans planner_utilities.json : pas de surcharge supplémentaire */ }
+// Toutes les machines et tous les utilitaires du constructeur (2026-12-19) : citernes, générateurs,
+// fabricateurs, raffineries… tiennent eux aussi leur peinture de « Layer Override - ColorTint »
+// (parent ML_Env_Prop_Choam_Machinery_0Parent : crème FFEBC4 et brun rouille A66A3F sur des couches
+// « Painted_01_Tintable » dont la teinte simple est BLANCHE). Limité aux posables avant : ils
+// sortaient blancs, seuls les masques (creux, arêtes) leur donnaient du relief. Les structures
+// (murs, sols, fondations) gardent leur règle : pas de surcharge.
+for (const p of pieces) if (p.mesh && (p.is_utility || p.is_machine)) MODELES_SURCHARGE.add(p.mesh);
 const MATS_SURCHARGE = new Set();
 for (const m of modeles) {
   const f = path.join(SOURCE, m + '.glb');

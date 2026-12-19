@@ -26,7 +26,7 @@ const WORLD_PER_CM = 1 / CM_PER_CELL;// monde uniforme : 1 unité = 1 cellule (5
 // Accès catalogue normalisé pour le moteur (champs camelCase attendus)
 const engineGetPiece = id => state.piecesById.get(id);
 const socketEngine = createEngine(engineGetPiece);
-const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'masques1' });
+const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'peintures2' });
 
 // ============================================================
 // CONSTANTES

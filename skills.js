@@ -287,6 +287,11 @@ function rendreFrise() {
 // ================================================================
 // RENDU : BILAN (colonne de droite)
 // ================================================================
+/** Durée minimale d'une piste montée seule, à 5 missions par jour (5 × 7 = 35 : le plafond hebdo ne change rien). */
+function dureePiste(missions) {
+    const jours = Math.ceil(missions / MISSIONS_JOUR);
+    return jours <= 1 ? "1 jour" : `${jours} jours`;
+}
 function rendreBilan() {
     const couts = PISTES.map(p => ({ p, ...coutPiste(p) }));
     const tot = couts.reduce((s, c) => ({ xp: s.xp + c.xp, missions: s.missions + c.missions, epice: s.epice + c.epice, paliers: s.paliers + c.paliers }),
@@ -307,9 +312,9 @@ function rendreBilan() {
       </div>
       <ul class="mt-detail">${enCours.map(c => `
         <li><span>${NOMS[c.p]} <span class="hg-faint hg-num">${c.de} → ${c.a}</span></span>
-            <span class="hg-num">${fmt(c.missions)} missions · ${fmt(c.epice)} épice</span></li>`).join("")}
+            <span class="hg-num">${fmt(c.missions)} missions · ${dureePiste(c.missions)} · ${fmt(c.epice)} épice</span></li>`).join("")}
       </ul>
-      <p class="mt-note">${fmt(tot.xp)} XP en tout, à 150 XP par mission Landsraad (1.6). Au plus ${MISSIONS_SEMAINE} missions par semaine et ${MISSIONS_JOUR} par jour.</p>`;
+      <p class="mt-note">${fmt(tot.xp)} XP en tout, à 150 XP par mission Landsraad (1.6). Au plus ${MISSIONS_SEMAINE} missions par semaine et ${MISSIONS_JOUR} par jour. Les jours d'une piste valent si tu ne montes qu'elle.</p>`;
     }
     html += `</section>`;
 

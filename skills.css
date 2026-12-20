@@ -52,11 +52,17 @@ header[data-hg-header] { position: sticky; top: 0; z-index: 100; height: var(--h
 .mt-rail { position: relative; height: 5px; margin: 16px 7px 14px; border-radius: 3px;
   background: linear-gradient(90deg, var(--hg-accent) 0 var(--a), color-mix(in srgb, var(--hg-signal) 70%, transparent) var(--a) var(--v), var(--hg-line) var(--v)); }
 /* Repères : seulement les jalons et les nouveautés (un palier presque tous les deux niveaux ferait un code-barres). */
-.mt-rail i { position: absolute; top: -4px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px;
-  background: var(--hg-text-3); box-shadow: 0 0 0 1px var(--hg-bg-1); }
+/* Les repères passent AU-DESSUS du curseur (sinon il capte le survol et l'infobulle ne sort jamais),
+   avec une zone de survol plus large que le trait. Celui sous le bouton du curseur s'efface pour le laisser saisir. */
+.mt-rail i { position: absolute; z-index: 2; top: -4px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; cursor: pointer;
+  background: var(--hg-text-3); box-shadow: 0 0 0 1px var(--hg-bg-1); transition: transform var(--hg-t-fast), background var(--hg-t-fast); }
+.mt-rail i::before { content: ''; position: absolute; inset: -3px -4px; }
+.mt-rail i:hover { transform: scaleY(1.35); background: var(--hg-text); }
+.mt-rail i.cur { pointer-events: none; }
+.mt-rail i.acq { cursor: help; }
 .mt-rail i.acq { background: var(--hg-accent-hi); }
 .mt-rail i.vis { background: var(--hg-signal); }
-.mt-curseur { -webkit-appearance: none; appearance: none; position: absolute; left: -7px; right: -7px; top: 50%; width: calc(100% + 14px);
+.mt-curseur { -webkit-appearance: none; appearance: none; position: absolute; z-index: 1; left: -7px; right: -7px; top: 50%; width: calc(100% + 14px);
   height: 18px; margin: 0; transform: translateY(-50%); background: transparent; cursor: pointer; }
 .mt-curseur::-webkit-slider-runnable-track { background: transparent; height: 18px; }
 .mt-curseur::-moz-range-track { background: transparent; }

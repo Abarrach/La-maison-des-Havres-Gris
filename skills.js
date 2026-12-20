@@ -183,12 +183,24 @@ function coutPiste(piste) {
 // ================================================================
 // RENDU : PISTES (colonne de gauche)
 // ================================================================
+/** Infobulle d'un repère du rail : pourquoi il est marqué (jalon, nouveauté 1.6) et ce qu'il apporte. */
+function tipRepere(p, t, etatT) {
+    const val = t.stat && t.valeur !== undefined ? ` (${signe(t.valeur)}${t.suffixe || ""})` : "";
+    const raisons = [];
+    const jalon = MILESTONES[p]?.[t.niveau];
+    if (jalon) raisons.push("Jalon : " + jalon.replace(/🏛\s*/g, "").trim() + (/🏛/.test(jalon) ? " (Landsraad)" : ""));
+    if (t.nouveau) raisons.push(t.polaire ? "Nouveauté 1.6, utile contre le froid" : "Nouveauté 1.6");
+    const fin = etatT === "acq" ? "Déjà acquis" : "Cliquer pour viser ce niveau";
+    return [`Niveau ${t.niveau} · ${t.talent}${val}`, ...raisons, fin].join(" · ");
+}
 function rendrePistes() {
     const box = document.getElementById("mt-pistes");
     box.innerHTML = PISTES.map(p => {
         const c = coutPiste(p);
-        const ticks = talents[p].paliers.filter(t => t.nouveau || MILESTONES[p]?.[t.niveau]).map(t =>
-            `<i class="${t.niveau <= etat.actuel[p] ? "acq" : t.niveau <= c.a ? "vis" : ""}" style="left:${t.niveau}%" data-tip="Niveau ${t.niveau} : ${esc(t.talent)}"></i>`).join("");
+        const ticks = talents[p].paliers.filter(t => t.nouveau || MILESTONES[p]?.[t.niveau]).map(t => {
+            const etatT = t.niveau <= etat.actuel[p] ? "acq" : t.niveau <= c.a ? "vis" : "";
+            return `<i class="${etatT}${t.niveau === c.a ? " cur" : ""}" style="left:${t.niveau}%" data-niveau="${t.niveau}" data-tip="${esc(tipRepere(p, t, etatT))}"></i>`;
+        }).join("");
         const resume = c.paliers
             ? `<b class="hg-num">${c.paliers}</b> palier${c.paliers > 1 ? "s" : ""} à débloquer · <b class="hg-num">${fmt(c.epice)}</b> épice`
             : (c.a > 0 ? "Plan atteint sur cette piste" : "Pas encore commencée");
@@ -378,6 +390,15 @@ function brancher() {
     const pistes = document.getElementById("mt-pistes");
     pistes.addEventListener("click", e => {
         const carte = e.target.closest(".mt-piste");
+        // Repère du rail : vise son niveau (sans redescendre sous l'actuel).
+        const repere = e.target.closest(".mt-rail i[data-niveau]");
+        if (carte && repere) {
+            const p = carte.dataset.piste;
+            etat.piste = p;
+            etat.vise[p] = Math.max(etat.actuel[p], parseInt(repere.dataset.niveau, 10));
+            memoriser(); toutRendre();
+            return;
+        }
         if (!carte || e.target.closest("input") || carte.dataset.piste === etat.piste) return;
         etat.piste = carte.dataset.piste; memoriser(); toutRendre();
         // Sur téléphone, la frise est sous les pistes et le bilan : on y descend.

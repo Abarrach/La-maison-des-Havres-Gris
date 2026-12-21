@@ -2,16 +2,17 @@
 // bouton « Ouvrir l'interface » du menu /havres et par le lancement de l'Activité depuis
 // Discord (App Launcher).
 //
-//  - deux raccourcis : la carte du Désert profond et la création d'une activité ;
+//  - trois raccourcis : la carte du Désert profond, la création d'une activité et les
+//    commandes de craft (avec le nombre de demandes à prendre) ;
 //  - les sorties à venir ou en cours (sortie_api.php?action=sorties) : un clic ouvre la
 //    vue « Sortie » (inscription, composition), comme le bouton « Ouvrir » d'un encart.
 //
 // Rien de nominatif : pour chaque sortie, ce que l'encart du salon montre déjà à tous
 // (activité, date, nombre d'inscrits) et la réponse de la personne elle-même.
-// Les familles qui n'ont pas encore de vue ici (commandes, objets, décrets) passent par
+// Les familles qui n'ont pas encore de vue ici (objets, décrets) passent par
 // le menu /havres ; leur tuile arrivera avec leur vue, jamais avant.
 
-import { api } from './discord.js?v=18';
+import { api } from './discord.js?v=19';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -84,6 +85,7 @@ function dessiner() {
     tuile({ ico: '＋', nom: 'Nouvelle activité', img: 'sortie_api.php?action=image&f=sortie.jpg',
             desc: 'Annoncer une sortie : l\'encart part dans le salon, chacun s\'y inscrit.',
             action: () => aller('sortie') }),
+    tuileCommandes(),
   );
 
   const bloc = el('section', 'a-bloc');
@@ -92,12 +94,33 @@ function dessiner() {
   liste.append(el('div', 's-vide', 'Chargement des sorties…'));
   bloc.append(titre, liste);
 
-  const pied = el('p', 'a-pied', 'Commandes de craft, fiches objets, décrets du Landsraad : dans le menu ');
+  const pied = el('p', 'a-pied', 'Fiches objets, décrets du Landsraad : dans le menu ');
   pied.append(el('code', null, '/havres'), document.createTextNode(', à taper dans n\'importe quel salon.'));
 
   page.append(entete, raccourcis, bloc, pied);
   racine.replaceChildren(page);
   chargerSorties(liste);
+}
+
+// Commandes de craft : le nombre de demandes à prendre s'affiche en badge dès qu'il est connu.
+function tuileCommandes() {
+  const t = tuile({ ico: '🛠️', nom: 'Commandes de craft', classe: 'a-commandes',
+                    desc: 'Raffinage, fabrication, schémas : demander, prendre en charge, livrer.',
+                    action: () => aller('commandes') });
+  if (ctx && ctx.jeton) {
+    api('resume', ctx.jeton, {}, 'commandes_api.php').then((r) => {
+      if (!r || r.error) return;
+      const bouts = [];
+      if (r.a_prendre) bouts.push(r.a_prendre + ' à prendre');
+      if (r.je_fabrique) bouts.push(r.je_fabrique + ' en cours chez toi');
+      if (r.j_attends) bouts.push(r.j_attends + ' que tu attends');
+      if (!bouts.length) return;
+      const b = el('span', 's-badge' + (r.a_prendre ? ' a-encours' : ''), bouts[0]);
+      if (bouts.length > 1) b.dataset.tip = bouts.join(' · ');
+      t.querySelector('.s-tuile-haut').append(b);
+    }).catch(() => {});
+  }
+  return t;
 }
 
 async function chargerSorties(liste) {

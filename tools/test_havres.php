@@ -89,7 +89,8 @@ verif(($r['type'] ?? 0) === 12 && (json_decode((string)file_get_contents($tmp . 
       'Nouvelle sortie = /sortie creer (ouvre la création dans l\'Activité)');
 
 $r = bouton('havres:commande');
-verif(($r['type'] ?? 0) === 9 && strpos((string)($r['data']['custom_id'] ?? ''), 'cmd_create_modal:') === 0, 'Commande de craft = formulaire de /commande creer');
+verif(($r['type'] ?? 0) === 12 && (json_decode((string)file_get_contents($tmp . '/epice/data/activite_lancements.json'), true)['777']['mode'] ?? '') === 'commandes',
+      'Commande de craft = /commande creer (ouvre la vue Commandes de l\'Activité)');
 
 $r = bouton('havres:carte');
 verif(($r['type'] ?? 0) === 4 && !empty($r['data']['embeds']), 'Carte DD = réponse de /carte');
@@ -124,6 +125,8 @@ verif(($r['type'] ?? 0) === 4 && strpos((string)($r['data']['content'] ?? ''), "
 $r = bouton('havres:sortie');
 // Le sélecteur est en Components V2 (composants imbriqués) : on cherche dans toute la réponse.
 verif(($r['type'] ?? 0) === 4 && strpos(json_encode($r), 'newcat:') !== false, 'Activité coupée : Nouvelle sortie = sélecteur du bot');
+$r = bouton('havres:commande');
+verif(($r['type'] ?? 0) === 9 && strpos((string)($r['data']['custom_id'] ?? ''), 'cmd_create_modal:') === 0, 'Activité coupée : Commande de craft = formulaire de /commande creer');
 
 // ---- Ménage
 proc_terminate($srv);

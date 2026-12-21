@@ -53,8 +53,9 @@ export async function connecter(surPresents) {
 }
 
 /** Appel authentifié à sortie_api.php (POST JSON, jeton dans le corps). */
-export async function api(action, jeton, corps = {}) {
-  const r = await fetch('sortie_api.php?action=' + encodeURIComponent(action), {
+// fichier : l'API visée (sortie_api.php par défaut, commandes_api.php pour la vue Commandes).
+export async function api(action, jeton, corps = {}, fichier = 'sortie_api.php') {
+  const r = await fetch(fichier + '?action=' + encodeURIComponent(action), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...corps, jeton }),
   });

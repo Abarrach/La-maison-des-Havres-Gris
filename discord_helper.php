@@ -574,3 +574,141 @@ function discord_webhook_delete($messageId) {
     @error_log("Discord webhook delete échec (HTTP $code) : " . substr((string)$resp, 0, 300));
     return false;
 }
+
+// ============================================================
+//  DONNÉES — requetes.json (les demandes de fabrication)
+//
+//  Partagé par le bot (/commande, discord_commande.php) et l'Activité Discord
+//  (activite/commandes_api.php) : un seul code d'écriture, sous verrou exclusif.
+//  Déplacé de discord_commande.php le 2026-12-21, sans changement de comportement.
+//  ⚠ save.php (le site) écrit encore le même fichier par writeJson(), sans ce verrou.
+// ============================================================
+
+function req_file_path() { return __DIR__ . '/requetes.json'; }
+
+function req_log($msg) {
+    $dir = __DIR__ . '/epice/data';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    @file_put_contents($dir . '/discord_commande.log', date('c') . ' ' . $msg . "\n", FILE_APPEND);
+}
+
+// Verrou exclusif non bloquant, 1,5 s au plus (nom propre : epice/discord_sortie.php a
+// déjà son try_lock(), et l'Activité charge les deux fichiers).
+function req_verrou($fp, $maxWaitSeconds = 1.5) {
+    $deadline = microtime(true) + $maxWaitSeconds;
+    do {
+        if (flock($fp, LOCK_EX | LOCK_NB)) return true;
+        usleep(50000);
+    } while (microtime(true) < $deadline);
+    return false;
+}
+
+/** Toutes les demandes, dans l'ordre du fichier (les plus récentes d'abord). */
+function req_toutes(): array {
+    $f = req_file_path();
+    if (!file_exists($f)) return [];
+    $data = json_decode((string)file_get_contents($f), true);
+    return is_array($data) ? $data : [];
+}
+
+function find_req($id) {
+    foreach (req_toutes() as $r) if (($r['id'] ?? '') === $id) return $r;
+    return null;
+}
+
+// Applique $fn sur la demande d'id $id, ré-écrit le fichier, renvoie la demande à jour ou null.
+function mutate_req($id, callable $fn) {
+    $fp = @fopen(req_file_path(), 'c+');
+    if (!$fp) { req_log('mutate_req: fopen impossible (droits ?)'); return null; }
+    if (!req_verrou($fp)) { req_log('mutate_req: verrou non acquis'); fclose($fp); return null; }
+
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string)$raw, true);
+    if (!is_array($data)) $data = [];
+
+    $updated = null;
+    foreach ($data as &$r) {
+        if (($r['id'] ?? '') === $id) {
+            $fn($r);
+            $updated = $r;
+            break;
+        }
+    }
+    unset($r);
+
+    if ($updated) {
+        ftruncate($fp, 0); rewind($fp);
+        fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        fflush($fp);
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $updated;
+}
+
+// Supprime la demande, renvoie l'objet supprimé (pour pouvoir effacer aussi le message Discord).
+function remove_req($id) {
+    $fp = @fopen(req_file_path(), 'c+');
+    if (!$fp) { req_log('remove_req: fopen impossible'); return null; }
+    if (!req_verrou($fp)) { req_log('remove_req: verrou non acquis'); fclose($fp); return null; }
+
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string)$raw, true);
+    if (!is_array($data)) $data = [];
+
+    $removed = null;
+    $kept = [];
+    foreach ($data as $r) {
+        if (!$removed && ($r['id'] ?? '') === $id) { $removed = $r; continue; }
+        $kept[] = $r;
+    }
+
+    if ($removed) {
+        ftruncate($fp, 0); rewind($fp);
+        fwrite($fp, json_encode(array_values($kept), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        fflush($fp);
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $removed;
+}
+
+// Ajoute une demande en tête de requetes.json. Renvoie true en cas de succès.
+function prepend_req($req) {
+    $fp = @fopen(req_file_path(), 'c+');
+    if (!$fp) { req_log('prepend_req: fopen impossible (droits ?)'); return false; }
+    if (!req_verrou($fp)) { req_log('prepend_req: verrou non acquis'); fclose($fp); return false; }
+
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string)$raw, true);
+    if (!is_array($data)) $data = [];
+    array_unshift($data, $req);
+
+    ftruncate($fp, 0); rewind($fp);
+    fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return true;
+}
+
+/**
+ * Enregistre des captures reçues en data-URL (jpg, png, webp) dans uploads/, comme
+ * save.php (addRequete, addImagesToRequete) : mêmes noms, même dossier, mêmes chemins
+ * relatifs (« uploads/img_….jpg »). Renvoie les chemins écrits.
+ */
+function req_enregistrer_images(array $b64List, int $max = 4): array {
+    $dir = __DIR__ . '/uploads/';
+    if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+    $out = [];
+    foreach (array_slice($b64List, 0, max(0, $max)) as $b64) {
+        if (!is_string($b64) || !preg_match('/^data:image\/(\w+);base64,/', $b64, $m)) continue;
+        $ext = strtolower($m[1]);
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) continue;
+        $bin = base64_decode(substr($b64, strpos($b64, ',') + 1), true);
+        if ($bin === false || $bin === '' || @getimagesizefromstring($bin) === false) continue;   // pas une image
+        $nom = uniqid('img_') . '.' . $ext;
+        if (@file_put_contents($dir . $nom, $bin) !== false) $out[] = 'uploads/' . $nom;
+    }
+    return $out;
+}

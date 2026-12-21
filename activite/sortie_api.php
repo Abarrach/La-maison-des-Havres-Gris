@@ -313,6 +313,10 @@ function api_annuler(string $sid, bool $site, $vedette = null) {
 }
 
 // ================================================================== Routage
+// Bibliothèque pour les autres API de l'Activité (commandes_api.php) : identification,
+// réponses, $CFG — sans le routage ci-dessous.
+if (defined('DUNE_ACTIVITE_API_LIB')) return;
+
 $action = (string)($_GET['action'] ?? '');
 
 if ($action === 'image') {

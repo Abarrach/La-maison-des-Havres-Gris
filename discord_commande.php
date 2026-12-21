@@ -92,6 +92,14 @@ if ($type === 2) {
     $name = $body['data']['name'] ?? '';
     $sub  = $body['data']['options'][0]['name'] ?? '';
     if ($name === 'commande' && $sub === 'creer') {
+        // Interface DANS Discord (Activité, vue Commandes : liste, prise en charge, captures)
+        // si la config l'active — même interrupteur que /sortie creer. Sinon, ou si on la
+        // coupe, le formulaire texte ci-dessous reprend la main.
+        if (!empty($CFG['activite_sorties'])) {
+            if (!defined('DUNE_SORTIE_LIB')) define('DUNE_SORTIE_LIB', true);
+            require_once __DIR__ . '/epice/discord_sortie.php';   // activite_lancer() : note le lancement, répond type 12
+            activite_lancer($body, 'commandes');
+        }
         $cat = 'autre';
         foreach ($body['data']['options'][0]['options'] ?? [] as $o) {
             if (($o['name'] ?? '') === 'categorie') $cat = (string)($o['value'] ?? 'autre');
@@ -344,24 +352,7 @@ function handle_create_submit($body, $cat) {
     exit;
 }
 
-// Ajoute une demande en tête de requetes.json. Renvoie true en cas de succès.
-function prepend_req($req) {
-    $fp = @fopen(req_file_path(), 'c+');
-    if (!$fp) { cmd_log('prepend_req: fopen impossible (droits ?)'); return false; }
-    if (!try_lock($fp)) { cmd_log('prepend_req: verrou non acquis'); fclose($fp); return false; }
-
-    $raw = stream_get_contents($fp);
-    $data = json_decode((string)$raw, true);
-    if (!is_array($data)) $data = [];
-    array_unshift($data, $req);
-
-    ftruncate($fp, 0); rewind($fp);
-    fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-    fflush($fp);
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    return true;
-}
+// prepend_req() : dans discord_helper.php (partagé avec l'Activité Discord).
 
 // ============================================================
 //  RÉPONSES
@@ -413,85 +404,10 @@ function build_encart_payload($req, $thanks) {
 }
 
 // ============================================================
-//  ACCÈS DONNÉES — requetes.json (mêmes conventions que save.php)
+//  ACCÈS DONNÉES — requetes.json : req_file_path(), find_req(), mutate_req(),
+//  remove_req(), prepend_req() sont dans discord_helper.php (2026-12-21), partagés
+//  avec l'Activité Discord. Même code, verrou renommé req_verrou().
 // ============================================================
-
-function req_file_path() { return __DIR__ . '/requetes.json'; }
-
-function find_req($id) {
-    $f = req_file_path();
-    if (!file_exists($f)) return null;
-    $data = json_decode(file_get_contents($f), true);
-    if (!is_array($data)) return null;
-    foreach ($data as $r) if (($r['id'] ?? '') === $id) return $r;
-    return null;
-}
-
-function try_lock($fp, $maxWaitSeconds = 1.5) {
-    $deadline = microtime(true) + $maxWaitSeconds;
-    do {
-        if (flock($fp, LOCK_EX | LOCK_NB)) return true;
-        usleep(50000);
-    } while (microtime(true) < $deadline);
-    return false;
-}
-
-// Applique $fn sur la demande d'id $id, ré-écrit le fichier, renvoie la demande à jour ou null.
-function mutate_req($id, callable $fn) {
-    $fp = @fopen(req_file_path(), 'c+');
-    if (!$fp) { cmd_log('mutate_req: fopen impossible (droits ?)'); return null; }
-    if (!try_lock($fp)) { cmd_log('mutate_req: verrou non acquis'); fclose($fp); return null; }
-
-    $raw = stream_get_contents($fp);
-    $data = json_decode((string)$raw, true);
-    if (!is_array($data)) $data = [];
-
-    $updated = null;
-    foreach ($data as &$r) {
-        if (($r['id'] ?? '') === $id) {
-            $fn($r);
-            $updated = $r;
-            break;
-        }
-    }
-    unset($r);
-
-    if ($updated) {
-        ftruncate($fp, 0); rewind($fp);
-        fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        fflush($fp);
-    }
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    return $updated;
-}
-
-// Supprime la demande, renvoie l'objet supprimé (pour pouvoir effacer aussi le message Discord).
-function remove_req($id) {
-    $fp = @fopen(req_file_path(), 'c+');
-    if (!$fp) { cmd_log('remove_req: fopen impossible'); return null; }
-    if (!try_lock($fp)) { cmd_log('remove_req: verrou non acquis'); fclose($fp); return null; }
-
-    $raw = stream_get_contents($fp);
-    $data = json_decode((string)$raw, true);
-    if (!is_array($data)) $data = [];
-
-    $removed = null;
-    $kept = [];
-    foreach ($data as $r) {
-        if (!$removed && ($r['id'] ?? '') === $id) { $removed = $r; continue; }
-        $kept[] = $r;
-    }
-
-    if ($removed) {
-        ftruncate($fp, 0); rewind($fp);
-        fwrite($fp, json_encode(array_values($kept), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        fflush($fp);
-    }
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    return $removed;
-}
 
 // ============================================================
 //  RÉSOLUTION UTILISATEUR — Discord ↔ site

@@ -280,7 +280,7 @@ Composant commun à **tout le site** : l'attribut `title` natif du navigateur es
 - **Deux modes de post** (choisis automatiquement, sans intervention) :
   - **MODE BOT** — actif si `epice/discord_sortie_config.php` contient `bot_token` **ET** `commandes_channel_id`. Le bot poste et édite lui-même via l'API REST Discord ; l'encart porte des **boutons interactifs** (`✋ Je prends en charge`, `✅ Terminé`, `↩️ Libérer`, `🗑️ Retirer`) qui pilotent la demande depuis Discord (handlers dans `discord_commande.php`, cf. section bot). Les custom_id sont préfixés `cmd_` (routés par `discord_interactions.php`).
   - **MODE WEBHOOK (fallback historique)** — actif si `commandes_channel_id` vide. URL secrète dans `discord_webhook.txt` (non versionné). Pas de boutons (les webhooks entrants n'ont pas droit aux composants) : le suivi reste 100 % côté site.
-- **Création depuis Discord** (`/commande creer categorie:…`, uniquement en mode bot) :
+- **Création depuis Discord** (`/commande creer categorie:…`, uniquement en mode bot) — ⚠ depuis le 2026-12-21, si `activite_sorties` est actif, `/commande creer` ouvre plutôt la vue Commandes de l'Activité (captures comprises, voir « Commandes de craft dans l'Activité ») ; le formulaire ci-dessous reste le repli :
   - La commande native Discord ouvre un menu de **catégories** (Armes, Armures, Outils, Véhicules, Consommables, Modules, Autre — 7 choix), puis un **modal** (Objet précis + Tier/qualité optionnel + Notes optionnel). Discord ne supportant pas l'upload d'image dans les modals, les captures se rajoutent depuis le site via un lien envoyé dans l'éphémère de confirmation (`skills.html?tab=requetes&addImgs=<id>` → auto-scroll + auto-open du file picker sur la carte concernée). Nouvelle case `addImagesToRequete` de `save.php` (max 4 images cumulées, réservée au demandeur ou à un admin) et bouton `📸 +N` visible sur les demandes actives du user avec places restantes.
   - La demande est enregistrée dans `requetes.json` avec `source='discord'`, `player` = pseudo site du créateur (reverse-lookup Discord ID → `users_SECURE_9x.json`, fallback display name Discord), `type` = « Armes · Fusil laser Mk III · T5 unique » (catégorie · objet · tier si présent), puis l'encart est posté via bot avec les boutons du lot 3.
   - Enregistrement Discord : `discord_register_commande.php` (lancer une fois via navigateur, à chaque changement de la commande). Utilise le MÊME `app_id` que /sortie (une seule application Discord derrière le dispatcher).
@@ -2738,10 +2738,11 @@ proxy de Discord comme il bloque le serveur). Tant que la carte de la semaine n'
 l'Activité montre la précédente avec un bandeau d'avertissement.
 
 **Fichiers** (dossier `activite/`, autonome) :
-- `index.html` : la coquille (barre, quatre vues : « Accueil », « Carte DD », « Nouvelle activité », « Sortie ») ;
+- `index.html` : la coquille (barre, cinq vues : « Accueil », « Carte DD », « Nouvelle activité », « Commandes », « Sortie ») ;
 - `accueil.js` + `accueil.css` : l'accueil (raccourcis, sorties à venir — voir « `/havres` » plus bas) ;
 - `carte.js` : la vue carte ; `sortie.js` + `sortie.css` : la vue de création ; `fiche.js` + `fiche.css` : une sortie ; `discord.js` : connexion au SDK ;
 - `sortie_api.php` : catalogue, bannières relayées, contexte du lancement, sorties à venir, création (voir plus bas) ;
+- `commandes.js` + `commandes.css` + `commandes_api.php` : les commandes de craft (voir « Commandes de craft dans l'Activité » plus bas) ;
 - `releve.php` : le relevé en JSON, `?img=1` pour l'image ;
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
@@ -2944,7 +2945,7 @@ commandes et deux clics droits.
 - **🧭 Ouvrir l'interface** (bleu, seulement si `activite_sorties` est activé) : lance l'Activité
   sur son **Accueil** (lancement noté en mode `accueil` dans `activite_lancements.json`) ;
 - 🌐 Le site ;
-- 📅 Nouvelle sortie · 🛠️ Commande de craft · 🏜️ Carte DD · 🔎 Fiche objet · 🏛️ Décrets · ❓ Aide.
+- 📅 Nouvelle sortie · 🛠️ Commandes de craft · 🏜️ Carte DD · 🔎 Fiche objet · 🏛️ Décrets · ❓ Aide.
 
 Choix de l'utilisateur : **le menu d'abord**, l'Activité à un clic (et pas `/havres` qui ouvrirait
 directement l'Activité) : les commandes, les fiches objets et les décrets n'ont pas encore de vue
@@ -2983,6 +2984,55 @@ de test (essai de l'utilisateur, 2026-12-21) : elle est donc utilisable par tous
 
 **Mise en route** : déposer les fichiers, puis ouvrir une fois `discord_register_havres.php` dans
 le navigateur (POST, n'efface rien) ; `Ctrl+R` dans Discord pour voir `/havres`.
+
+### Commandes de craft dans l'Activité (2026-12-21)
+
+La vue **🛠️ Commandes** de l'Activité (`activite/commandes.js` + `commandes.css`, API
+`activite/commandes_api.php`) met les commandes de craft dans Discord, en grand : c'est la
+fonction la plus utilisée de la guilde, d'où sa place avant les fiches objets. Mise en page
+reprise de la page Commandes du site (`commandes.html`, branche de la refonte Métiers) :
+compteurs « À prendre · Je fabrique · J'attends », **nouvelle demande** (mêmes types que le site,
+au mot près puisqu'ils partent tels quels sur Discord ; 400 caractères ; **jusqu'à 4 captures**
+collées par Ctrl+V, déposées ou choisies, réduites à 1280 px en JPEG comme sur le site), tableau
+**À prendre · En cours · Terminées** (les 8 plus récentes, « voir les plus anciennes »), filtre
+« Les miennes ». La saisie survit aux rechargements de la liste.
+
+**Ouverture** : `/commande creer` et le bouton 🛠️ du menu `/havres` ouvrent la vue (lancement
+noté en mode `commandes`, comme `/sortie creer` ouvre « Nouvelle activité »), et une tuile de
+l'accueil y mène avec le nombre de demandes à prendre (`?action=resume`). Même interrupteur que
+les sorties : `activite_sorties` à `false` rend à `/commande creer` son formulaire texte.
+
+**Mêmes données, mêmes droits** : `requetes.json` (forme du site : `player`, `type`, `notes`,
+`image`/`images`, `status`, `crafterAssigned`, `crafterDiscordId`, `discordMsgId/Via`, `siteUrl`,
+`source: 'discord'`, `creatorDiscordId`), captures dans `uploads/` et **relayées** par l'API
+(`?action=image`, l'Activité ne voit que son dossier). Les boutons suivent ceux de l'encart du
+bot : ✋ prendre (tout membre), ✅ terminée (fabricant, demandeur, admin), ↩️ laisser (fabricant,
+admin), 🗑️ supprimer (demandeur, admin ; jamais une commande livrée, comme sur le site),
+📎 captures (demandeur, admin, 4 au total). Le demandeur est reconnu par l'id Discord noté à la
+création, ou par son pseudo du site (compte lié) / nom Discord pour les demandes d'avant ; on
+signe avec le pseudo du site si le compte est lié. Chaque geste tient l'encart du salon à jour
+par le bot (`discord_post_request`, `discord_edit_message`, `discord_complete_message`,
+`discord_delete_message`). Une prise simultanée est arbitrée sous verrou (409 « Quelqu'un vient
+de la prendre »).
+
+**Code partagé** : l'accès à `requetes.json` (`req_file_path`, `req_toutes`, `find_req`,
+`mutate_req`, `remove_req`, `prepend_req`, verrou `req_verrou`) et l'écriture des captures
+(`req_enregistrer_images`, qui écarte ce qui n'est pas une image) sont passés de
+`discord_commande.php` à **`discord_helper.php`** : le bot et l'Activité écrivent par le même
+code. Le verrou s'appelait `try_lock()`, nom déjà pris par `epice/discord_sortie.php` (que
+l'Activité charge aussi) : renommé. `sortie_api.php` sert de bibliothèque à `commandes_api.php`
+(`DUNE_ACTIVITE_API_LIB` : identification, réponses, `$CFG`). ⚠ `save.php` (le site) écrit
+toujours le même fichier par `writeJson()`, sans ce verrou.
+
+**Barre de navigation** : cinq onglets ne tenaient plus sur un téléphone (la page débordait de
+l'écran) ; sous 560 px, les onglets non actifs ne gardent que leur icône, et la barre défile.
+
+**Vérifié** : `php -d extension=sodium tools/test_commandes_activite.php` (39 vérifications :
+serveur intégré, quatre identités, droits de chaque bouton, prise déjà faite, forme écrite dans
+`requetes.json`, captures écartées/plafonnées/relayées, pas de sortie d'`uploads/`, demandes
+d'avant l'Activité reconnues au pseudo) ; `tools/test_havres.php` (27 : `/commande` ouvre la vue,
+Activité coupée = formulaire du bot) ; banc local (`?essai_jeton=`) : création avec capture
+collée, prendre → terminée → supprimer (confirmation maison), filtre, bureau et téléphone.
 
 ## Stack Technique
 

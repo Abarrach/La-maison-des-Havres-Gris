@@ -32,7 +32,7 @@ const AIDE_FAMILLES = [
         ['sortie panneau', "*(staff)* Poster le panneau de création à épingler : une sortie se crée ensuite en un clic."],
     ]],
     ['🛠️ Fabrication', [
-        ['commande creer', "Demander un craft à la guilde. L'annonce a ses boutons : ✋ je m'en charge · ✅ terminé · ↩️ je laisse · 🗑️ supprimer."],
+        ['commande creer', "Demander un craft à la guilde (captures comprises) et voir toutes les commandes en cours. L'annonce a ses boutons : ✋ je m'en charge · ✅ terminé · ↩️ je laisse · 🗑️ supprimer."],
     ]],
     ['🏜️ Deep Desert', [
         ['carte', "La carte de la semaine : épice, filons, grottes, labos, schémas uniques. Avec l'option `plan`, où tombe un schéma unique cette semaine."],

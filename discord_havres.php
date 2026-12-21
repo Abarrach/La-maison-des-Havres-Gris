@@ -36,7 +36,7 @@ const HAVRES_SAISIE  = 'havres_saisie:';  // formulaire d'une famille qui demand
 function havres_familles(): array {
     return [
         'sortie'   => ['label' => 'Nouvelle sortie',   'emoji' => '📅', 'cmd' => 'sortie',   'sub' => 'creer'],
-        'commande' => ['label' => 'Commande de craft', 'emoji' => '🛠️', 'cmd' => 'commande', 'sub' => 'creer'],
+        'commande' => ['label' => 'Commandes de craft','emoji' => '🛠️', 'cmd' => 'commande', 'sub' => 'creer'],
         'carte'    => ['label' => 'Carte DD',          'emoji' => '🏜️', 'cmd' => 'carte'],
         'objet'    => ['label' => 'Fiche objet',       'emoji' => '🔎', 'cmd' => 'objet', 'saisie' => 'nom',
                        'titre' => 'Fiche objet', 'question' => 'Quel objet ?', 'exemple' => 'Ceinture Elohim, Fusil laser…'],

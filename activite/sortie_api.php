@@ -10,6 +10,7 @@
 //  GET  ?action=image&f=<fichier>      bannière (epice/img/), relayée : l'Activité
 //                                      ne voit que ce dossier-ci
 //  POST ?action=contexte  {jeton}      qui je suis, d'où je viens (salon, mode)
+//  POST ?action=sorties   {jeton}      les sorties à venir ou en cours (écran d'accueil)
 //  POST ?action=creer     {jeton, …}   crée la sortie et poste l'encart
 //  POST ?action=voir      {jeton, id}  une sortie : inscrits (avatars), ma réponse,
 //                                      composition (épice), droit de la modifier
@@ -256,6 +257,25 @@ function api_salon(array $u, $demande): array {
     return ['id' => $id, 'nom' => (string)($c['name'] ?? '')];
 }
 
+// Début et fin d'une sortie, en horodatages. Même règle que sortie_end_ts() du script de
+// purge (epice/discord_sortie_cleanup.php) : durée « 8 » ou « 2h30 », 4 h si absente ou
+// illisible. Sans heure, la journée entière. Sans date lisible : null (pas listée).
+const API_DUREE_DEFAUT_H = 4;
+function api_horaires(array $s, DateTimeZone $tz): ?array {
+    $date = trim((string)($s['date'] ?? ''));
+    $heure = trim((string)($s['heure'] ?? ''));
+    $sansHeure = !preg_match('/^\d{2}:\d{2}$/', $heure);
+    $dt = DateTime::createFromFormat('!Y-m-d H:i', $date . ' ' . ($sansHeure ? '00:00' : $heure), $tz);
+    if (!($dt instanceof DateTime)) return null;
+    if ($sansHeure) return [$dt->getTimestamp(), $dt->getTimestamp() + 86400];
+    $d = trim((string)($s['duree'] ?? ''));
+    $h = API_DUREE_DEFAUT_H;
+    if (ctype_digit($d) && $d !== '') $h = (float)$d;
+    elseif (preg_match('/^(\d+)\s*h\s*(\d+)?$/i', $d, $m)) $h = (float)$m[1] + (isset($m[2]) && $m[2] !== '' ? ((int)$m[2]) / 60 : 0);
+    elseif (preg_match('/^\d+(?:[.,]\d+)?$/', $d)) $h = (float)str_replace(',', '.', $d);
+    return [$dt->getTimestamp(), $dt->getTimestamp() + (int)round($h * 3600)];
+}
+
 // L'écriture a échoué : droits (le plus courant après un dépôt WinSCP) ou verrou pris.
 // Le message dit lequel, avec le chemin relatif au site, pour corriger sans lire les journaux.
 function api_echec_ecriture(string $fichier) {
@@ -355,6 +375,49 @@ if ($action === 'contexte') {
         'sortie_id' => $lan ? (string)($lan['sortie_id'] ?? '') : '',
         'salon' => api_salon($u, $in['channel_id'] ?? ''),
     ]);
+}
+
+// Écran d'accueil : les sorties pas encore terminées, des deux stores (épice dans
+// debriefs.json, le reste dans discord_sorties.json), les plus proches d'abord. On n'y
+// montre QUE ce que l'encart du salon montre déjà à tous (activité, date, nombre
+// d'inscrits) et la réponse de l'appelant : aucune liste de noms, l'activité de chacun
+// reste l'affaire des admins (doctrine du site).
+const API_SORTIES_MAX = 30;
+if ($action === 'sorties') {
+    $u = api_utilisateur($in);
+    $tz = new DateTimeZone(API_FUSEAU);
+    $now = time();
+    $liste = [];
+    foreach ([read_data()['sorties'] ?? [], read_dstore()['sorties'] ?? []] as $lot) {
+        foreach ((array)$lot as $s) {
+            if (!is_array($s) || !preg_match('/^sortie_\d+$/', (string)($s['id'] ?? ''))) continue;
+            if (!in_array((string)($s['statut'] ?? 'ouverte'), ['', 'ouverte'], true)) continue;
+            if (!empty($s['discord']['cleaned'])) continue;      // encart déjà retiré du salon
+            $h = api_horaires($s, $tz);
+            if (!$h || $h[1] <= $now) continue;
+            $stype = (string)($s['type'] ?? 'epice');
+            $t = sortie_type($stype);
+            $presents = 0; $peutEtre = 0; $moi = null;
+            foreach ($s['signups'] ?? [] as $su) {
+                $st = (string)($su['statut'] ?? 'present');
+                if ($st === 'present') $presents++;
+                if ($st === 'maybe') $peutEtre++;
+                if ((string)($su['id'] ?? '') === $u['id']) {
+                    $p = (string)($su['poste'] ?? '');
+                    $moi = ['statut' => $st, 'poste' => $p !== '' ? (string)(postes_all($stype)[$p] ?? '') : ''];
+                }
+            }
+            $liste[] = [
+                'id' => (string)$s['id'], 'type' => $stype, 'label' => $t['label'], 'icon' => $t['icon'],
+                'titre' => (string)($s['titre'] ?? ''), 'date' => (string)($s['date'] ?? ''), 'heure' => (string)($s['heure'] ?? ''),
+                'duree' => fmt_duree($s['duree'] ?? ''), 'image' => api_banniere($stype), 'site' => !empty($t['site']),
+                'debut' => $h[0], 'en_cours' => $h[0] <= $now,
+                'presents' => $presents, 'peut_etre' => $peutEtre, 'moi' => $moi,
+            ];
+        }
+    }
+    usort($liste, function ($a, $b) { return $a['debut'] <=> $b['debut']; });
+    api_out(200, ['sorties' => array_slice($liste, 0, API_SORTIES_MAX), 'maintenant' => $now]);
 }
 
 if ($action === 'creer') {

@@ -11,7 +11,7 @@
 // (epice/raid-auto.js, epice/raid-groups.js), relayés par sortie_api.php : une seule
 // source, la proposition faite ici est celle que ferait le site.
 
-import { api } from './discord.js?v=17';
+import { api } from './discord.js?v=18';
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -156,6 +156,11 @@ const AIDE_POSTE = {
 export async function demarrerFiche(conteneur, contexte, id) {
   racine = conteneur;
   ctx = contexte;
+  // Remontée sur une autre sortie (tuile de l'accueil) : rien de la précédente ne reste.
+  if ((id || '') !== sortieId) {
+    D = null; compos = {}; cren = 0; sales.clear(); choix = null; paletteOuverte = null; paramsTouches.clear();
+    apercu = '';
+  }
   sortieId = id || '';
   await charger();
 }

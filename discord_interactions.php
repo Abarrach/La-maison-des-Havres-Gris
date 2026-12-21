@@ -20,6 +20,8 @@
 //   - /objet, clic droit « Fiches objets », objet_pub: → discord_objet.php (fiches d'objets)
 //   - /decret + menu decret_choix   → discord_decret.php        (sondage des décrets du Landsraad)
 //   - /aide, clic droit « Aide du bot », aide_pub → discord_aide.php (tout ce que sait faire le bot)
+//   - /havres + composants havres: / havres_ → discord_havres.php (le menu de tout le bot ; ses
+//     boutons REJOUENT les commandes ci-dessus par detect_route() et $DISPATCH_FICHIERS)
 //
 //  Sécurité : chaque requête Discord est signée. On refuse (401)
 //  tout ce qui n'est pas signé correctement. La clé publique est
@@ -118,6 +120,7 @@ function detect_route(array $body): ?string {
         if ($name === 'plan')     return 'plan';
         if ($name === 'carte')    return 'carte';
         if ($name === 'decret')   return 'decret';
+        if ($name === 'havres')   return 'havres';
         if ($name === 'aide' || $name === 'Aide du bot') return 'aide';   // + clic droit sur un membre
         // `/objet` et le clic droit « Fiches objets » (commande de message, data.type 3).
         if ($name === 'objet' || $name === 'Fiches objets') return 'objet';
@@ -132,6 +135,8 @@ function detect_route(array $body): ?string {
         if (strpos($cid, 'decret_') === 0) return 'decret';
         // Bouton « Publier dans le salon » de /aide (cf. discord_aide.php).
         if (strpos($cid, 'aide_') === 0) return 'aide';
+        // Menu /havres : ses boutons (havres:<famille>) et sa saisie (havres_saisie:<famille>).
+        if (strpos($cid, 'havres:') === 0 || strpos($cid, 'havres_') === 0) return 'havres';
         // Paris des tournois PvP (cf. epice/discord_paris.php) : boutons du message de
         // paris (tpari:, tparimes:) et son formulaire (tparim:). Les messages déjà
         // postés gardent ces boutons : ne jamais retirer ces préfixes.
@@ -200,43 +205,24 @@ dispatcher_log('type=' . $type
 // (elle vient d'être validée ici). Voir epice/discord_sortie.php pour l'usage.
 define('DUNE_INTERACTIONS_DISPATCHED', true);
 
-if ($route === 'sortie') {
-    require __DIR__ . '/epice/discord_sortie.php';
-    exit;
-}
+// Route → fichier du handler. Une seule table : discord_havres.php s'en sert aussi pour
+// rejouer une commande depuis un bouton de son menu (même handler, même réponse).
+// Chaque handler s'exécute à l'inclusion et lit $CFG, $body, $raw (et souvent $type)
+// dans CE scope : l'inclusion doit donc rester au niveau du fichier, jamais dans une fonction.
+$DISPATCH_FICHIERS = [
+    'sortie'   => '/epice/discord_sortie.php',
+    'commande' => '/discord_commande.php',
+    'plan'     => '/discord_plan.php',
+    'carte'    => '/discord_carte.php',
+    'objet'    => '/discord_objet.php',
+    'decret'   => '/discord_decret.php',
+    'aide'     => '/discord_aide.php',
+    'paris'    => '/epice/discord_paris.php',
+    'havres'   => '/discord_havres.php',
+];
 
-if ($route === 'commande') {
-    require __DIR__ . '/discord_commande.php';
-    exit;
-}
-
-if ($route === 'plan') {
-    require __DIR__ . '/discord_plan.php';
-    exit;
-}
-
-if ($route === 'carte') {
-    require __DIR__ . '/discord_carte.php';
-    exit;
-}
-
-if ($route === 'objet') {
-    require __DIR__ . '/discord_objet.php';
-    exit;
-}
-
-if ($route === 'decret') {
-    require __DIR__ . '/discord_decret.php';
-    exit;
-}
-
-if ($route === 'aide') {
-    require __DIR__ . '/discord_aide.php';
-    exit;
-}
-
-if ($route === 'paris') {
-    require __DIR__ . '/epice/discord_paris.php';
+if ($route !== null && isset($DISPATCH_FICHIERS[$route])) {
+    require __DIR__ . $DISPATCH_FICHIERS[$route];
     exit;
 }
 

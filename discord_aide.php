@@ -24,6 +24,9 @@
 // « nom sous-commande » ; « @Nom » = commande de message (clic droit), qu'on ne peut
 // pas mentionner. Ajouter une commande au bot = lui écrire sa ligne ici.
 const AIDE_FAMILLES = [
+    ['🏛️ Tout en un', [
+        ['havres', "Le menu de tout le bot, rien qu'à toi : un bouton par fonction, et l'interface de la guilde ouverte dans Discord (carte, sorties à venir, nouvelle activité)."],
+    ]],
     ['📅 Sorties', [
         ['sortie creer',   "Annoncer une sortie (épice, labo, Landsraad, PvP…) : activité, date, puis chacun s'inscrit par poste avec les boutons de l'annonce."],
         ['sortie panneau', "*(staff)* Poster le panneau de création à épingler : une sortie se crée ensuite en un clic."],

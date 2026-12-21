@@ -220,6 +220,7 @@ Le bot a désormais huit points d'entrée, que personne ne connaît tous : `/aid
 - **Clic droit « Aide du bot »** (commande de membre) : clic droit sur un membre → **Applications → Aide du bot**, la même aide en privé. Discord ne sait pas limiter une commande de membre au profil du bot : elle apparaît sur **tous** les membres et répond pareil quel que soit le membre visé. Le bot étant « hors ligne » (endpoint, pas de passerelle), il n'est pas toujours visible dans la liste des membres des gros serveurs : on le trouve en cliquant sur son nom au-dessus d'un de ses messages. Masquée dans l'aide elle-même (`AIDE_MASQUEES`).
 - **📢 Publier dans le salon** : la même aide en public, pour l'épingler dans un salon d'accueil. **Réservé aux admins et modérateurs** (droit Discord « Administrateur » ou « Gérer les messages » dans le salon), pour que chacun ne la reposte pas : le bouton n'est montré qu'à eux, et le droit est revérifié au clic. Bouton 🌐 vers le site.
 - **Ajouter une commande au bot = lui écrire sa ligne** dans `AIDE_FAMILLES`, en tête de `discord_aide.php`.
+- **`/havres`** (2026-12-21) : le menu en boutons de tout le bot, et l'accès à l'Activité. Voir « `/havres` » dans la partie Activité Discord.
 - **Fichiers** : `discord_aide.php`, route `aide` dans `discord_interactions.php` (noms `aide` et `Aide du bot`, préfixe `aide_`), `discord_register_aide.php` (enregistre les deux). **Mise en service** : déployer ces trois fichiers, puis ouvrir `discord_register_aide.php` (POST, n'efface pas les autres commandes).
 - Testé en local : rendu sur une liste de commandes semblable à la prod (sans `/plan`, plus une commande inconnue), rendu sans Discord, chemin complet `/aide` et Publier (78 ms avec un refus de Discord, rien mis en cache dans ce cas). Pas encore testé contre le vrai Discord.
 
@@ -2737,9 +2738,10 @@ proxy de Discord comme il bloque le serveur). Tant que la carte de la semaine n'
 l'Activité montre la précédente avec un bandeau d'avertissement.
 
 **Fichiers** (dossier `activite/`, autonome) :
-- `index.html` : la coquille (barre, deux vues : « Carte DD » et « Nouvelle activité ») ;
-- `carte.js` : la vue carte ; `sortie.js` + `sortie.css` : la vue de création ; `discord.js` : connexion au SDK ;
-- `sortie_api.php` : catalogue, bannières relayées, contexte du lancement, création (voir plus bas) ;
+- `index.html` : la coquille (barre, quatre vues : « Accueil », « Carte DD », « Nouvelle activité », « Sortie ») ;
+- `accueil.js` + `accueil.css` : l'accueil (raccourcis, sorties à venir — voir « `/havres` » plus bas) ;
+- `carte.js` : la vue carte ; `sortie.js` + `sortie.css` : la vue de création ; `fiche.js` + `fiche.css` : une sortie ; `discord.js` : connexion au SDK ;
+- `sortie_api.php` : catalogue, bannières relayées, contexte du lancement, sorties à venir, création (voir plus bas) ;
 - `releve.php` : le relevé en JSON, `?img=1` pour l'image ;
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
@@ -2930,6 +2932,58 @@ Les pannes partent en 424 avec le message en JSON. « secret refusé » (401 de 
   avec `entree.js` = `export { DiscordSDK } from '@discord/embedded-app-sdk';` (remettre l'en-tête de licence) ;
 - Phoenix, le nouveau client Discord en Rust (accès anticipé Nitro, décembre 2026) : support des Activités non vérifié.
 
+### `/havres` : tout le bot derrière une seule commande, et l'accueil de l'Activité (2026-12-21)
+
+Demande de l'utilisateur : « une commande avec une interface pour tous les bots ». Il n'y a déjà
+qu'**un** bot (une application Discord, un seul point d'entrée `discord_interactions.php`) ; ce
+qui manquait, c'était une porte d'entrée unique pour les membres, qui ne retiennent pas sept
+commandes et deux clics droits.
+
+**`/havres`** (`discord_havres.php`, enregistrée par `discord_register_havres.php`) répond un
+**menu privé** en boutons :
+- **🧭 Ouvrir l'interface** (bleu, seulement si `activite_sorties` est activé) : lance l'Activité
+  sur son **Accueil** (lancement noté en mode `accueil` dans `activite_lancements.json`) ;
+- 🌐 Le site ;
+- 📅 Nouvelle sortie · 🛠️ Commande de craft · 🏜️ Carte DD · 🔎 Fiche objet · 🏛️ Décrets · ❓ Aide.
+
+Choix de l'utilisateur : **le menu d'abord**, l'Activité à un clic (et pas `/havres` qui ouvrirait
+directement l'Activité) : les commandes, les fiches objets et les décrets n'ont pas encore de vue
+dans l'Activité, le menu reste donc le seul endroit où TOUT est. Les commandes habituelles restent.
+
+**Les boutons REJOUENT les commandes existantes**, rien n'est recopié : `havres_rejouer()` réécrit
+l'interaction du bouton en interaction de commande (type 2, `data.name`, sous-commande, options)
+en gardant id, jeton, membre, salon ; puis le handler de la commande est inclus par la table
+**`$DISPATCH_FICHIERS`** du dispatcher (même table pour le routage normal) et `detect_route()`.
+Même code, mêmes droits, même réponse que la commande tapée. Discord accepte d'un bouton les
+réponses 4, 5, 9 et 12 ; seule limite : un formulaire ne peut pas répondre par un formulaire,
+d'où **Fiche objet** qui demande le nom d'abord (`havres_saisie:objet`) puis rejoue `/objet nom:…`.
+Une famille de plus = une ligne dans `havres_familles()`.
+⚠ Les handlers lisent `$body`, `$raw` (le bot des sorties redécode `$raw`) et `$type` dans le
+scope du dispatcher : la réécriture les remplace TOUS LES TROIS, et l'inclusion se fait au niveau
+du fichier, jamais dans une fonction.
+
+**Accueil de l'Activité** (`activite/accueil.js` + `accueil.css`, nouvel onglet 🏠) : écran par
+défaut quand l'Activité n'est pas lancée par `/sortie creer` ou un bouton « Ouvrir » (donc aussi
+depuis le lanceur d'Activités de Discord, qui ouvrait avant la carte). Deux raccourcis (Carte du
+Désert profond, Nouvelle activité) et les **sorties à venir ou en cours** (`sortie_api.php?action=sorties`,
+les deux stores, fin = même règle que la purge : durée ou 4 h, sans heure = journée ; les encarts
+déjà purgés exclus ; 30 au plus). Une tuile ouvre la vue « Sortie » ; une autre tuile remonte la vue
+sur l'autre sortie (`demarrerFiche` remet son état à zéro). Doctrine respectée : pour chaque sortie,
+seulement ce que l'encart montre déjà à tous (activité, date, nombres d'inscrits) et la réponse de
+la personne elle-même, jamais de noms.
+
+**Vérifié** : `php -d extension=sodium tools/test_havres.php` (26 vérifications) monte une copie
+des handlers, lance le serveur intégré de PHP et lui envoie des interactions **signées** comme
+Discord : menu, chaque bouton = la réponse de sa commande, Fiche objet en deux temps, Activité
+coupée (pas de bouton d'interface, sélecteur du bot pour Nouvelle sortie). L'extension sodium
+n'est pas chargée par défaut dans `C:\php` : d'où le `-d extension=sodium`. Accueil vu au banc
+local (`?essai_jeton=`, sorties fictives : en cours, à venir, passée et purgée exclues ; bureau et
+téléphone) ; un compte HORS de l'équipe de l'application a bien pu ouvrir l'Activité sur le Discord
+de test (essai de l'utilisateur, 2026-12-21) : elle est donc utilisable par tous les membres.
+
+**Mise en route** : déposer les fichiers, puis ouvrir une fois `discord_register_havres.php` dans
+le navigateur (POST, n'efface rien) ; `Ctrl+R` dans Discord pour voir `/havres`.
+
 ## Stack Technique
 
 | Couche | Technologies |
@@ -2994,6 +3048,8 @@ DuneMap/
 ├── discord_register_decret.php # Déclare /decret (POST, à lancer une fois)
 ├── discord_aide.php      # /aide : tout ce que sait faire le bot, commandes cliquables
 ├── discord_register_aide.php # Déclare /aide (POST, à lancer une fois)
+├── discord_havres.php    # /havres : le menu de tout le bot (boutons qui rejouent les commandes) + Activité
+├── discord_register_havres.php # Déclare /havres (POST, à lancer une fois)
 ├── landsraad_decrets.json # Décrets du Landsraad dataminés (tools/build_landsraad_decrets.js)
 │
 # Collecte & archivage (sur le serveur, hors DuneMap/)

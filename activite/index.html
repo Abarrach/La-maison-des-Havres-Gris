@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Havres Gris — dans Discord</title>
 <!--
-  Activité Discord : le portail des Havres Gris ouvert DANS Discord. Deux vues :
-  « Carte DD » (carte.js, la carte du Désert profond de la semaine) et « Nouvelle
-  activité » (sortie.js, créer une sortie, ouverte d'office par /sortie creer). Servie par le proxy de Discord (https://<app_id>.discordsays.com/) avec
+  Activité Discord : le portail des Havres Gris ouvert DANS Discord. Quatre vues :
+  « Accueil » (accueil.js, raccourcis et sorties à venir : ouverte par le menu /havres et
+  par le lancement depuis Discord), « Carte DD » (carte.js, la carte du Désert profond de
+  la semaine), « Nouvelle activité » (sortie.js, créer une sortie, ouverte d'office par
+  /sortie creer) et « Sortie » (fiche.js, une sortie existante). Servie par le proxy de Discord (https://<app_id>.discordsays.com/) avec
   ce dossier pour racine : tout ce que la page charge est donc ici, en chemins
   relatifs (police, SDK, données). Hors Discord, la même page s'ouvre en aperçu
   dans un navigateur, sans identification. Voir README.md, « Activité Discord ».
@@ -143,13 +145,15 @@ span[data-tip], div[data-tip] { cursor: help; }
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=17">
-<link rel="stylesheet" href="fiche.css?v=17">
+<link rel="stylesheet" href="sortie.css?v=18">
+<link rel="stylesheet" href="fiche.css?v=18">
+<link rel="stylesheet" href="accueil.css?v=18">
 </head>
 <body>
 <header class="barre">
   <div class="marque">HAVRES GRIS</div>
   <nav class="vues" aria-label="Vues">
+    <button type="button" data-vue="accueil">🏠 Accueil</button>
     <button type="button" data-vue="carte">🗺️ Carte DD</button>
     <button type="button" data-vue="sortie">＋ Nouvelle activité</button>
     <button type="button" data-vue="fiche" hidden>📋 Sortie</button>
@@ -190,6 +194,7 @@ span[data-tip], div[data-tip] { cursor: help; }
   </div>
 </section>
 
+<section class="vue-page" id="vue-accueil" hidden></section>
 <section class="vue-page" id="vue-sortie" hidden></section>
 <section class="vue-page" id="vue-fiche" hidden></section>
 
@@ -197,11 +202,12 @@ span[data-tip], div[data-tip] { cursor: help; }
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=17';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=17';
-import { demarrerSortie, majContexte } from './sortie.js?v=17';
-import { demarrerFiche } from './fiche.js?v=17';
-import './infobulle.js?v=17';
+import { connecter, dansDiscord, api } from './discord.js?v=18';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=18';
+import { demarrerSortie, majContexte } from './sortie.js?v=18';
+import { demarrerFiche } from './fiche.js?v=18';
+import { demarrerAccueil } from './accueil.js?v=18';
+import './infobulle.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -211,14 +217,22 @@ let sortieMontee = false;
 let ficheId = '';               // sortie ouverte par le bouton « Ouvrir » d'un encart
 let ficheMontee = false;
 
-function montrer(vue) {
-  for (const v of ['carte', 'sortie', 'fiche']) $('vue-' + v).hidden = v !== vue;
+// id : pour « fiche », la sortie à ouvrir (une tuile de l'accueil). Une autre sortie que
+// celle déjà montée la remonte ; l'onglet « Sortie » apparaît dès qu'une sortie est ouverte.
+function montrer(vue, id) {
+  if (vue === 'fiche' && id && id !== ficheId) { ficheId = id; ficheMontee = false; }
+  for (const v of ['accueil', 'carte', 'sortie', 'fiche']) $('vue-' + v).hidden = v !== vue;
   document.querySelectorAll('.vues button').forEach(b => {
     if (b.dataset.vue === vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  // Redessinée à chaque passage : la liste des sorties a pu changer entre-temps.
+  if (vue === 'accueil') demarrerAccueil($('vue-accueil'), ctx, montrer);
   if (vue === 'carte') demarrerCarte().then(montrerCarte);
   if (vue === 'sortie' && !sortieMontee) { sortieMontee = true; demarrerSortie($('vue-sortie'), ctx); }
-  if (vue === 'fiche' && !ficheMontee) { ficheMontee = true; demarrerFiche($('vue-fiche'), ctx, ficheId); }
+  if (vue === 'fiche') {
+    document.querySelector('[data-vue="fiche"]').hidden = false;
+    if (!ficheMontee) { ficheMontee = true; demarrerFiche($('vue-fiche'), ctx, ficheId); }
+  }
 }
 document.querySelectorAll('.vues button').forEach(b => b.onclick = () => montrer(b.dataset.vue));
 
@@ -241,7 +255,8 @@ function dessinerPresents(liste) {
 }
 
 // ---- Démarrage : on sait quelle vue ouvrir une fois Discord connecté (lancement par
-// /sortie → « Nouvelle activité »). Hors Discord, ?vue=sortie ouvre la création en aperçu.
+// /sortie → « Nouvelle activité », bouton Ouvrir d'un encart → « Sortie », sinon l'accueil).
+// Hors Discord, ?vue=carte|sortie ouvre cette vue en aperçu.
 (async () => {
   const demandee = new URLSearchParams(location.search).get('vue');
   // Banc d'essai local seulement : ?essai_jeton=… tient lieu d'identification Discord.
@@ -249,11 +264,10 @@ function dessinerPresents(liste) {
   if (essai) {
     ctx = { jeton: essai, user: null, channelId: '' };
     ficheId = new URLSearchParams(location.search).get('id') || '';
-    if (demandee === 'fiche') document.querySelector('[data-vue="fiche"]').hidden = false;
-    montrer(demandee || 'carte'); majContexte(ctx); return;
+    montrer(demandee || 'accueil'); majContexte(ctx); return;
   }
-  if (!dansDiscord()) { montrer(demandee === 'sortie' ? 'sortie' : 'carte'); bandeau('Aperçu hors Discord'); return; }
-  let vue = 'carte';
+  if (!dansDiscord()) { montrer(['carte', 'sortie'].includes(demandee) ? demandee : 'accueil'); bandeau('Aperçu hors Discord'); return; }
+  let vue = 'accueil';
   try {
     ctx = await connecter(dessinerPresents);
     if (ctx && ctx.jeton) {

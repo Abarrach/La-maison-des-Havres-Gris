@@ -65,9 +65,9 @@ function havres_menu(array $CFG): array {
     foreach (array_chunk($boutons, 3) as $rang) $lignes[] = ['type' => 1, 'components' => $rang];
 
     $desc = ($activite
-            ? "🧭 **Ouvrir l'interface** : la carte du Désert profond, les sorties à venir et la création d'activité, en grand, dans Discord.\n"
-            : '')
-          . "Les autres boutons lancent la commande du bot, comme si tu l'avais tapée.";
+            ? "🧭 **Ouvrir l'interface** : tout en grand, dans Discord : carte du Désert profond, sorties à venir, commandes de craft, fiches objets, décrets du Landsraad.\n"
+            . "Les autres boutons ouvrent directement leur page (l'aide répond ici)."
+            : "Les boutons lancent la commande du bot, comme si tu l'avais tapée.");
     return [
         'flags'      => 64,
         'embeds'     => [[

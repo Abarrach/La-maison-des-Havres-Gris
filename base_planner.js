@@ -12,8 +12,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // ?v= : cache-busting. Bump à chaque modif des modules pour forcer le rechargement
 // (sinon le navigateur sert l'ancienne version mise en cache).
-import { createEngine, M, costMatch, typeMatch } from './planner_socket_engine.js?v=lot54polaire';
-import { createMeshFactory } from './planner_mesh.js?v=lot54polaire';
+import { createEngine, M, costMatch, typeMatch, j as tournerLocal } from './planner_socket_engine.js?v=lot62penta';
+import { createMeshFactory } from './planner_mesh.js?v=lot77metal';
+import { creerCalquePentashield, champsPentashield, PENTA_MAX } from './planner_pentashield.js?v=lot65trace';
+import { GALERIE as GALERIE_GABARITS, piecesGalerie, tournerPieces, recentrer as recentrerGabarit } from './planner_blueprints.js?v=lot68planches';
 
 // ============================================================
 // MOTEUR — bascule ancien (géométrie+grille) / nouveau (sockets+meshes réels)
@@ -25,7 +27,7 @@ const WORLD_PER_CM = 1 / CM_PER_CELL;// monde uniforme : 1 unité = 1 cellule (5
 // Accès catalogue normalisé pour le moteur (champs camelCase attendus)
 const engineGetPiece = id => state.piecesById.get(id);
 const socketEngine = createEngine(engineGetPiece);
-const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM });
+const meshFactory  = createMeshFactory({ getPiece: engineGetPiece, modelsBase: 'models/', scale: WORLD_PER_CM, modelesVersion: 'peintures2', metal: true });
 
 // ============================================================
 // CONSTANTES
@@ -212,6 +214,15 @@ const state = {
 };
 
 // ============================================================
+// ÉVÉNEMENTS POUR L'INTERFACE (planner_ui.js : accueil, didacticiel, ligne d'état,
+// brouillon). Le moteur ne fait que PRÉVENIR ; il ne dépend jamais de l'interface.
+// ============================================================
+function bpEmit(nom, detail) {
+  try { document.dispatchEvent(new CustomEvent('bp:' + nom, { detail: detail || {} })); }
+  catch (e) { console.warn('[bp:' + nom + ']', e); }
+}
+
+// ============================================================
 // THREE.JS GLOBALS
 // ============================================================
 // Dernier état fantôme (pour re-render ghost au keydown R pendant drag)
@@ -224,6 +235,12 @@ let raycaster, mouseNDC;
 let groundPlane;
 let claimGroup;
 let ghostMesh    = null;
+let calquePenta  = null;   // champs de pentashield fusionnés (planner_pentashield.js)
+let gabarit      = null;   // blueprint en fond : { id, nom, base, rotation, pieces, cx, cy, floor, epingle }
+let gabaritObj   = null;   // son calque Three
+let gabaritOpacite = 0.35;
+let panneauGabarit = false;
+let signaturePenta = '';
 let hoverHelper  = null;   // indicateur sur l'edge/corner/cell ciblé
 const placedMeshes = new Map();  // itemId → mesh
 
@@ -278,7 +295,23 @@ function setText(el, v) { if (el) el.textContent = v; }
 // ============================================================
 const HISTORY_MAX = 50;
 
+// Lot d'historique : les entrées poussées pendant enLot(fn) n'en font qu'UNE (une action sur
+// toute une sélection = un seul Ctrl+Z, quelle que soit sa taille).
+let histLot = null;
+function enLot(fn) {
+  if (histLot) { fn(); return; }
+  histLot = [];
+  try { fn(); } finally {
+    const lot = histLot; histLot = null;
+    if (lot.length === 1) pushHistory(lot[0].undo, lot[0].redo);
+    else if (lot.length) pushHistory(
+      () => { for (let i = lot.length - 1; i >= 0; i--) lot[i].undo(); },
+      () => { for (const e of lot) e.redo(); },
+    );
+  }
+}
 function pushHistory(undoFn, redoFn) {
+  if (histLot) { histLot.push({ undo: undoFn, redo: redoFn }); return; }
   bpSetDirty(true);                       // toute pose/suppression/rotation = plan modifié
   // Supprime le stack redo si on est en milieu d'historique
   state.history.splice(state.histFront + 1);
@@ -291,6 +324,7 @@ function pushHistory(undoFn, redoFn) {
     state.histFront++;
   }
   bpRefreshSummary();   // synthèse à jour si le panneau est ouvert
+  bpEmit('modif');
 }
 function undoAction() {
   if (state.histFront < 0) return;
@@ -298,6 +332,7 @@ function undoAction() {
   state.histFront--;
   bpSetDirty(true);
   bpRefreshSummary();
+  bpEmit('modif');
 }
 function redoAction() {
   if (state.histFront >= state.history.length - 1) return;
@@ -305,6 +340,7 @@ function redoAction() {
   state.history[state.histFront].redo();
   bpSetDirty(true);
   bpRefreshSummary();
+  bpEmit('modif');
 }
 
 // Réinjecte un item précédemment supprimé (pour undo place / redo remove)
@@ -361,8 +397,11 @@ async function init() {
   updateFloorVisibility();
   updateFloorBadges();
   applySolidView();     // mode solide actif par défaut → bouton actif + rendu opaque
+  setCameraMode('persp');   // refonte 2026-12 : on arrive en 3D (la vue de dessus reste sur V)
+  resetView();
   hideHint();
   animate();
+  bpEmit('pret');
 }
 
 document.addEventListener('DOMContentLoaded', init);
@@ -381,7 +420,7 @@ const EXCLUDED_PIECE_IDS = new Set([
 ]);
 
 async function loadCatalog() {
-  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot54polaire' : PIECES_JSON_URL;
+  const url = ENGINE === 'sockets' ? 'planner_pieces.json?v=lot62penta' : PIECES_JSON_URL;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('pieces ' + resp.status);
   const piecesData = await resp.json();
@@ -414,6 +453,10 @@ async function loadCatalog() {
   state.piecesById = new Map();
   for (const p of state.pieces) state.piecesById.set(p.id, p);
 }
+
+/** Catégorie du filtre de la palette : les pentashields se posent comme un mur ou un plancher
+ *  (catégorie walls / floors, dont dépend toute la pose) mais se rangent dans les Utilitaires. */
+function categorieMenu(p) { return p.is_pentashield ? 'utilities' : getEffectiveCategory(p); }
 
 /** Catégorie "comme dans le jeu", dérivée du group (fiable) plutôt que du champ dataminé. */
 function deriveGameCategory(p) {
@@ -475,6 +518,8 @@ function setupScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(themeScene().fond);
   scene.fog = new THREE.Fog(themeScene().fond, 80, 200);
+  calquePenta = creerCalquePentashield({ THREE, meshFactory, echelle: WORLD_PER_CM });
+  scene.add(calquePenta.groupe);
 }
 function setupRenderer() {
   const w = dom.container.clientWidth;
@@ -559,6 +604,7 @@ function setupControls() {
   // (sinon Ctrl+molette zoome ET tourne en même temps en mode 3D).
   orbitControls.enableZoom = false;
   orbitControls.update();
+  orbitControls.addEventListener('end', () => bpEmit('orbite'));
 }
 
 // ============================================================
@@ -648,6 +694,14 @@ function screenToWorld(clientX, clientY) {
   const hits = raycaster.intersectObject(groundPlane);
   return hits.length > 0 ? hits[0].point : null;
 }
+// Pièces que la souris peut toucher : visibles, et pas estompées par la coupe de pose. Three.js
+// ne regarde pas `visible` quand il lance un rayon : sans ce filtre, la visée touchait les étages
+// masqués au-dessus de l'onglet courant (ghost cherché ailleurs que sous le curseur).
+function meshesTouchables() {
+  const out = [];
+  for (const m of placedMeshes.values()) if (m.visible && !m.userData.coupe) out.push(m);
+  return out;
+}
 function raycastPlacedMeshes(clientX, clientY) {
   const rect = renderer.domElement.getBoundingClientRect();
   mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
@@ -655,7 +709,7 @@ function raycastPlacedMeshes(clientX, clientY) {
   raycaster.setFromCamera(mouseNDC, activeCam);
   // RÉCURSIF : en mode sockets les pièces sont des Group (vrai mesh glb en sous-objets),
   // sans géométrie propre → un raycast non-récursif ne touchait jamais rien.
-  const hits = raycaster.intersectObjects(Array.from(placedMeshes.values()), true);
+  const hits = raycaster.intersectObjects(meshesTouchables(), true);
   if (!hits.length) return null;
   // Le ray touche un sous-mesh : remonter jusqu'au groupe porteur de l'itemId.
   let o = hits[0].object;
@@ -1751,8 +1805,36 @@ function buildMeshForPiece(piece, item) {
 // ============================================================
 // VISIBILITÉ PAR ÉTAGE — opacité, overlay doré N-1
 // ============================================================
+// ── Coupe pendant la pose (2026-12-19) ──
+// La vue solide (active par défaut) montre tous les étages opaques, quel que soit l'onglet. En
+// posant au RDC d'une tour, le fantôme naissait DANS la tour, invisible, et la visée touchait le
+// haut de la tour (« la pièce est choisie, rien n'apparaît, impossible de poser »). Tant qu'une
+// pièce est armée, les étages AU-DESSUS de l'onglet courant passent en quasi-transparence, et la
+// visée les traverse (socketCursorCm). Hors pose, la vue solide reste entière.
+const OPACITE_COUPE = 0.12;
+function appliquerCoupe() {
+  const arme = state.solidView && !!(state.activePieceId || state.dragPieceId);
+  const cur = state.currentFloor || 0;
+  for (const mesh of placedMeshes.values()) {
+    if (!mesh.userData.socket) continue;
+    const voulu = arme && (mesh.userData.floorZ ?? 0) > cur;
+    if (voulu === !!mesh.userData.coupe) continue;
+    mesh.userData.coupe = voulu;
+    const op = voulu ? OPACITE_COUPE : 1;
+    if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) { meshFactory.couleursDesSommets(mesh, op); continue; }
+    mesh.traverse(o => { if (o.isMesh && o.material) {
+      o.material.transparent = op < 1; o.material.opacity = op; o.material.depthWrite = op >= 0.2; o.material.needsUpdate = true;
+    }});
+  }
+}
+/** Après une remise à plat des matériaux (vue solide, stabilité) : la coupe est à réappliquer. */
+function reappliquerCoupe() {
+  for (const mesh of placedMeshes.values()) mesh.userData.coupe = false;
+  appliquerCoupe();
+}
+
 function updateFloorVisibility() {
-  if (state.solidView) return;   // vue solide gère elle-même l'opacité
+  if (state.solidView) { appliquerCoupe(); return; }   // vue solide : tout opaque, sauf la coupe de pose
   const cur   = state.currentFloor;
   const selId = state.selectedItemId;
   for (const [itemId, mesh] of placedMeshes) {
@@ -1765,10 +1847,12 @@ function updateFloorVisibility() {
       const ft = mesh.userData.floorTop ?? fz;
       if (fz > cur) { mesh.visible = false; continue; }    // entièrement au-dessus
       mesh.visible = true;
+      mesh.userData.coupe = false;
       const op = (cur <= ft) ? 1 : 0.28;                   // dans le span = opaque, sinon estompé
       if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) { meshFactory.couleursDesSommets(mesh, op); continue; }
       mesh.traverse(o => { if (o.isMesh && o.material) {
-        o.material.transparent = op < 1; o.material.opacity = op; o.material.needsUpdate = true;
+        o.material.transparent = op < 1; o.material.opacity = op; o.material.forceSinglePass = true; o.material.needsUpdate = true;
+        if (o.userData.ombre) o.castShadow = op >= 1;   // estompée : plus d'ombre portée (coût du rendu)
       }});
       continue;
     }
@@ -3120,6 +3204,12 @@ function removeItem(itemId) {
     );
   }
 }
+/** Supprime plusieurs pièces en UNE action annulable. (Une entrée d'historique par pièce :
+ *  Ctrl+Z n'en rendait qu'une, et au-delà de 50 — taille de l'historique — la suppression
+ *  d'une sélection ne pouvait plus être annulée en entier.) */
+function removeItems(ids) {
+  enLot(() => { for (const id of ids) removeItem(id); });
+}
 
 // ============================================================
 // GHOST (preview drag)
@@ -3128,7 +3218,13 @@ function removeItem(itemId) {
  *  à chaque dragover pour reconstruire le ghost, la rotation doit persister). */
 function clearGhost() {
   if (ghostMesh) {
-    disposeMesh(ghostMesh);
+    // Matériaux du fantôme : les siens (teinte). Géométrie du modèle : PARTAGÉE avec toutes les
+    // pièces posées du même type (clone) → on ne libère que les boîtes de secours. disposeMesh la
+    // libérait à chaque mouvement de souris : renvoi du modèle à la carte graphique à chaque fois.
+    ghostMesh.traverse(o => {
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+      if (o.geometry && (o.geometry.type === 'BoxGeometry' || o.geometry.type === 'EdgesGeometry')) o.geometry.dispose();
+    });
     scene.remove(ghostMesh);
     ghostMesh = null;
   }
@@ -3149,6 +3245,7 @@ function endDrag() {
   }
   lastGhostState = null;
   state.dragPieceId = null;
+  appliquerCoupe();
 }
 
 // ============================================================
@@ -3181,6 +3278,8 @@ function setActivePiece(pieceId) {
   } else {
     hideVariantBar();
   }
+  appliquerCoupe();
+  bpEmit('arme', { pieceId: pieceId || null });
 }
 
 /**
@@ -3283,7 +3382,7 @@ function socketCursorCm(clientX, clientY) {
   mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
   mouseNDC.y = -((clientY - rect.top)  / rect.height) * 2 + 1;
   raycaster.setFromCamera(mouseNDC, activeCam);
-  const hits = raycaster.intersectObjects(Array.from(placedMeshes.values()), true);
+  const hits = raycaster.intersectObjects(meshesTouchables(), true);
   if (hits.length) {
     const p = hits[0].point;
     if (isFinite(p.x) && isFinite(p.y) && isFinite(p.z)) {
@@ -3296,8 +3395,16 @@ function socketCursorCm(clientX, clientY) {
       return { x: p.x / WORLD_PER_CM, y: p.z / WORLD_PER_CM, z: cz, floor, onGeometry: true };
     }
   }
-  // Sinon (curseur dans le vide) : projection sur le plan du sol à l'étage courant.
-  const world = screenToWorld(clientX, clientY);
+  // Sinon (curseur dans le vide) : projection sur le PLAN DE POSE de l'étage courant, à la hauteur
+  // où la pièce armée se posera (dessus des fondations pour un mur du RDC, plancher de N3…).
+  // Avant : toujours le plan du sol (y=0), quel que soit l'étage. En vue 3D, viser le vide juste à
+  // côté d'un bord retombait plusieurs mètres plus loin, hors de portée d'accroche : pas de
+  // fantôme pour les murs de périmètre, ni pour rien aux étages. Sans pièce armée (outil cercle,
+  // qui pose des fondations) : le niveau des fondations de l'étage.
+  const pidPose = state.activePieceId || state.dragPieceId;
+  const piecePose = pidPose ? state.piecesById.get(pidPose) : null;
+  const czPlan = piecePose ? expectedCzFor(piecePose, state.currentFloor) : (state.currentFloor || 0) * CM_PER_LEVEL;
+  const world = screenToWorldAtHeight(clientX, clientY, czPlan * WORLD_PER_CM);
   if (!world) return null;
   const x = world.x / WORLD_PER_CM, y = world.z / WORLD_PER_CM;
   // Guard NaN : quand le curseur sort du ground plane (bord haut du canvas, angle rasant),
@@ -3358,7 +3465,9 @@ function roundFloorCellSupported(gx, gy, floor) {
   return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
     .some(([dx, dy]) => surf.has((cx + dx) + ',' + (cy + dy)));
 }
-function socketComputeSnap(pieceId, cur) {
+// client : position de la croix à l'écran ({x, y} en px). Sans elle (diagnostic __bp.diagSnap,
+// qui donne un point en cm), l'accroche se mesure au sol depuis `cur`, de l'onglet vers le haut.
+function socketComputeSnap(pieceId, cur, client = null) {
   const placed = socketPlacedList();
   const piece = state.piecesById.get(pieceId);
   // Étage cible : par défaut l'ONGLET courant (intention explicite de l'utilisateur — il
@@ -3448,25 +3557,102 @@ function socketComputeSnap(pieceId, cur) {
     });
   }
   const occ = socketEngine.occSet(occList);
-  // On essaie l'étage visé puis on MONTE. À chaque niveau, snapPiece renvoie l'accroche
-  // LIBRE la plus proche du curseur. On retient le niveau dont l'accroche est la plus proche :
-  // si l'emplacement sous le curseur est déjà occupé, l'accroche du DESSUS (juste au-dessus)
-  // est plus proche que la case voisine libre → la pièce s'empile vers le haut. Ainsi cliquer
-  // plusieurs fois au même endroit monte étage par étage.
+  // Échelles : elles pendent sous l'accroche et reposent sur le niveau de l'étage, comme une
+  // fondation (cz = niveau×384) et non au-dessus (murs, sols : (niveau+1)×384).
+  const niv = (piece?.sockets || []).some(s => (s.types || []).some(t => /LadderToBuildingSocket/.test(t))) ? 0 : 1;
+  // ── L'ACCROCHE SOUS LA CROIX (2026-12-19) ──
+  // Chaque étage, de l'onglet + 1 (empiler sur ce qu'on voit) jusqu'en bas, est essayé là où le
+  // RAYON de la souris traverse son plan de pose. La pose retenue est celle qui passe le plus
+  // près du rayon, en 3D — pour une pièce debout (mur, fenêtre, porte, pentashield vertical),
+  // sur toute sa hauteur : le fantôme apparaît sous la croix, que l'on vise l'arête au sol, le
+  // haut d'un mur déjà posé (empiler) ou l'emplacement du mur en l'air. Ce que la pièce touchée
+  // cache (plus loin qu'elle sur le rayon) est écarté. Au-dessus de l'onglet + 1, les étages
+  // sont estompés par la coupe : Page↑ pour y monter.
+  // Avant : on partait de l'onglet et on mesurait AU SOL depuis le point touché — viser le haut
+  // d'un mur revenait à viser son pied, la première case libre du bas gagnait, et en vue
+  // penchée le point touché tombait loin de l'arête regardée.
   const base = curFloor;
-  const top = Math.min(base + 8, getMaxFloor());
-  const NEAR = CM_PER_CELL * 0.65;   // « bien sous le curseur » (< accroche d'une case voisine ~362)
+  const debout = estDebout(piece);
   let best = null;
-  for (let floor = base; floor <= top; floor++) {
-    const zHint = (floor + 1) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
-    const r = socketEngine.snapPiece(cur, pieceId, placed, occ, { zHint, zTol: CM_PER_LEVEL / 2 });
-    if (!r) { if (best) break; else continue; }   // plus rien au-dessus → stop (pile contiguë)
-    const dOr = Math.hypot(cur.x - r.pos.x, cur.y - r.pos.y);
-    if (!best || dOr < best.dOr - 1) best = { r, dOr, floor: Math.round(r.pos.z / CM_PER_LEVEL) - 1, hintFloor: floor };
-    // PRIORITÉ AU PLUS BAS : si l'accroche est bien sous le curseur, on s'arrête (pas d'empilement
-    // intempestif). L'auto-empilement ne se déclenche que si l'étage courant n'a RIEN de proche
-    // (case occupée → l'accroche libre la plus proche est une voisine lointaine → on monte).
-    if (dOr <= NEAR) break;
+  const sousLaCroix = [];   // toutes les poses évaluées au rayon, pour le cycle Tab
+  const rayon = client ? rayonCm(client.x, client.y) : null;
+  if (rayon) {
+    const hit = cur.onGeometry && isFinite(cur.z) ? { x: cur.x, y: cur.y, z: cur.z } : null;
+    const tHit = hit ? (hit.x - rayon.o.x) * rayon.d.x + (hit.y - rayon.o.y) * rayon.d.y + (hit.z - rayon.o.z) * rayon.d.z : Infinity;
+    const lo = Math.max(getMinFloor(), base - 12), hi = Math.min(getMaxFloor(), base + 1);
+    for (let floor = lo; floor <= hi; floor++) {
+      const zHint = (floor + niv) * CM_PER_LEVEL;
+      // Le rayon est lu tout le long de sa traversée de la tranche de l'étage (du pied de la pose
+      // à son sommet pour une pièce debout) : viser l'emplacement d'un mur en l'air, ou une vue
+      // rasante où le rayon reste longtemps à la même hauteur, tombe loin du point où il croise
+      // le plan de pose. Points tous les 200 cm au sol au plus fin, 20 au plus, et seulement
+      // près de pièces de l'étage (cases occupées ± 1).
+      // Tranche élargie de 3/4 d'étage : en vue rasante, viser un mur posé pour empiler dessus
+      // laisse le rayon sous l'emplacement du dessus, sans jamais y entrer.
+      const zBas = zHint - 288, zHaut = zHint + (debout ? CM_PER_LEVEL : 0) + 288;
+      const dz = Math.abs(rayon.d.z) > 1e-9 ? rayon.d.z : 1e-9;   // rayon horizontal : tranche infinie
+      let t1 = (zBas - rayon.o.z) / dz, t2 = (zHaut - rayon.o.z) / dz;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      t1 = Math.max(t1, 0);
+      t2 = Math.min(t2, tHit + CM_PER_CELL, t1 + 8000);
+      if (!(t2 >= t1)) continue;
+      // Pièces de cet étage qui longent la trace au sol du rayon (une base de 1 200 pièces en
+      // garde quelques dizaines : sans ce tri, 60 ms par mouvement de souris).
+      const ax = rayon.o.x + t1 * rayon.d.x, ay = rayon.o.y + t1 * rayon.d.y;
+      const bx = rayon.o.x + t2 * rayon.d.x, by = rayon.o.y + t2 * rayon.d.y;
+      const ux = bx - ax, uy = by - ay, l2 = ux * ux + uy * uy, marge = 2 * CM_PER_CELL;
+      const proches = placed.filter(it => {
+        if (Math.abs((it.z || 0) - zHint) > 3 * CM_PER_LEVEL) return false;
+        const s = l2 ? Math.max(0, Math.min(1, ((it.x - ax) * ux + (it.y - ay) * uy) / l2)) : 0;
+        return Math.hypot(it.x - ax - s * ux, it.y - ay - s * uy) <= marge;
+      });
+      if (!proches.length) continue;
+      const casesEtage = new Set(proches.map(it => Math.floor(it.x / CM_PER_CELL) + ',' + Math.floor(it.y / CM_PER_CELL)));
+      const pres = (x, y) => { const i = Math.floor(x / CM_PER_CELL), j = Math.floor(y / CM_PER_CELL);
+        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (casesEtage.has((i + a) + ',' + (j + c))) return true; return false; };
+      const sol = Math.hypot(rayon.d.x, rayon.d.y) || 1e-6;
+      const n = Math.min(20, Math.max(1, Math.ceil((t2 - t1) * sol / 200)));
+      const vus = new Set();
+      for (let k = 0; k <= n; k++) {
+        const t = t1 + (t2 - t1) * k / n;
+        const curF = { x: rayon.o.x + t * rayon.d.x, y: rayon.o.y + t * rayon.d.y };
+        if (!pres(curF.x, curF.y)) continue;
+        // Plusieurs accroches par étage : la plus proche au sol n'est pas toujours celle sous le rayon.
+        for (const r of socketEngine.snapCandidates(curF, pieceId, proches, occ, { zHint, zTol: CM_PER_LEVEL / 2 }, 16)) {
+          const cle = r.pos.x + ',' + r.pos.y + ',' + r.pos.z + ',' + r.rotation;
+          if (vus.has(cle)) continue;
+          vus.add(cle);
+          const a = approcheRayon(rayon, r.pos, debout ? CM_PER_LEVEL : 0);
+          if (a.t > tHit + 60) continue;                    // pose cachée derrière la pièce visée
+          // Deux poses que le rayon traverse toutes deux (vue rasante : l'arête du bord et celle
+          // de la case derrière) : la première rencontrée gagne (1 cm par 100 cm de profondeur).
+          // Et quand la souris touche une pièce, la pose proche du point touché passe devant celle
+          // que le rayon ne fait que frôler en chemin (1 cm de score pour 5 cm d'écart).
+          const d = Math.max(a.d, 50) + a.t / 100 + 15 * Math.abs(floor - base)
+                  + (hit ? 0.2 * distanceSegment(hit, r.pos, debout ? CM_PER_LEVEL : 0) : 0);
+          sousLaCroix.push({ r, d });
+          if (!best || d < best.d) best = { r, d, curF, proches, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
+        }
+      }
+    }
+  }
+  // Sans rayon (diagnostic __bp.diagSnap, en cm) : l'ancienne règle, de l'onglet vers le haut.
+  // Avec rayon, elle ne sert plus : rien sous le rayon = rien à poser (et sur une base de
+  // 1 200 pièces elle coûtait ~70 ms par mouvement de souris dans le vide).
+  if (!best && !rayon) {
+    const top = Math.min(base + 8, getMaxFloor());
+    const NEAR = CM_PER_CELL * 0.65;   // « bien sous le curseur » (< accroche d'une case voisine ~362)
+    for (let floor = base; floor <= top; floor++) {
+      const zHint = (floor + niv) * CM_PER_LEVEL;   // non-fondation : cz = (floor+1)×384
+      const r = socketEngine.snapPiece(cur, pieceId, placed, occ, { zHint, zTol: CM_PER_LEVEL / 2 });
+      if (!r) { if (best) break; else continue; }   // plus rien au-dessus → stop (pile contiguë)
+      const dOr = Math.hypot(cur.x - r.pos.x, cur.y - r.pos.y);
+      if (!best || dOr < best.d - 1) best = { r, d: dOr, curF: cur, proches: placed, floor: Math.round(r.pos.z / CM_PER_LEVEL) - niv, hintFloor: floor };
+      // PRIORITÉ AU PLUS BAS : si l'accroche est bien sous le curseur, on s'arrête (pas d'empilement
+      // intempestif). L'auto-empilement ne se déclenche que si l'étage courant n'a RIEN de proche
+      // (case occupée → l'accroche libre la plus proche est une voisine lointaine → on monte).
+      if (dOr <= NEAR) break;
+    }
   }
   if (!best) {
     state.snapCycleCount = 1;
@@ -3485,23 +3671,67 @@ function socketComputeSnap(pieceId, cur) {
   // à 2 fondations voisines…). Le moteur retient le meilleur score, qui n'est pas toujours
   // celui que l'utilisateur vise. On récupère la liste complète à l'étage retenu et Tab
   // fait défiler les alternatives — candidat 0 = comportement historique.
-  const cands = socketEngine.snapCandidates(cur, pieceId, placed, occ, {
-    zHint: (best.hintFloor + 1) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
-  });
+  // Visée au rayon : les poses les plus proches du rayon, toutes hauteurs confondues (8 au plus).
+  const cands = sousLaCroix.length
+    ? sousLaCroix.sort((p, q) => p.d - q.d).filter((c, i, t) => t.findIndex(o =>
+        o.r.pos.x === c.r.pos.x && o.r.pos.y === c.r.pos.y && o.r.pos.z === c.r.pos.z && o.r.rotation === c.r.rotation) === i)
+        .slice(0, 8).map(c => c.r)
+    : socketEngine.snapCandidates(best.curF, pieceId, best.proches, occ, {
+        zHint: (best.hintFloor + niv) * CM_PER_LEVEL, zTol: CM_PER_LEVEL / 2,
+      });
   state.snapCycleCount = Math.max(1, cands.length);
   const pick = cands.length ? cands[((state.snapCycle % cands.length) + cands.length) % cands.length] : best.r;
   return {
     pos: pick.pos,
     rotation: norm360(pick.rotation + (state.ghostRotation || 0)),
     snapped: true,
-    floor: cands.length ? Math.round(pick.pos.z / CM_PER_LEVEL) - 1 : best.floor,
+    floor: cands.length ? Math.round(pick.pos.z / CM_PER_LEVEL) - niv : best.floor,
   };
 }
+// Pièce « debout » : on la vise sur toute sa hauteur (mur, fenêtre, porte, pentashield vertical).
+function estDebout(piece) {
+  if (!piece) return false;
+  if (piece.is_pentashield) return piece.pentashield?.orientation === 'vertical';
+  const cat = getEffectiveCategory(piece);
+  return cat === 'walls' || cat === 'windows' || cat === 'doors';
+}
+// Rayon de la souris en cm (x, y au sol, z en hauteur) : origine et direction unitaire.
+function rayonCm(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouseNDC.x = ((clientX - rect.left) / rect.width)  * 2 - 1;
+  mouseNDC.y = -((clientY - rect.top)  / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, activeCam);
+  const o = raycaster.ray.origin, d = raycaster.ray.direction;
+  if (![o.x, o.y, o.z, d.x, d.y, d.z].every(isFinite)) return null;
+  return { o: { x: o.x / WORLD_PER_CM, y: o.z / WORLD_PER_CM, z: o.y / WORLD_PER_CM }, d: { x: d.x, y: d.z, z: d.y } };
+}
+// Distance (cm) d'un point à une pose : son origine, ou le segment vertical d'une pièce debout.
+function distanceSegment(p, pos, hauteur) {
+  const z = hauteur ? Math.max(pos.z, Math.min(pos.z + hauteur, p.z)) : pos.z;
+  return Math.hypot(p.x - pos.x, p.y - pos.y, p.z - z);
+}
+// Plus courte distance (cm) entre le rayon et une pose : son origine, ou le segment vertical
+// [origine, origine + hauteur] d'une pièce debout. t = abscisse du point le plus proche sur le rayon.
+function approcheRayon(r, pos, hauteur) {
+  const wx = pos.x - r.o.x, wy = pos.y - r.o.y, wz = pos.z - r.o.z;
+  let s = 0;
+  if (hauteur) {
+    const b = r.d.z, den = 1 - b * b;
+    const e = r.d.x * wx + r.d.y * wy + r.d.z * wz;
+    s = den > 1e-9 ? (b * e - wz) / den : 0;
+    s = Math.max(0, Math.min(hauteur, s));
+  }
+  const px = wx, py = wy, pz = wz + s;
+  const t = px * r.d.x + py * r.d.y + pz * r.d.z;
+  return { t, d: Math.hypot(px - t * r.d.x, py - t * r.d.y, pz - t * r.d.z) };
+}
+
 // Une pièce posée en `pos` (cm) serait-elle stable ? (mode sockets)
 // Les ancres (fondation/pilier au sol) le sont toujours.
 function socketCandidateStable(pieceId, pos, zLevel, rotation) {
   const piece = state.piecesById.get(pieceId);
   if (piece && (piece.is_foundation || piece.is_pillar) && (pos.z || 0) <= 1) return true;
+  if (piece && piece.is_pentashield) return true;   // hors du calcul de stabilité
   const cand = { id: '_ghost_stab_', piece_id: pieceId, x: pos.x, y: pos.y, cz: pos.z, z: zLevel, rotation: rotation || 0 };
   const b = computeStabilitySocket([cand]).get('_ghost_stab_');
   return b != null && b >= 0;
@@ -3630,8 +3860,8 @@ function socketShowGhost(pieceId, clientX, clientY) {
   lastSocketClientPos = { x: clientX, y: clientY };
   const cur = socketCursorCm(clientX, clientY);
   if (!cur) return false;
-  const snap = socketComputeSnap(pieceId, cur);
-  if (!snap) { clearGhost(); lastSocketSnap = null; return false; }
+  const snap = socketComputeSnap(pieceId, cur, { x: clientX, y: clientY });
+  if (!snap) { clearGhost(); lastSocketSnap = null; bpEmit('fantome', null); return false; }
   const lvl = snap.floor != null ? snap.floor : (state.currentFloor || 0);
   snap.inClaim = socketInClaim(snap.pos.x, snap.pos.y);   // dans la zone de fief ?
   // Mode stabilité : ghost rouge si la pièce serait instable (hors budget).
@@ -3643,7 +3873,10 @@ function socketShowGhost(pieceId, clientX, clientY) {
   clearGhost();
   const col = (!snap.inClaim || snap.unstable || snap.blocked) ? COLOR_GHOST_BAD
             : (snap.snapped ? COLOR_GHOST_OK : 0x6a8f6a);
-  const g = meshFactory.buildObject(pieceId, { color: col, opacity: 0.5 });
+  // Fantôme + sa silhouette vue à travers les murs (pose derrière un mur du même étage).
+  const g = new THREE.Group();
+  g.add(meshFactory.buildObject(pieceId, { color: col, opacity: 0.5 }));
+  g.add(meshFactory.buildObject(pieceId, { color: col, opacity: 0.18, rayonX: true }));
   applyTransformSocket(g, { x: snap.pos.x, y: snap.pos.y, cz: snap.pos.z, rotation: snap.rotation });
   ghostMesh = g;
   scene.add(ghostMesh);
@@ -3652,15 +3885,22 @@ function socketShowGhost(pieceId, clientX, clientY) {
   const cyc = state.snapCycleCount > 1
     ? ` · accroche ${(state.snapCycle % state.snapCycleCount) + 1}/${state.snapCycleCount} (Tab)` : '';
   setText(dom.hudCoords, `x:${Math.round(snap.pos.x)} y:${Math.round(snap.pos.y)} z:${Math.round(snap.pos.z)} cm${cyc}`);
+  bpEmit('fantome', {
+    pieceId, pos: { ...snap.pos }, niveau: lvl, rotation: snap.rotation,
+    accroche: !!snap.snapped, dansFief: !!snap.inClaim, instable: !!snap.unstable,
+    raison: snap.inClaim ? socketPlaceableReason(pieceId, snap.pos, lvl, snap.rotation) : 'Hors de la zone de fief',
+    accroches: state.snapCycleCount,
+  });
   return true;
 }
-function socketPlaceAt(pieceId, clientX, clientY) {
-  const cur = socketCursorCm(clientX, clientY);
-  if (!cur) return null;
-  const snap = (lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur);
+// snapForce : pose imposée (tracé de pentashield), sans passer par le curseur.
+function socketPlaceAt(pieceId, clientX, clientY, snapForce = null) {
+  const cur = snapForce ? null : socketCursorCm(clientX, clientY);
+  if (!snapForce && !cur) return null;
+  const snap = snapForce || ((lastSocketSnap && lastSocketSnap.pieceId === pieceId) ? lastSocketSnap.snap : socketComputeSnap(pieceId, cur, { x: clientX, y: clientY }));
   if (!snap) return null;   // pose refusée (snap null = pas d'accrochage valide)
   // Refus hors de la zone de fief
-  if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); return null; }
+  if (!socketInClaim(snap.pos.x, snap.pos.y)) { showFloorResolveHud?.(state.currentFloor, 'Hors de la zone de fief'); bpEmit('refus', { raison: 'Hors de la zone de fief' }); return null; }
   // Anti-superposition : rejeter si une pièce du MÊME type occupe déjà ce point d'origine
   // (même x,y,z à ~30 cm près). On compare au type pour autoriser sol+trappe, mur+fenêtre…
   const all = socketPlacedList();
@@ -3675,12 +3915,14 @@ function socketPlaceAt(pieceId, clientX, clientY) {
   // Mode stabilité ON : refuse la pose si la pièce serait instable (hors budget de 9 pas).
   if (state.showStability && !socketCandidateStable(pieceId, snap.pos, targetFloor.z, snap.rotation)) {
     showFloorResolveHud?.(state.currentFloor, 'Pose refusée : stabilité insuffisante');
+    bpEmit('refus', { raison: 'Stabilité insuffisante' });
     return null;
   }
   // Machines / véhicules : refuse si occupé / sans sol porteur / à travers un mur.
   const placeReason = socketPlaceableReason(pieceId, snap.pos, targetFloor.z, snap.rotation);
   if (placeReason) {
     showFloorResolveHud?.(state.currentFloor, 'Pose refusée : ' + placeReason.toLowerCase());
+    bpEmit('refus', { raison: placeReason });
     return null;
   }
   const item = {
@@ -3694,17 +3936,129 @@ function socketPlaceAt(pieceId, clientX, clientY) {
   const mesh = socketBuildMesh(item);
   scene.add(mesh);
   placedMeshes.set(item.id, mesh);
+  animerPose(mesh);
   updateFloorVisibility();
   updateFloorBadges();
   updatePieceCount();
   recomputeStabilityIfActive();
   resetSnapCycle();   // l'accroche choisie vient d'être consommée
+  bpEmit('pose', { itemId: item.id, pieceId });
   const saved = JSON.parse(JSON.stringify(item));
   pushHistory(
     () => _removeItemCore(saved.id),
     () => restoreItem(JSON.parse(JSON.stringify(saved))),
   );
   return item.id;
+}
+
+// ── TRACÉ DE PENTASHIELD (2026-12-19) ──
+// Comme en jeu : on accroche un coin (le fantôme), on glisse jusqu'au coin opposé, on relâche.
+// Le champ suit le plan de la case de départ — le mur pour un pentashield vertical (largeur le long
+// du mur, hauteur en étages), le plancher pour un horizontal — et ne dépasse pas la taille maximale
+// du jeu (PENTA_MAX). Les cases déjà occupées ou hors du fief sont sautées. Une seule entrée
+// d'historique : Ctrl+Z retire tout le champ tracé. Ctrl+glisser garde l'orbite de la caméra.
+const tracePenta = { actif: false, bouge: false, pieceId: null, ancre: null, rotation: 0,
+  orientation: null, axe: null, cases: [], sig: '', x0: 0, y0: 0, orbitWasOn: true };
+let calqueTrace = null;
+function debutTracePenta(e) {
+  const piece = state.piecesById.get(state.activePieceId);
+  if (!piece || !piece.is_pentashield) return false;
+  const s = (lastSocketSnap && lastSocketSnap.pieceId === piece.id) ? lastSocketSnap.snap : null;
+  if (!s || !s.inClaim) return false;
+  const orientation = piece.pentashield?.orientation === 'horizontal' ? 'horizontal' : 'vertical';
+  let axe = null;
+  if (orientation === 'vertical') {
+    const r = ((((s.rotation || 0) % 360) + 360) % 360) * Math.PI / 180;
+    if (Math.abs(Math.abs(Math.cos(r)) - 1) < 0.02) axe = 'x';
+    else if (Math.abs(Math.abs(Math.sin(r)) - 1) < 0.02) axe = 'y';
+    else return false;   // mur en biais : pose case par case
+  }
+  Object.assign(tracePenta, { actif: true, bouge: false, pieceId: piece.id, ancre: { ...s.pos },
+    rotation: s.rotation || 0, orientation, axe, cases: [], sig: '', x0: e.clientX, y0: e.clientY,
+    orbitWasOn: orbitControls.enabled });
+  orbitControls.enabled = false;
+  return true;
+}
+// Cases couvertes entre le coin de départ et le point visé (dans le plan du champ).
+function casesTracePenta(clientX, clientY) {
+  const r = rayonCm(clientX, clientY);
+  if (!r) return null;
+  const A = tracePenta.ancre, M = PENTA_MAX[tracePenta.orientation];
+  let p = null, di = 0, dj = 0;
+  if (tracePenta.orientation === 'vertical') {
+    const n = tracePenta.axe === 'x' ? r.d.y : r.d.x;
+    const c = tracePenta.axe === 'x' ? A.y - r.o.y : A.x - r.o.x;
+    if (Math.abs(n) < 1e-3) return null;          // plan vu par la tranche
+    const t = c / n;
+    if (t <= 0) return null;
+    p = { x: r.o.x + t * r.d.x, y: r.o.y + t * r.d.y, z: r.o.z + t * r.d.z };
+    di = Math.round(((tracePenta.axe === 'x' ? p.x - A.x : p.y - A.y)) / CM_PER_CELL);
+    dj = Math.floor((p.z - A.z) / CM_PER_LEVEL);
+  } else {
+    if (Math.abs(r.d.z) < 1e-3) return null;
+    const t = (A.z - r.o.z) / r.d.z;
+    if (t <= 0) return null;
+    p = { x: r.o.x + t * r.d.x, y: r.o.y + t * r.d.y, z: A.z };
+    di = Math.round((p.x - A.x) / CM_PER_CELL);
+    dj = Math.round((p.y - A.y) / CM_PER_CELL);
+  }
+  di = Math.max(-(M.l - 1), Math.min(M.l - 1, di));
+  dj = Math.max(-(M.h - 1), Math.min(M.h - 1, dj));
+  const piece = state.piecesById.get(tracePenta.pieceId);
+  const niv = (piece?.sockets || []).some(s => (s.types || []).some(t => /LadderToBuildingSocket/.test(t))) ? 0 : 1;
+  const posees = socketPlacedList().filter(it => it.building_type === tracePenta.pieceId);
+  const out = [];
+  for (let j = Math.min(0, dj); j <= Math.max(0, dj); j++) for (let i = Math.min(0, di); i <= Math.max(0, di); i++) {
+    let pos;
+    if (tracePenta.orientation === 'vertical') pos = tracePenta.axe === 'x'
+      ? { x: A.x + i * CM_PER_CELL, y: A.y, z: A.z + j * CM_PER_LEVEL }
+      : { x: A.x, y: A.y + i * CM_PER_CELL, z: A.z + j * CM_PER_LEVEL };
+    else pos = { x: A.x + i * CM_PER_CELL, y: A.y + j * CM_PER_CELL, z: A.z };
+    const floor = Math.round(pos.z / CM_PER_LEVEL) - niv;
+    if (floor < getMinFloor() || floor > getMaxFloor()) continue;
+    if (!socketInClaim(pos.x, pos.y)) continue;
+    if (posees.some(it => Math.abs(it.x - pos.x) < 30 && Math.abs(it.y - pos.y) < 30 && Math.abs(it.z - pos.z) < 30)) continue;
+    out.push({ pos, floor });
+  }
+  return { cases: out, l: Math.abs(di) + 1, h: Math.abs(dj) + 1 };
+}
+function majTracePenta(clientX, clientY) {
+  const res = casesTracePenta(clientX, clientY);
+  if (!res) return;
+  tracePenta.cases = res.cases;
+  const sig = res.cases.map(c => c.pos.x + ',' + c.pos.y + ',' + c.pos.z).join(';');
+  if (sig !== tracePenta.sig) {
+    tracePenta.sig = sig;
+    if (!calqueTrace) {
+      calqueTrace = creerCalquePentashield({ THREE, meshFactory, echelle: WORLD_PER_CM });
+      scene.add(calqueTrace.groupe);
+    }
+    const piece = state.piecesById.get(tracePenta.pieceId);
+    calqueTrace.reconstruire(res.cases.map((c, k) => ({ id: 'trace' + k, x: c.pos.x, y: c.pos.y, cz: c.pos.z,
+      rotation: tracePenta.rotation, piece })));
+  }
+  clearGhost();
+  const unite = tracePenta.orientation === 'vertical' ? 'étage' : 'case';
+  setText(dom.hudCoords, `Pentashield ${res.l} case${res.l > 1 ? 's' : ''} × ${res.h} ${unite}${res.h > 1 ? 's' : ''}`
+    + ` — ${res.cases.length} à poser · relâche pour poser, Échap pour annuler`);
+}
+function finTracePenta(poser) {
+  if (!tracePenta.actif) return 0;
+  tracePenta.actif = false;
+  orbitControls.enabled = tracePenta.orbitWasOn;
+  if (calqueTrace) calqueTrace.reconstruire([]);
+  tracePenta.sig = '';
+  if (!poser || !tracePenta.bouge) return 0;
+  let n = 0;
+  enLot(() => {
+    for (const c of tracePenta.cases) {
+      const snap = { pos: { ...c.pos }, rotation: tracePenta.rotation, floor: c.floor, snapped: true };
+      if (socketPlaceAt(tracePenta.pieceId, 0, 0, snap)) n++;
+    }
+  });
+  bpEmit('trace', { pieceId: tracePenta.pieceId, cases: n });
+  showFloorResolveHud?.(state.currentFloor, n ? `Pentashield posé : ${n} case${n > 1 ? 's' : ''}` : 'Rien à poser ici');
+  return n;
 }
 
 /** Affiche le ghost pour une pièce à la position écran donnée. Renvoie true si OK. */
@@ -3942,6 +4296,7 @@ function select(mesh, mode = 'replace') {
     if (dom.noSelection)  dom.noSelection.style.display  = 'flex';
     if (dom.selectedInfo) dom.selectedInfo.style.display = 'none';
   }
+  bpEmit('selection', { nombre: state.selectedItemIds.size });
 }
 
 /** Désélectionne tout, ou un id spécifique si fourni. */
@@ -3970,6 +4325,7 @@ function deselectAll() {
   state.selectedItemId = null;
   if (dom.noSelection)  dom.noSelection.style.display  = 'flex';
   if (dom.selectedInfo) dom.selectedInfo.style.display = 'none';
+  bpEmit('selection', { nombre: 0 });
 }
 
 // ============================================================
@@ -4253,6 +4609,343 @@ function setBuildTool(tool) {
   if (panel) panel.hidden = (state.buildTool !== 'circle');
   renderer.domElement.style.cursor = state.buildTool ? 'crosshair' : 'grab';
   if (state.buildTool === 'circle') refreshCirclePanel();
+  if (state.buildTool === 'gabarit') panneauGabarit = true;
+  refreshPanneauGabarit();
+}
+
+// ============================================================
+// BLUEPRINTS (gabarits) — 2026-12-19, planner_blueprints.js
+// Un gabarit = une liste de fondations carrées / triangulaires (cm, rotation). Il suit la souris
+// case par case (un carré droit du gabarit tombe sur une case de la grille), tourne par pas de 30°,
+// s'épingle d'un clic et reste en fond, d'une autre couleur, pour construire dessus. Il ne compte ni
+// dans les matériaux, ni dans la stabilité, ni dans les collisions. « Poser les fondations » le
+// transforme en vraies pièces (un seul Ctrl+Z). Épinglé, il est enregistré avec le plan.
+// ============================================================
+const CLE_GABARITS = 'bp_gabarits_perso';
+const COULEUR_GABARIT = 0x38d6ff;
+function gabaritsPerso() {
+  try { const l = JSON.parse(localStorage.getItem(CLE_GABARITS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function listeGabarits() {
+  return [
+    ...GALERIE_GABARITS.map(g => ({ id: g.id, nom: g.nom, groupe: g.groupe, pieces: () => piecesGalerie(g.id) })),
+    ...gabaritsPerso().map(g => ({ id: g.id, nom: g.nom, groupe: 'Mes blueprints', pieces: () => g.pieces, perso: true })),
+  ];
+}
+// Sommets d'une pièce de gabarit (cm), au sens du moteur de sockets.
+function sommetsGabarit(p) {
+  const loc = p.forme === 'carre' ? [[256, 256], [-256, 256], [-256, -256], [256, -256]] : [[256, 147.8], [-256, 147.8], [0, -295.6]];
+  return loc.map(([x, y]) => { const r = tournerLocal(x, y, p.rotation); return { x: p.x + r.rx, y: p.y + r.ry }; });
+}
+function viderCalqueGabarit() {
+  if (!gabaritObj) return;
+  scene.remove(gabaritObj);
+  gabaritObj.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  gabaritObj = null;
+}
+function construireCalqueGabarit() {
+  viderCalqueGabarit();
+  if (!gabarit) return;
+  const E = WORLD_PER_CM, tris = [], trisClairs = [], lignes = [];
+  for (const p of gabarit.pieces) {
+    const s = sommetsGabarit(p);
+    const cible = p.clair ? trisClairs : tris;   // cases blanches de la planche d'origine
+    for (let k = 1; k < s.length - 1; k++) cible.push(s[0], s[k], s[k + 1]);
+    for (let k = 0; k < s.length; k++) lignes.push(s[k], s[(k + 1) % s.length]);
+  }
+  const vers = pts => new Float32Array(pts.flatMap(p => [p.x * E, 0, p.y * E]));
+  const gFond = new THREE.BufferGeometry(); gFond.setAttribute('position', new THREE.BufferAttribute(vers(tris), 3));
+  const gTrait = new THREE.BufferGeometry(); gTrait.setAttribute('position', new THREE.BufferAttribute(vers(lignes), 3));
+  const fond = new THREE.Mesh(gFond, new THREE.MeshBasicMaterial({ color: COULEUR_GABARIT, transparent: true,
+    opacity: gabaritOpacite, side: THREE.DoubleSide, depthWrite: false }));
+  const trait = new THREE.LineSegments(gTrait, new THREE.LineBasicMaterial({ color: 0x9cecff, transparent: true,
+    opacity: Math.min(1, gabaritOpacite * 2.4), depthWrite: false }));
+  for (const o of [fond, trait]) { o.raycast = () => {}; o.renderOrder = 4; }
+  gabaritObj = new THREE.Group();
+  gabaritObj.name = 'gabarit';
+  gabaritObj.add(fond, trait);
+  if (trisClairs.length) {
+    const gClair = new THREE.BufferGeometry(); gClair.setAttribute('position', new THREE.BufferAttribute(vers(trisClairs), 3));
+    const clair = new THREE.Mesh(gClair, new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true,
+      opacity: gabaritOpacite, side: THREE.DoubleSide, depthWrite: false }));
+    clair.raycast = () => {}; clair.renderOrder = 4;
+    gabaritObj.add(clair);
+  }
+  scene.add(gabaritObj);
+  placerCalqueGabarit();
+}
+function placerCalqueGabarit() {
+  if (!gabaritObj || !gabarit) return;
+  gabaritObj.position.set(gabarit.cx * CM_PER_CELL * WORLD_PER_CM,
+    gabarit.floor * CM_PER_LEVEL * WORLD_PER_CM + FOUNDATION_DEPTH + 0.004,
+    gabarit.cy * CM_PER_CELL * WORLD_PER_CM);
+}
+function choisirGabarit(id) {
+  const g = listeGabarits().find(e => e.id === id);
+  if (!g) return;
+  const base = g.pieces();
+  const garde = gabarit && !gabarit.epingle ? gabarit : null;
+  gabarit = { id: g.id, nom: g.nom, base, rotation: 0, pieces: base,
+    cx: garde ? garde.cx : 0, cy: garde ? garde.cy : 0, floor: state.currentFloor || 0, epingle: false };
+  construireCalqueGabarit();
+  if (state.buildTool !== 'gabarit') setBuildTool('gabarit');
+  else refreshPanneauGabarit();
+}
+function suivreGabarit(clientX, clientY) {
+  if (!gabarit || gabarit.epingle) return;
+  const c = cursorCell(clientX, clientY);
+  if (!c) return;
+  gabarit.cx = c.cx; gabarit.cy = c.cy; gabarit.floor = state.currentFloor || 0;
+  placerCalqueGabarit();
+  setText(dom.hudCoords, `Blueprint « ${gabarit.nom} » · ${gabarit.pieces.length} fondations · clic pour l'épingler ici`);
+}
+function epinglerGabarit() {
+  if (!gabarit) return;
+  gabarit.epingle = true;
+  bpSetDirty(true);
+  setBuildTool(null);          // retour à la construction normale, le calque reste
+  showFloorResolveHud?.(state.currentFloor, 'Blueprint épinglé : construis dessus, ou « Poser les fondations »');
+}
+// Milieu du fief : le centre de la forme (boîte englobante) tombe au centre des blocs du claim, au
+// pas d'une case près (un décalage entier garde les carrés droits sur la grille).
+function centrerGabaritSurFief() {
+  if (!gabarit || !gabarit.pieces.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of gabarit.pieces) for (const v of sommetsGabarit(p)) {
+    x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+  }
+  const f = claimBoundsWorld();
+  gabarit.cx = Math.round((f.minX + f.maxX) / 2 - (x0 + x1) / 2 / CM_PER_CELL);
+  gabarit.cy = Math.round((f.minZ + f.maxZ) / 2 - (y0 + y1) / 2 / CM_PER_CELL);
+  if (!gabarit.epingle) gabarit.floor = state.currentFloor || 0;
+  placerCalqueGabarit();
+  if (!gabarit.epingle) epinglerGabarit(); else bpSetDirty(true);
+  refreshPanneauGabarit();
+}
+function tournerGabarit(sens) {
+  if (!gabarit) return;
+  gabarit.rotation = (((gabarit.rotation + 30 * sens) % 360) + 360) % 360;
+  gabarit.pieces = gabarit.rotation ? tournerPieces(gabarit.base, gabarit.rotation) : gabarit.base;
+  construireCalqueGabarit();
+  if (gabarit.epingle) bpSetDirty(true);
+  refreshPanneauGabarit();
+}
+function retirerGabarit(marquer = true) {
+  viderCalqueGabarit();
+  const avait = !!gabarit;
+  gabarit = null;
+  if (state.buildTool === 'gabarit') setBuildTool(null);
+  if (avait && marquer) bpSetDirty(true);
+  refreshPanneauGabarit();
+}
+function deplacerGabarit() {
+  if (!gabarit) return;
+  gabarit.epingle = false;
+  if (state.buildTool !== 'gabarit') setBuildTool('gabarit');
+}
+/** Transforme le gabarit en vraies fondations de la faction dominante (une entrée d'historique). */
+// Style des fondations posées par un blueprint (2026-12-19). Choisi dans le panneau Blueprints
+// (mémorisé dans le navigateur) ; « Automatique » = la fondation en main, sinon le filtre de
+// faction de la palette, sinon la faction la plus présente — et la forme qui manque suit la
+// faction de la pièce en main, pour ne plus mélanger carrés d'une faction et triangles d'une autre.
+const CLE_STYLE_GABARIT = 'bp_gab_style';
+const NOMS_STYLE_GABARIT = { choam_shelter: 'Shelter', choam: 'CHOAM', choam_lvl2: 'CHOAM niveau 2',
+  atreides: 'Atréides', harkonnen: 'Harkonnen', sardaukar: 'Sardaukar', smugglers: 'Contrebandiers',
+  watershippers: "Marchands d'eau", extra: 'Mini-sets' };
+let styleGabarit = (() => { try { return localStorage.getItem(CLE_STYLE_GABARIT) || ''; } catch { return ''; } })();
+const fondationDeFaction = (groupe, fac) =>
+  state.canonicals.find(p => getDisplayGroup(p) === groupe && p.faction_id === fac)?.id || null;
+/** Factions qui ont une fondation carrée (les triangles manquants retombent sur Shelter). */
+function stylesGabaritDisponibles() {
+  const vus = [];
+  for (const p of state.canonicals) {
+    if (getDisplayGroup(p) === 'Foundation' && !vus.includes(p.faction_id)) vus.push(p.faction_id);
+  }
+  const ordre = Object.keys(NOMS_STYLE_GABARIT), rang = f => (ordre.indexOf(f) + 1) || 99;
+  vus.sort((a, b) => rang(a) - rang(b));
+  return vus.map(f => ({ id: f, nom: NOMS_STYLE_GABARIT[f] || f, triangles: !!fondationDeFaction('Foundation_Wedge', f) }));
+}
+function piecesFondationGabarit() {
+  if (styleGabarit && fondationDeFaction('Foundation', styleGabarit)) {
+    return { fId: fondationDeFaction('Foundation', styleGabarit),
+      wId: fondationDeFaction('Foundation_Wedge', styleGabarit) || fondationDeFaction('Foundation_Wedge', 'choam_shelter') };
+  }
+  const act = state.activePieceId ? state.piecesById.get(state.activePieceId) : null;
+  const gAct = act && getDisplayGroup(act);
+  if (gAct === 'Foundation' || gAct === 'Foundation_Wedge') {
+    const autre = gAct === 'Foundation' ? 'Foundation_Wedge' : 'Foundation';
+    const pair = fondationDeFaction(autre, act.faction_id) || autoToolPieceId(autre);
+    return gAct === 'Foundation' ? { fId: act.id, wId: pair } : { fId: pair, wId: act.id };
+  }
+  return { fId: autoToolPieceId('Foundation'), wId: autoToolPieceId('Foundation_Wedge') };
+}
+function remplirStyleGabarit() {
+  const sel = document.getElementById('bp-gab-style');
+  if (!sel || sel.options.length > 1 || !state.canonicals?.length) return;
+  for (const s of stylesGabaritDisponibles()) {
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.nom + (s.triangles ? '' : ' (triangles en Shelter)');
+    sel.appendChild(o);
+  }
+  if (styleGabarit && ![...sel.options].some(o => o.value === styleGabarit)) styleGabarit = '';
+  sel.value = styleGabarit;
+}
+
+function poserGabarit() {
+  if (!gabarit) return;
+  const { fId, wId } = piecesFondationGabarit();
+  if (!fId) { showFloorResolveHud?.(state.currentFloor, 'Aucune fondation disponible dans le catalogue'); return; }
+  const z = gabarit.floor, cz = z * CM_PER_LEVEL;
+  const deja = [];
+  for (const f of state.plan.floors) for (const it of f.items) {
+    if (it.z !== z) continue;
+    const p = state.piecesById.get(it.piece_id);
+    if (p && p.is_foundation) deja.push(it);
+  }
+  const entries = [];
+  let horsFief = 0, occupees = 0, sansTriangle = 0;
+  for (const p of gabarit.pieces) {
+    const x = p.x + gabarit.cx * CM_PER_CELL, y = p.y + gabarit.cy * CM_PER_CELL;
+    const id = p.forme === 'carre' ? fId : wId;
+    if (!id) { sansTriangle++; continue; }
+    if (!socketInClaim(x, y)) { horsFief++; continue; }
+    if (deja.some(it => Math.hypot((it.x || 0) - x, (it.y || 0) - y) < 120)) { occupees++; continue; }
+    entries.push({ piece_id: id, x, y, cz, z, rotation: p.rotation });
+  }
+  const n = bulkPlace(entries);
+  const notes = [horsFief && `${horsFief} hors du fief`, occupees && `${occupees} déjà occupées`,
+    sansTriangle && `${sansTriangle} triangles sans pièce pour cette faction`].filter(Boolean);
+  showFloorResolveHud?.(state.currentFloor, (n ? `${n} fondations posées` : 'Rien à poser ici') + (notes.length ? ' · ' + notes.join(', ') : ''));
+  bpEmit('gabarit-pose', { poses: n, horsFief, occupees });
+  if (n) retirerGabarit();
+}
+/** Sélection → blueprint personnel (fondations carrées et triangulaires seulement). */
+function enregistrerSelectionGabarit(nom) {
+  const pieces = [];
+  let ignorees = 0;
+  for (const id of state.selectedItemIds) {
+    const it = getItemById(id);
+    const p = it && state.piecesById.get(it.piece_id);
+    if (!p || !p.is_foundation) { ignorees++; continue; }
+    const forme = p.group === 'Foundation_Wedge' ? 'triangle' : p.group === 'Foundation' ? 'carre' : null;
+    if (!forme) { ignorees++; continue; }
+    const per = forme === 'carre' ? 90 : 120;
+    pieces.push({ forme, x: it.x || 0, y: it.y || 0, rotation: Math.round((((it.rotation || 0) % per) + per) % per) });
+  }
+  if (!pieces.length) { showFloorResolveHud?.(state.currentFloor, 'Sélectionne d\'abord des fondations (carrées ou triangulaires)'); return null; }
+  const liste = gabaritsPerso();
+  const g = { id: 'perso-' + Date.now().toString(36), nom: (nom || '').trim() || `Mon blueprint ${liste.length + 1}`, pieces: recentrerGabarit(pieces) };
+  liste.push(g);
+  try { localStorage.setItem(CLE_GABARITS, JSON.stringify(liste)); } catch (e) { showFloorResolveHud?.(state.currentFloor, 'Enregistrement impossible (stockage du navigateur plein ?)'); return null; }
+  showFloorResolveHud?.(state.currentFloor, `Blueprint « ${g.nom} » enregistré : ${pieces.length} fondations` + (ignorees ? ` (${ignorees} autres pièces ignorées)` : ''));
+  refreshPanneauGabarit();
+  return g.id;
+}
+function supprimerGabaritPerso(id) {
+  const liste = gabaritsPerso().filter(g => g.id !== id);
+  try { localStorage.setItem(CLE_GABARITS, JSON.stringify(liste)); } catch (e) {}
+  refreshPanneauGabarit();
+}
+// Dessin à plat d'un blueprint (vignette de la liste, grand aperçu au survol). Même sens que la vue
+// 3D par défaut et que les planches d'origine : y du plan vers le bas de l'image.
+function dessinerGabarit(canvas, pieces, taille) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(taille * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, taille, taille);
+  if (!pieces.length) return;
+  const polys = pieces.map(p => ({ s: sommetsGabarit(p), p }));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const { s } of polys) for (const v of s) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const marge = taille * 0.06, k = (taille - 2 * marge) / Math.max(x1 - x0, y1 - y0, 1);
+  const ox = (taille - (x1 - x0) * k) / 2, oy = (taille - (y1 - y0) * k) / 2;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = taille > 80 ? 1 : 0.6;
+  for (const { s, p } of polys) {
+    ctx.beginPath();
+    s.forEach((v, i) => { const X = ox + (v.x - x0) * k, Y = oy + (v.y - y0) * k; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.closePath();
+    ctx.fillStyle = p.clair ? 'rgba(232,251,255,0.62)' : p.forme === 'carre' ? 'rgba(56,214,255,0.42)' : 'rgba(56,214,255,0.26)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(156,236,255,0.9)';
+    ctx.stroke();
+  }
+}
+let signatureListeGabarits = '';
+function construireListeGabarits() {
+  const box = document.getElementById('bp-gab-liste');
+  if (!box) return;
+  // Regroupée (les planches viennent par code : un même groupe reviendrait plusieurs fois).
+  const parGroupe = new Map();
+  for (const g of listeGabarits()) { if (!parGroupe.has(g.groupe)) parGroupe.set(g.groupe, []); parGroupe.get(g.groupe).push(g); }
+  const liste = [...parGroupe.values()].flat();
+  const sig = liste.map(g => g.id + ':' + g.nom).join('|');
+  if (sig !== signatureListeGabarits) {
+    signatureListeGabarits = sig;
+    box.innerHTML = '';
+    let groupe = null;
+    for (const g of liste) {
+      if (g.groupe !== groupe) {
+        groupe = g.groupe;
+        const h = document.createElement('div'); h.className = 'bp-gab-groupe'; h.textContent = groupe; box.appendChild(h);
+      }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bp-gab-item'; b.dataset.id = g.id; b.setAttribute('role', 'option');
+      const c = document.createElement('canvas');
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = g.nom;
+      const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = g.pieces().length;
+      b.append(c, nom, nb);
+      box.appendChild(b);
+      dessinerGabarit(c, g.pieces(), 34);
+    }
+  }
+  const actuel = gabarit ? gabarit.id : null;
+  box.querySelectorAll('.bp-gab-item').forEach(b => {
+    const oui = b.dataset.id === actuel;
+    b.classList.toggle('actif', oui); b.setAttribute('aria-selected', oui ? 'true' : 'false');
+  });
+}
+function montrerApercuGabarit(item) {
+  const ap = document.getElementById('bp-gab-apercu'), panel = document.getElementById('bp-gabarit-panel');
+  if (!ap || !panel) return;
+  const g = item && listeGabarits().find(e => e.id === item.dataset.id);
+  if (!g) { ap.hidden = true; return; }
+  const pieces = g.pieces();
+  const nc = pieces.filter(p => p.forme === 'carre').length;
+  dessinerGabarit(ap.querySelector('canvas'), pieces, 216);
+  ap.querySelector('.titre').textContent = g.nom;
+  ap.querySelector('.detail').textContent = `${nc} fondation${nc > 1 ? 's' : ''} carrée${nc > 1 ? 's' : ''} · ${pieces.length - nc} triangulaire${pieces.length - nc > 1 ? 's' : ''}`
+    + (pieces.some(p => p.clair) ? ' · cases claires = cases blanches de la planche' : '');
+  // À droite du panneau, à hauteur de la ligne survolée (sans sortir de la scène).
+  const parent = panel.offsetParent || panel.parentElement;
+  const rp = parent.getBoundingClientRect(), ri = item.getBoundingClientRect(), rpan = panel.getBoundingClientRect();
+  ap.hidden = false;
+  const h = ap.offsetHeight;
+  ap.style.left = (rpan.right - rp.left + 8) + 'px';
+  ap.style.top = Math.max(8, Math.min(rp.height - h - 8, ri.top - rp.top + ri.height / 2 - h / 2)) + 'px';
+}
+
+function refreshPanneauGabarit() {
+  remplirStyleGabarit();
+  const panel = document.getElementById('bp-gabarit-panel');
+  if (!panel) return;
+  panel.hidden = !panneauGabarit;
+  document.getElementById('tool-gabarit')?.classList.toggle('active', panneauGabarit);
+  if (!panneauGabarit) { montrerApercuGabarit(null); return; }
+  construireListeGabarits();
+  const etat = document.getElementById('bp-gab-etat');
+  if (etat) etat.textContent = !gabarit ? 'Choisis un modèle : il suit la souris, clic pour l\'épingler.'
+    : gabarit.epingle ? `Épinglé à l'étage ${gabarit.floor} · rotation ${gabarit.rotation}°`
+    : `Suit la souris · rotation ${gabarit.rotation}° · clic pour épingler`;
+  for (const id of ['bp-gab-tg', 'bp-gab-td', 'bp-gab-poser', 'bp-gab-retirer']) {
+    const b = document.getElementById(id); if (b) b.disabled = !gabarit;
+  }
+  const dep = document.getElementById('bp-gab-deplacer'); if (dep) dep.disabled = !gabarit || !gabarit.epingle;
+  const cen = document.getElementById('bp-gab-centrer'); if (cen) cen.disabled = !gabarit;
+  const sup = document.getElementById('bp-gab-suppr');
+  if (sup) sup.hidden = !(gabarit && String(gabarit.id).startsWith('perso-'));
+  const op = document.getElementById('bp-gab-opacite-val'); if (op) op.textContent = Math.round(gabaritOpacite * 100) + ' %';
 }
 
 function refreshCirclePanel() {
@@ -4769,7 +5462,11 @@ function updateSelectedPanel(mesh) {
     dom.selIcon.style.border     = '1px solid ' + facCss(piece.faction_id, 0.6);
     dom.selIcon.textContent      = fmtDimsLabel(piece.dimensions || {});
   }
-  if (dom.deleteBtn) dom.deleteBtn.onclick = () => removeItem(item.id);
+  // Toute la sélection, comme la touche Suppr (le bouton n'ôtait que la pièce affichée).
+  if (dom.deleteBtn) dom.deleteBtn.onclick = () => {
+    removeItems(state.selectedItemIds.size ? Array.from(state.selectedItemIds) : [item.id]);
+    deselectAll();
+  };
   if (dom.rotCw)     dom.rotCw.onclick  = () => rotateSelected(+90);
   if (dom.rotCcw)    dom.rotCcw.onclick = () => rotateSelected(-90);
   // Déplacement — mêmes directions que les flèches du clavier (repère écran).
@@ -4955,6 +5652,7 @@ function getEffectiveCategory(p) {
 function fmtGroupLabel(group) {
   const MAP = {
     Foundation: 'Fondation', Foundation_Wedge: 'Fond. triangulaire', Foundation_Round_Corner: 'Fond. arrondie',
+    PentashieldSurfaceVertical: 'Pentashield vertical', PentashieldSurfaceHorizontal: 'Pentashield horizontal',
     Wall: 'Mur', Wall_Half: 'Demi-mur', Wall_Protuding: 'Mur saillant',
     Wall_Round_Corner: 'Mur arrondi', Wall_Round_Corner_Half: 'Demi-mur arrondi',
     Wall_Round_Corner_Sideless: 'Mur arrondi ouvert',
@@ -5019,6 +5717,7 @@ function facHex(p) { return '#' + (getPieceColor(p) & 0xffffff).toString(16).pad
 
 // Classe une pièce en « famille de glyphe » pour l'icône de palette (vue de profil).
 function pieceIconKind(p) {
+  if (p.is_pentashield) return p.pentashield?.orientation === 'horizontal' ? 'penta_h' : 'penta_v';
   if (p.is_vehicle) return 'vehicle';
   if (p.is_machine) return 'machine';
   const cat = getEffectiveCategory(p);
@@ -5041,7 +5740,7 @@ function pieceIconKind(p) {
 
 // Génère le glyphe SVG (vue de profil) d'une pièce, teinté couleur de faction.
 function pieceIconSVG(p) {
-  const c = facHex(p);
+  const c = p.is_pentashield ? '#5fa8ff' : facHex(p);
   const hole = '#160d05';                                    // « creux » = fond de la tuile
   const f = `fill="${c}" fill-opacity="0.34"`;
   const S = inner => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}"`
@@ -5068,6 +5767,8 @@ function pieceIconSVG(p) {
     case 'tower':          return S(`${base}<rect x="8" y="7" width="8" height="13" ${f}/><path d="M8 7 L9 4.5 L15 4.5 L16 7"/>`);
     case 'railing':        return S(`${base}<line x1="5" y1="11" x2="19" y2="11"/><line x1="6" y1="11" x2="6" y2="20"/><line x1="12" y1="11" x2="12" y2="20"/><line x1="18" y1="11" x2="18" y2="20"/>`);
     case 'machine':        return S(`<circle cx="12" cy="12" r="6.4" ${f}/><circle cx="12" cy="12" r="2.3" fill="${hole}" stroke-width="1.1"/><g stroke-width="1.3"><line x1="12" y1="3.2" x2="12" y2="5.6"/><line x1="12" y1="18.4" x2="12" y2="20.8"/><line x1="3.2" y1="12" x2="5.6" y2="12"/><line x1="18.4" y1="12" x2="20.8" y2="12"/></g>`);
+    case 'penta_v':        return S(`${base}<rect x="5" y="5" width="14" height="15" rx="0.5" fill="${c}" fill-opacity="0.22" stroke-dasharray="2 1.6"/><path d="M5 5 L8 5 M5 5 L5 8 M19 5 L16 5 M19 5 L19 8 M5 20 L5 17 M19 20 L19 17" stroke-width="2.2"/><path d="M7 15 Q12 11.5 17 15 M7 10.5 Q12 7 17 10.5" stroke-opacity="0.7" stroke-width="1.1"/>`);
+    case 'penta_h':        return S(`<path d="M3 15 L9 9 L21 9 L15 15 Z" fill="${c}" fill-opacity="0.22" stroke-dasharray="2 1.6"/><path d="M6.5 12 Q12 10.5 17.5 12" stroke-opacity="0.7" stroke-width="1.1"/>`);
     case 'vehicle':        return S(`${base}<path d="M4 17 L6 12 L15 12 L19 15 L20 17 Z" ${f}/><circle cx="8" cy="17.3" r="1.8" fill="${hole}"/><circle cx="17" cy="17.3" r="1.8" fill="${hole}"/>`);
     default:               return S(`${base}<rect x="7.5" y="5" width="9" height="15" ${f}/>`);
   }
@@ -5103,9 +5804,40 @@ function _initThumbRenderer() {
 }
 
 /** Rend la vignette d'une pièce (Promise<dataURL|null>). Cache par id. */
+// Vignette d'un pentashield (2026-12-19) : la case n'a pas de modèle (le champ est un calque), la
+// vignette retombait sur un petit carré. Dessinée à plat : un panneau bleuté translucide avec ses
+// vagues de lumière, debout (vertical) ou à plat (horizontal), en perspective comme les autres.
+function vignettePentashield(orientation) {
+  const T = 128, c = document.createElement('canvas'); c.width = c.height = T;
+  const g = c.getContext('2d');
+  const P = orientation === 'horizontal'
+    ? [[64, 34], [112, 62], [64, 92], [16, 62]]
+    : [[30, 42], [98, 22], [98, 98], [30, 118]];
+  const chemin = () => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  const lg = g.createLinearGradient(0, 120, 0, 20);
+  lg.addColorStop(0, 'rgba(79,141,255,0.62)'); lg.addColorStop(1, 'rgba(120,190,255,0.26)');
+  chemin(); g.fillStyle = lg; g.fill();
+  g.save(); chemin(); g.clip();
+  g.strokeStyle = 'rgba(200,230,255,0.55)'; g.lineWidth = 2;
+  for (let k = 0; k < 3; k++) {                       // vagues de lumière
+    g.beginPath();
+    for (let x = 0; x <= T; x += 4) { const y = 44 + k * 24 + Math.sin(x / 11 + k) * 4; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  g.restore();
+  chemin(); g.strokeStyle = 'rgba(150,200,255,0.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(90,160,255,0.9)'; g.shadowBlur = 8; g.stroke();
+  g.shadowBlur = 0; g.fillStyle = '#8a8f96';               // bras aux coins
+  for (const [x, y] of P) { g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); }
+  return c.toDataURL('image/png');
+}
 function renderThumb(piece) {
   const id = piece.id;
   if (_thumbCache.has(id)) return Promise.resolve(_thumbCache.get(id));
+  if (piece.pentashield) {
+    const url = vignettePentashield(piece.pentashield.orientation);
+    _thumbCache.set(id, url);
+    return Promise.resolve(url);
+  }
   if (_thumbPending.has(id)) return _thumbPending.get(id);
   if (!piece.mesh) return Promise.resolve(null);
   const pr = meshFactory.loadModel(piece.mesh).then(scene => {
@@ -5144,6 +5876,78 @@ function renderThumb(piece) {
   _thumbPending.set(id, pr);
   return pr;
 }
+
+// ============================================================
+// APERÇU 3D AU SURVOL DE LA PALETTE (carte de planner_ui.js) — un seul renderer, posé sur
+// le canvas de la carte ; la pièce tourne lentement. Même éclairage que les vignettes.
+// ============================================================
+const _apercu = { renderer: null, canvas: null, scene: null, cam: null, head: null, obj: null, mats: [], id: null, raf: 0, t0: 0, jeton: 0 };
+function _apercuVider() {
+  if (_apercu.raf) cancelAnimationFrame(_apercu.raf);
+  _apercu.raf = 0;
+  if (_apercu.obj) _apercu.scene.remove(_apercu.obj);
+  for (const m of _apercu.mats) m.dispose();
+  _apercu.obj = null; _apercu.mats = []; _apercu.id = null;
+}
+function apercuPiece(canvas, pieceId) {
+  const piece = state.piecesById.get(pieceId);
+  if (!canvas || !piece || !piece.mesh) { apercuStop(); return Promise.resolve(false); }
+  if (_apercu.id === pieceId && _apercu.canvas === canvas) return Promise.resolve(true);
+  if (_apercu.canvas !== canvas) {
+    if (_apercu.renderer) _apercu.renderer.dispose();
+    _apercu.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    _apercu.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    _apercu.renderer.setClearColor(0x000000, 0);
+    _apercu.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    _apercu.renderer.toneMappingExposure = 1.6;
+    _apercu.canvas = canvas;
+    _apercu.scene = new THREE.Scene();
+    _apercu.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    _apercu.scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a3a, 1.0));
+    const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 7, 6); _apercu.scene.add(key);
+    _apercu.head = new THREE.DirectionalLight(0xffffff, 0.5); _apercu.scene.add(_apercu.head);
+    _apercu.cam = new THREE.PerspectiveCamera(30, 1, 0.01, 5000);
+  }
+  _apercuVider();
+  const jeton = ++_apercu.jeton;
+  return meshFactory.loadModel(piece.mesh).then(modele => {
+    if (!modele || jeton !== _apercu.jeton) return false;
+    const obj = modele.clone(true);
+    if (modele.userData.couleurs) meshFactory.couleursDesSommets(obj, 1);
+    else obj.traverse(o => { if (o.isMesh) { o.material = meshFactory.clayMaterial(0xcfc6b4, 1); _apercu.mats.push(o.material); } });
+    const box = new THREE.Box3().setFromObject(obj);
+    if (box.isEmpty()) return false;
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    // Pivot au centre de la pièce : elle tourne sur elle-même
+    const pivot = new THREE.Group();
+    obj.position.sub(centre);
+    pivot.add(obj);
+    _apercu.scene.add(pivot);
+    _apercu.obj = pivot; _apercu.id = pieceId;
+    const rayon = Math.max(size.length() * 0.5, 0.01);
+    const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height;
+    _apercu.renderer.setSize(w, h, false);
+    const cam = _apercu.cam;
+    cam.aspect = w / h;
+    const dist = rayon / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.18;
+    cam.position.set(dist * 0.62, dist * 0.5, dist * 0.62);
+    cam.near = dist / 100; cam.far = dist * 10;
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    _apercu.head.position.copy(cam.position);
+    _apercu.t0 = performance.now();
+    const tourne = !MOINS_D_ANIM.matches;
+    const image = now => {
+      if (_apercu.obj !== pivot) return;
+      pivot.rotation.y = tourne ? (now - _apercu.t0) / 1000 * 0.7 : 0;
+      _apercu.renderer.render(_apercu.scene, cam);
+      if (tourne) _apercu.raf = requestAnimationFrame(image);
+    };
+    image(performance.now());
+    return true;
+  }).catch(() => false);
+}
+function apercuStop() { _apercu.jeton++; _apercuVider(); }
 
 // Applique la vignette à l'icône (longhands explicites → jamais réinitialisés par un raccourci CSS).
 function _applyThumb(el, url) {
@@ -5200,6 +6004,7 @@ function createPieceEl(p) {
   // - un dragstart "accidentel" sur une pièce déjà active n'efface plus la surbrillance
   el.addEventListener('dragstart', (e) => {
     state.dragPieceId = p.id;
+    appliquerCoupe();
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData('text/plain', p.id);
   });
@@ -5302,7 +6107,7 @@ function renderSidebar() {
     source = state.pieces.filter(p => {
       if (pieceTabOf(p) !== state.activeTab) return false;
       if (!passesFactionFilter(p)) return false;
-      if (state.activeCategory && getEffectiveCategory(p) !== state.activeCategory) return false;
+      if (state.activeCategory && categorieMenu(p) !== state.activeCategory) return false;
       return (p.label_fr || '').toLowerCase().includes(q)
           || (p.id || '').toLowerCase().includes(q);
     });
@@ -5310,7 +6115,7 @@ function renderSidebar() {
     source = state.canonicals.filter(p => {
       if (pieceTabOf(p) !== state.activeTab) return false;
       if (!passesFactionFilter(p)) return false;
-      if (state.activeCategory && getEffectiveCategory(p) !== state.activeCategory) return false;
+      if (state.activeCategory && categorieMenu(p) !== state.activeCategory) return false;
       return true;
     });
   }
@@ -5429,11 +6234,63 @@ function initToolbar() {
     toggleSolidView();
   });
   document.getElementById('tool-stability')?.addEventListener('click', toggleStabilityMode);
+  // Boutons Annuler / Rétablir de la barre : jamais reliés jusqu'ici (seuls Ctrl+Z / Ctrl+Y marchaient).
+  document.getElementById('tool-undo')?.addEventListener('click', undoAction);
+  document.getElementById('tool-redo')?.addEventListener('click', redoAction);
   document.getElementById('tool-summary')?.addEventListener('click', () => toggleSummary());
   document.getElementById('bp-summary-close')?.addEventListener('click', () => toggleSummary(false));
 
   // ── Construction assistée ──
   document.getElementById('tool-circle')?.addEventListener('click', () => setBuildTool('circle'));
+  // Ouvrir le panneau ne touche pas à la sélection (elle sert à « Enregistrer la sélection ») :
+  // le mode « suit la souris » ne démarre qu'au choix d'un modèle.
+  document.getElementById('tool-gabarit')?.addEventListener('click', () => { panneauGabarit = true; refreshPanneauGabarit(); });
+  document.getElementById('bp-gab-close')?.addEventListener('click', () => {
+    panneauGabarit = false;
+    if (gabarit && !gabarit.epingle) retirerGabarit(false);
+    if (state.buildTool === 'gabarit') setBuildTool(null); else refreshPanneauGabarit();
+  });
+  {
+    const liste = document.getElementById('bp-gab-liste'), panel = document.getElementById('bp-gabarit-panel');
+    if (liste && panel && !document.getElementById('bp-gab-apercu')) {
+      const ap = document.createElement('div');
+      ap.className = 'bp-gab-apercu'; ap.id = 'bp-gab-apercu'; ap.hidden = true;
+      ap.innerHTML = '<canvas></canvas><div class="titre"></div><div class="detail"></div>';
+      panel.parentElement.appendChild(ap);
+    }
+    liste?.addEventListener('click', e => { const b = e.target.closest('.bp-gab-item'); if (b) choisirGabarit(b.dataset.id); });
+    liste?.addEventListener('mouseover', e => { const b = e.target.closest('.bp-gab-item'); if (b) montrerApercuGabarit(b); });
+    liste?.addEventListener('focusin', e => { const b = e.target.closest('.bp-gab-item'); if (b) montrerApercuGabarit(b); });
+    liste?.addEventListener('mouseleave', () => montrerApercuGabarit(null));
+    liste?.addEventListener('focusout', () => montrerApercuGabarit(null));
+  }
+  document.getElementById('bp-gab-tg')?.addEventListener('click', () => tournerGabarit(1));
+  document.getElementById('bp-gab-td')?.addEventListener('click', () => tournerGabarit(-1));
+  // Une fois les fondations posées, le panneau se referme (le bouton Blueprints n'a plus à rester allumé).
+  document.getElementById('bp-gab-poser')?.addEventListener('click', () => {
+    poserGabarit();
+    if (!gabarit) document.getElementById('bp-gab-close')?.click();
+  });
+  document.getElementById('bp-gab-retirer')?.addEventListener('click', () => retirerGabarit());
+  document.getElementById('bp-gab-deplacer')?.addEventListener('click', () => deplacerGabarit());
+  document.getElementById('bp-gab-centrer')?.addEventListener('click', () => centrerGabaritSurFief());
+  document.getElementById('bp-gab-suppr')?.addEventListener('click', () => { if (gabarit) { const id = gabarit.id; retirerGabarit(false); supprimerGabaritPerso(id); } });
+  document.getElementById('bp-gab-enreg')?.addEventListener('click', () => {
+    const champ = document.getElementById('bp-gab-nom');
+    if (enregistrerSelectionGabarit(champ ? champ.value : '') && champ) champ.value = '';
+  });
+  document.getElementById('bp-gab-style')?.addEventListener('change', e => {
+    styleGabarit = e.target.value;
+    try { if (styleGabarit) localStorage.setItem(CLE_STYLE_GABARIT, styleGabarit); else localStorage.removeItem(CLE_STYLE_GABARIT); } catch { /* navigation privée */ }
+  });
+  document.getElementById('bp-gab-opacite')?.addEventListener('input', e => {
+    gabaritOpacite = +e.target.value;
+    if (gabaritObj) {
+      gabaritObj.children[0].material.opacity = gabaritOpacite; gabaritObj.children[1].material.opacity = Math.min(1, gabaritOpacite * 2.4);
+      if (gabaritObj.children[2]) gabaritObj.children[2].material.opacity = gabaritOpacite;
+    }
+    refreshPanneauGabarit();
+  });
   document.getElementById('tool-autowall')?.addEventListener('click', autoWallPerimeter);
   document.getElementById('tool-walls-up')?.addEventListener('click', () => shiftWallsLevel(1));
   document.getElementById('tool-walls-down')?.addEventListener('click', () => shiftWallsLevel(-1));
@@ -5494,6 +6351,7 @@ function applySolidView() {
         if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) meshFactory.couleursDesSommets(mesh, 1);
         else mesh.traverse(o => { if (o.isMesh && o.material) {
           o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true;
+          if (o.userData.ombre) o.castShadow = true;
         }});
       } else {
         const mat = mesh.material;
@@ -5504,12 +6362,13 @@ function applySolidView() {
         if (mesh.userData.cornerGlass) { mesh.userData.cornerGlass.material.opacity = 0.18; mesh.userData.cornerGlass.material.needsUpdate = true; }
       }
     }
+    reappliquerCoupe();
   } else {
     // ── Mode normal : restaurer la visibilité ───────────────────────────────
     for (const mesh of placedMeshes.values()) {
       if (mesh.isGroup) {
         if (mesh.userData.couleurs && mesh.userData.stabilityTint == null) meshFactory.couleursDesSommets(mesh, 1);
-        else mesh.traverse(o => { if (o.isMesh && o.material) { o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true; }});
+        else mesh.traverse(o => { if (o.isMesh && o.material) { o.material.transparent = false; o.material.opacity = 1; o.material.needsUpdate = true; if (o.userData.ombre) o.castShadow = true; }});
         continue;
       }
       if (mesh.userData.glassPanel) mesh.userData.glassPanel.visible = true;
@@ -5529,6 +6388,7 @@ function setCameraMode(mode) {
   document.getElementById('tool-view-ortho')?.classList.toggle('active', mode === 'ortho');
   document.getElementById('tool-view-3d')?.classList.toggle('active',    mode === 'persp');
   renderer.domElement.style.cursor = (mode === 'persp') ? 'grab' : 'crosshair';
+  bpEmit('camera', { mode });
 }
 function zoomBy(factor) {
   if (state.cameraMode === 'ortho') {
@@ -5542,15 +6402,22 @@ function zoomBy(factor) {
   }
   updateHudZoom();
 }
+/** Échelle de la vue d'ensemble : 1 pour un fief d'un bloc, plus pour un fief étendu (2026-12-19). */
+function echelleVue() {
+  const b = claimBoundsWorld();
+  return Math.pow(Math.max(1, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / BLOCK_CELLS), 0.45);
+}
 function resetView() {
-  const tgt = new THREE.Vector3(BLOCK_CELLS / 2, 0, BLOCK_CELLS / 2);
+  // Centrée sur le fief entier (avec ses extensions), plus seulement sur le bloc principal.
+  const cb = claimBoundsWorld(), k = echelleVue();
+  const tgt = new THREE.Vector3((cb.minX + cb.maxX) / 2, 0, (cb.minZ + cb.maxZ) / 2);
   if (state.cameraMode === 'ortho') {
-    state.orthoZoom = 40;
+    state.orthoZoom = 40 / k;
     applyOrthoSize();
     orthoCam.position.set(tgt.x, 50, tgt.z);
     orthoCam.lookAt(tgt);
   } else {
-    perspCam.position.set(tgt.x - 12, 18, tgt.z + 18);
+    perspCam.position.set(tgt.x - 12 * k, 18 * k, tgt.z + 18 * k);
     orbitControls.target.copy(tgt);
     orbitControls.update();
   }
@@ -5591,9 +6458,10 @@ function switchFloor(z, doScroll = true) {
     });
     if (doScroll) {
       const active = scroll.querySelector('.bp-floor-tab.active');
-      if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     }
   }
+  bpEmit('etage', { z });
 }
 function initKeyboard() {
   document.addEventListener('keydown', (e) => {
@@ -5644,17 +6512,34 @@ function initKeyboard() {
     }
     // Page↑ / Page↓ — même déplacement, mais d'un niveau d'étage.
     if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const sens = e.key === 'PageUp' ? 1 : -1;
       if (state.selectedItemIds.size || state.selectedItemId) {
         e.preventDefault();
-        moveSelected(0, 0, e.key === 'PageUp' ? 1 : -1);
+        moveSelected(0, 0, sens);
+      } else {
+        // Sans sélection (pièce en main ou non) : change d'étage, comme un clic sur l'onglet
+        // (2026-12-19). Le fantôme est recalculé tout de suite au même endroit de l'écran.
+        e.preventDefault();
+        const z = Math.max(getMinFloor(), Math.min(getMaxFloor(), (state.currentFloor || 0) + sens));
+        if (z !== state.currentFloor) {
+          switchFloor(z);
+          if (state.activePieceId) tryShowGhostForPiece(state.activePieceId, lastSocketClientPos.x, lastSocketClientPos.y);
+        }
       }
       return;
     }
 
     // Échap pendant un glissé : remet la sélection où elle était.
     if (e.key === 'Escape' && moveDrag.active) { endMoveDrag(true); return; }
+    if (e.key === 'Escape' && tracePenta.actif) { finTracePenta(false); return; }
 
+    if (e.key === 'Escape' && state.buildTool === 'gabarit') {
+      if (gabarit && !gabarit.epingle) retirerGabarit(false);
+      setBuildTool(null); return;
+    }
     if (e.key === 'Escape' && state.buildTool) { setBuildTool(null); return; }
+    // Échap ferme le panneau Blueprints (le blueprint épinglé reste affiché, comme avec la croix).
+    if (e.key === 'Escape' && panneauGabarit) { document.getElementById('bp-gab-close')?.click(); return; }
     // Escape — annule le mode click-to-place ou désélectionne tout
     if (e.key === 'Escape') {
       if (state.activePieceId) { setActivePiece(null); return; }
@@ -5689,7 +6574,7 @@ function initKeyboard() {
       }
       // Rotation +90° sur toutes les pièces sélectionnées (chacune autour de son propre centre)
       if (state.selectedItemIds.size > 0) {
-        for (const id of Array.from(state.selectedItemIds)) {
+        enLot(() => { for (const id of Array.from(state.selectedItemIds)) {
           if (state.selectedItemId === id) rotateSelected(+90);
           else {
             // Pour les autres : rotation directe sans passer par le scalaire
@@ -5698,7 +6583,7 @@ function initKeyboard() {
             rotateSelected(+90);
             state.selectedItemId = prev;
           }
-        }
+        } });
         return;
       }
       resetView(); // fallback : reset caméra si rien de sélectionné
@@ -5707,7 +6592,7 @@ function initKeyboard() {
 
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedItemIds.size > 0) {
       // Suppression multi : on parcourt une copie (removeItem modifie le Set indirectement)
-      for (const id of Array.from(state.selectedItemIds)) removeItem(id);
+      removeItems(Array.from(state.selectedItemIds));
       deselectAll();
     }
     if (e.key === 'v' || e.key === 'V') setCameraMode(state.cameraMode === 'ortho' ? 'persp' : 'ortho');
@@ -5772,6 +6657,8 @@ function initDragDrop() {
       orbitControls.enabled = false;
       return;
     }
+    // Pentashield en main : glisser depuis le fantôme trace le champ (Ctrl+glisser = orbite).
+    if (state.activePieceId && !e.ctrlKey && !e.metaKey && !e.altKey && debutTracePenta(e)) return;
     // Déplacement à la souris — voir moveDragCandidates() pour les deux gestes acceptés.
     const cand = moveDragCandidates(e);
     if (cand) beginMoveDrag(e.clientX, e.clientY, cand);
@@ -5779,6 +6666,13 @@ function initDragDrop() {
 
   // mouseup sur window : le glissé peut se terminer hors du canvas.
   window.addEventListener('mouseup', (e) => {
+    if (tracePenta.actif) {
+      // Simple clic (pas de glissé) : laissé au handler 'click', qui pose la case seule.
+      if (tracePenta.bouge) { finTracePenta(true); dragged = true;
+        if (state.activePieceId) tryShowGhostForPiece(state.activePieceId, e.clientX, e.clientY); }
+      else finTracePenta(false);
+      return;
+    }
     if (moveDrag.active) {
       const bouge = endMoveDrag(false);
       if (bouge) dragged = true;            // empêche le 'click' de suivre
@@ -5799,6 +6693,7 @@ function initDragDrop() {
     // Glissé abandonné (alt-tab) : on entérine ce qui est VISIBLE à l'écran — annuler
     // ferait disparaître un déplacement que l'utilisateur voit déjà fait.
     if (moveDrag.active) { endMoveDrag(false); return; }
+    if (tracePenta.actif) { finTracePenta(false); return; }
     if (!marquee.active) return;
     marquee.active = false;
     orbitControls.enabled = marquee.orbitWasOn;
@@ -5820,11 +6715,16 @@ function initDragDrop() {
     endDrag();
   });
 
-  el.addEventListener('dragleave', () => endDrag());
+  // Sortie du canvas en cours de glisser : on efface le fantôme, SANS oublier la pièce glissée.
+  // (endDrag ici oubliait dragPieceId : en repassant sur le canvas — après avoir survolé un
+  // bandeau posé dessus — plus de fantôme, et le lâcher ne posait rien. dragend s'en charge.)
+  el.addEventListener('dragleave', () => { clearGhost(); lastGhostState = null; });
 
   el.addEventListener('click', (e) => {
     // Glissé (orbite caméra) → ni pose ni (dé)sélection : on laisse la vue pivoter.
     if (dragged) { dragged = false; return; }
+    // Blueprint : le clic l'épingle là où il est.
+    if (state.buildTool === 'gabarit') { epinglerGabarit(); return; }
     // Outil cercle : le clic pose le lot prévisualisé, l'outil reste actif.
     if (state.buildTool === 'circle') { commitCircle(e.clientX, e.clientY); showCirclePreview(e.clientX, e.clientY); return; }
     // Mode click-to-place : pose la pièce, garde le mode actif pour pose multiple
@@ -5866,10 +6766,26 @@ function initDragDrop() {
 
   let lastCursorRay = 0;
   el.addEventListener('mousemove', (e) => {
+    // États de geste ORPHELINS : le relâché a pu se perdre (bouton lâché hors de la fenêtre,
+    // glisser-déposer interrompu sans dragend). Sans ce garde-fou, la souris restait « prise » :
+    // plus de fantôme ni de pose tant qu'on ne rechargeait pas la page. Un vrai glisser-déposer
+    // ne produit pas de mousemove, et les deux autres gestes exigent le bouton enfoncé.
+    if (!(e.buttons & 1)) {
+      if (tracePenta.actif) finTracePenta(false);
+      if (moveDrag.active) endMoveDrag(false);
+      if (marquee.active) { marquee.active = false; orbitControls.enabled = marquee.orbitWasOn; marqueeHide(); }
+    }
+    if (state.dragPieceId && !e.buttons) endDrag();
     // Déplacement en cours : la pièce suit le curseur, rien d'autre ne s'exécute.
     if (moveDrag.active) {
       updateMoveDrag(e.clientX, e.clientY);
       if (moveDrag.moved) dragged = true;   // le 'click' qui suit ne doit pas re-sélectionner
+      return;
+    }
+    // Tracé de pentashield en cours : seul l'aperçu du champ suit la souris.
+    if (tracePenta.actif) {
+      if (!tracePenta.bouge && Math.hypot(e.clientX - tracePenta.x0, e.clientY - tracePenta.y0) > DRAG_PX) tracePenta.bouge = true;
+      if (tracePenta.bouge) { dragged = true; majTracePenta(e.clientX, e.clientY); }
       return;
     }
     // Sélection rectangle en cours : on ne fait QUE redessiner le rectangle.
@@ -5883,6 +6799,12 @@ function initDragDrop() {
     if ((e.buttons & 1) && Math.hypot(e.clientX - downX, e.clientY - downY) > DRAG_PX) dragged = true;
 
     if (state.dragPieceId) return;  // pendant un drag, dragover gère le ghost
+    if (state.buildTool === 'gabarit') {
+      el.style.cursor = 'crosshair';
+      lastSocketClientPos = { x: e.clientX, y: e.clientY };
+      suivreGabarit(e.clientX, e.clientY);
+      return;
+    }
     // Outil cercle : aperçu du lot sous le curseur.
     if (state.buildTool === 'circle') {
       el.style.cursor = 'crosshair';
@@ -6199,16 +7121,16 @@ function renderClaimViz() {
 
       if (isMain) {
         cell.textContent = '⚑';
-        cell.dataset.tip = 'Bloc principal (fixe)';
+        cell.dataset.tip = 'Fief principal (fixe)';
       } else if (isBlock) {
         cell.textContent = '×';
-        cell.dataset.tip = `Bloc (${gx},${gy}) — cliquer pour retirer`;
+        cell.dataset.tip = `Extension de fief (${gx},${gy}) — cliquer pour la retirer`;
         cell.style.cursor = 'pointer';
         const _gx = gx, _gy = gy;
         cell.addEventListener('click', () => removeClaimBlock(_gx, _gy));
       } else if (isAvail) {
         cell.textContent = '+';
-        cell.dataset.tip = 'Cliquer pour ajouter ce bloc';
+        cell.dataset.tip = 'Cliquer pour ajouter cette extension de fief';
         cell.style.cursor = 'pointer';
         const _gx = gx, _gy = gy;
         cell.addEventListener('click', () => addClaimBlock(_gx, _gy));
@@ -6250,7 +7172,7 @@ function updateFloorTabs() {
 
   // Scroll vers l'onglet actif
   const active = scroll.querySelector('.bp-floor-tab.active');
-  if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
 
   updateFloorBadges();
 }
@@ -6360,6 +7282,7 @@ function computeStabilitySocket(extraItems) {
   const pushItem = (it) => {
     const piece = state.piecesById.get(it.piece_id);
     if (!piece || !piece.sockets || !piece.sockets.length) return;
+    if (piece.is_pentashield) return;   // champ de force : ne porte rien, n'est pas porté
     nodes.push({ item: it, piece, ws: stabWorldSockets(it, piece) });
   };
   for (const f of state.plan.floors) for (const it of f.items) pushItem(it);
@@ -6505,6 +7428,7 @@ function applyStabilityVisuals() {
   for (const [id, mesh] of placedMeshes.entries()) {
     const piece = mesh.userData.piece;
     if (!piece) continue;
+    if (piece.is_pentashield) continue;   // case invisible : le champ garde son aspect
     // Meshes sockets = Group (boîte fallback OU glb argile) → on tinte chaque sous-mesh.
     if (mesh.isGroup) {
       const target = state.showStability ? stabilityColorFor(state.stabilityMap.get(id)) : 0xcfc6b4;
@@ -6522,6 +7446,7 @@ function applyStabilityVisuals() {
     if (!mesh.material || !mesh.material.color) continue;
     mesh.material.color.setHex(state.showStability ? stabilityColorFor(state.stabilityMap.get(id)) : getPieceColor(piece));
   }
+  reappliquerCoupe();   // les matériaux viennent d'être refaits : opaques
 }
 
 /** Recalcule + applique si le mode stabilité est actif. À appeler après pose/suppression/move. */
@@ -6538,6 +7463,7 @@ function toggleStabilityMode() {
   applyStabilityVisuals();
   const btn = document.getElementById('tool-stability');
   if (btn) btn.classList.toggle('active', state.showStability);
+  bpEmit('stabilite', { actif: state.showStability });
 }
 
 /**
@@ -6668,6 +7594,9 @@ function bpSerializePlanData() {
     claim:        (state.plan && state.plan.claim) || null,
     floors,
     currentFloor: state.currentFloor,
+    // Blueprint épinglé (référence visuelle) : pièces en cm, sans coût.
+    gabarit: gabarit && gabarit.epingle ? { id: gabarit.id, nom: gabarit.nom, base: gabarit.base, rotation: gabarit.rotation,
+      cx: gabarit.cx, cy: gabarit.cy, floor: gabarit.floor } : undefined,
     item_count:   itemCount,
     floor_count:  floors.length,
   };
@@ -6696,6 +7625,14 @@ function bpApplyPlanData(data) {
   state.currentFloor = data.currentFloor != null ? data.currentFloor : 0;
   state.history   = [];
   state.histFront = -1;
+  retirerGabarit(false);
+  if (data.gabarit && Array.isArray(data.gabarit.base) && data.gabarit.base.length) {
+    const d = data.gabarit, rot = +d.rotation || 0;
+    gabarit = { id: d.id || 'plan', nom: d.nom || 'Blueprint', base: d.base, rotation: rot,
+      pieces: rot ? tournerPieces(d.base, rot) : d.base, cx: +d.cx || 0, cy: +d.cy || 0, floor: +d.floor || 0, epingle: true };
+    construireCalqueGabarit();
+    refreshPanneauGabarit();
+  }
 
   // Reconstruire les items (1ère passe : juste les données, pas les meshes)
   let skipped = 0;
@@ -6744,6 +7681,7 @@ function bpApplyPlanData(data) {
   state.dirty = false;            // un plan fraîchement chargé n'est pas "modifié"
   bpRefreshPlanHud();
   recomputeStabilityIfActive();
+  bpEmit('charge');
 }
 
 /** Marque le plan comme modifié / à jour et rafraîchit l'indicateur. */
@@ -6751,6 +7689,7 @@ function bpSetDirty(v) {
   if (state.dirty === v) return;
   state.dirty = v;
   bpRefreshPlanHud();
+  bpEmit('etat', { modifie: v });
 }
 /** Y a-t-il des pièces posées dans le plan ? */
 function bpPlanHasItems() {
@@ -6779,6 +7718,7 @@ function bpRefreshPlanHud() {
 
 /** Reset complet du state pour démarrer un plan vide. */
 function bpResetPlan() {
+  retirerGabarit(false);
   for (const m of placedMeshes.values()) { scene.remove(m); disposeMesh(m); }
   placedMeshes.clear();
   state.selectedItemId      = null;
@@ -6818,6 +7758,7 @@ function bpResetPlan() {
   updateFloorBadges();
   updatePieceCount();
   bpRefreshPlanHud();
+  bpEmit('vide');
 }
 
 /** Crée un nouveau plan, avec confirmation si le plan courant n'est pas enregistré. */
@@ -7105,8 +8046,83 @@ window.bpDebug = {
 // ============================================================
 // BOUCLE DE RENDU
 // ============================================================
+// Pose animée (refonte 2026-12) : la pièce descend de 40 cm en 220 ms, avec un anneau
+// doré qui s'élargit à sa base. Purement visuel : l'item est déjà posé dans le plan, seule
+// la position AFFICHÉE du mesh est décalée le temps de l'animation. Coupé si le système
+// demande moins d'animations.
+const POSES_ANIMEES = [];
+const MOINS_D_ANIM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+function animerPose(mesh) {
+  if (MOINS_D_ANIM.matches || !mesh) return;
+  const y0 = mesh.position.y;
+  mesh.position.y = y0 + 0.4;
+  const anneau = new THREE.Mesh(
+    new THREE.RingGeometry(0.42, 0.5, 40),
+    new THREE.MeshBasicMaterial({ color: 0xe8c063, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  anneau.rotation.x = -Math.PI / 2;
+  anneau.position.set(mesh.position.x, y0 + 0.02, mesh.position.z);
+  anneau.renderOrder = 5;
+  scene.add(anneau);
+  POSES_ANIMEES.push({ mesh, y0, anneau, t0: performance.now() });
+}
+function avancerPoses(now) {
+  for (let i = POSES_ANIMEES.length - 1; i >= 0; i--) {
+    const a = POSES_ANIMEES[i];
+    const t = Math.min(1, (now - a.t0) / 220);
+    const e = 1 - Math.pow(1 - t, 3);                    // ease-out
+    if (a.mesh.parent) a.mesh.position.y = a.y0 + 0.4 * (1 - e);
+    const ta = Math.min(1, (now - a.t0) / 520);
+    a.anneau.scale.setScalar(1 + ta * 1.6);
+    a.anneau.material.opacity = 0.85 * (1 - ta);
+    if (t >= 1 && a.mesh.parent) a.mesh.position.y = a.y0;
+    if (ta >= 1) {
+      scene.remove(a.anneau); a.anneau.geometry.dispose(); a.anneau.material.dispose();
+      POSES_ANIMEES.splice(i, 1);
+    }
+  }
+}
+// Pentashields : les cases posées sont refondues en champs dès que l'une bouge (pose, suppression,
+// déplacement, annulation, chargement) — signature comparée à chaque image, quel que soit le chemin
+// qui a changé le plan. Puis animation des vagues, visibilité par étage, coupe et sélection.
+function casesPentashield() {
+  const out = [];
+  for (const f of state.plan.floors) for (const it of f.items) {
+    const piece = state.piecesById.get(it.piece_id);
+    if (piece && piece.is_pentashield) out.push({ id: it.id, x: it.x || 0, y: it.y || 0, cz: it.cz || 0, rotation: it.rotation || 0, piece });
+  }
+  return out;
+}
+function majPentashields() {
+  if (!calquePenta) return;
+  const cases = casesPentashield();
+  const sig = cases.map(c => `${c.id}:${Math.round(c.x)},${Math.round(c.y)},${Math.round(c.cz)},${Math.round(c.rotation)}`).join(';');
+  if (sig !== signaturePenta) { signaturePenta = sig; calquePenta.reconstruire(cases); }
+  if (!cases.length) return;
+  const cur = state.currentFloor || 0;
+  calquePenta.animer(performance.now() / 1000, id => {
+    const mesh = placedMeshes.get(id);
+    if (!mesh) return null;
+    const sel = state.selectedItemIds.has(id);
+    // La case elle-même reste invisible, sauf sélectionnée (les vues solide / étages / stabilité
+    // changent l'opacité de tous les matériaux : on la remet à chaque image).
+    const caseM = mesh.userData.casePentashield;
+    const voulu = sel ? 0.25 : 0;
+    if (caseM && (caseM.material.opacity !== voulu || !caseM.material.transparent || caseM.material.depthWrite)) {
+      caseM.material.transparent = true; caseM.material.opacity = voulu; caseM.material.depthWrite = false;
+      caseM.material.needsUpdate = true;
+    }
+    let op = 1;
+    if (mesh.userData.coupe) op = 0.15;
+    else if (!state.solidView && (mesh.userData.floorTop ?? mesh.userData.floorZ ?? 0) < cur) op = 0.4;
+    return { visible: mesh.visible, opacite: op, selection: sel };
+  });
+}
 function animate() {
   if (!window.__bpPauseRender) requestAnimationFrame(animate);
+  if (POSES_ANIMEES.length) avancerPoses(performance.now());
+  majPentashields();
+  if (tracePenta.actif && calqueTrace) calqueTrace.animer(performance.now() / 1000, () => ({ visible: true, opacite: 0.75, selection: false }));
   if (orbitControls.enabled) orbitControls.update();
   renderer.render(scene, activeCam);
 }
@@ -7124,12 +8140,59 @@ window.__bp = {
   get ghostMesh() { return ghostMesh; },
   pauseRender() { window.__bpPauseRender = true; },
   resumeRender() { if (window.__bpPauseRender) { window.__bpPauseRender = false; animate(); } },
-  renderOnce() { renderer.render(scene, activeCam); },
+  renderOnce() { majPentashields(); renderer.render(scene, activeCam); },
+  get pentashields() { return calquePenta ? calquePenta.champs.map(c => ({ ...c.champ })) : []; },
   itemsFlat() { return state.plan.floors.flatMap(f => f.items.map(it => ({ ...it }))); },
   serialize() { return bpSerializePlanData(); },
   applyPlan(d) { return bpApplyPlanData(d); },
   inClaim(x, y) { return socketInClaim(x, y); },
   summary() { return computeSummary(); },
+  // ── Pour planner_ui.js (refonte 2026-12) ──
+  get orbit() { return orbitControls; },
+  get activePieceId() { return state.activePieceId; },
+  setCameraMode(m) { setCameraMode(m); },
+  resetView() { resetView(); },
+  echelleVue() { return echelleVue(); },
+  setActivePiece(id) { setActivePiece(id); },
+  deselectAll() { deselectAll(); },
+  /** Vignette (data URL) du vrai mesh d'une pièce, ou null. */
+  vignette(id) { const p = state.piecesById.get(id); return p ? renderThumb(p) : Promise.resolve(null); },
+  /** Diagnostic (tools / console) : accroche calculée par le moteur pour un curseur en cm { x, y, z, floor }. */
+  diagSnap(id, cur) { return state.piecesById.get(id) ? socketComputeSnap(id, cur) : null; },
+  /** Diagnostic : point visé (cm) sous une position écran, tel que la pose le voit. */
+  diagCurseur(clientX, clientY) { return socketCursorCm(clientX, clientY); },
+  diagSnapEcran(id, clientX, clientY) { const cur = socketCursorCm(clientX, clientY); return cur && state.piecesById.get(id) ? socketComputeSnap(id, cur, { x: clientX, y: clientY }) : null; },
+  apercu(canvas, id) { return apercuPiece(canvas, id); },   // aperçu 3D tournant (survol de la palette)
+  apercuStop() { apercuStop(); },
+  switchFloor(z) { switchFloor(z); },
+  toggleStability() { toggleStabilityMode(); },
+  toggleSummary(f) { toggleSummary(f); },
+  piece(id) { return state.piecesById.get(id) || null; },
+  categorie(id) { const p = state.piecesById.get(id); return p ? getEffectiveCategory(p) : null; },
+  /** Coût d'une pièce : [[matériau FR, quantité], …] ou null si inconnu. */
+  cout(id) {
+    const p = state.piecesById.get(id); if (!p) return null;
+    const c = resolvePieceCost(p); if (!c) return null;
+    return Object.entries(c.resources || {}).map(([m, q]) => [MATERIAL_FR[m] || m, q]);
+  },
+  /** Budget de stabilité qu'aurait la pièce si on la posait là (0–9), ou null si instable. */
+  budgetCandidat(id, pos, z, rot) {
+    const p = state.piecesById.get(id);
+    if (p && (p.is_foundation || p.is_pillar) && (pos.z || 0) <= 1) return STABILITY_BUDGET;
+    const cand = { id: '_ghost_ui_', piece_id: id, x: pos.x, y: pos.y, cz: pos.z, z, rotation: rot || 0 };
+    const b = computeStabilitySocket([cand]).get('_ghost_ui_');
+    return (b != null && b >= 0) ? b : null;
+  },
+  budgetMax: STABILITY_BUDGET,
+  get planInfo() {
+    return { id: state.currentPlanId || null, nom: state.currentPlanName || (state.plan && state.plan.name) || 'Nouveau plan',
+      modifie: !!state.dirty, lectureSeule: !!state.readonly, pieces: socketPlacedList().length };
+  },
+  restaurerIdentite(id, nom, modifie) {   // brouillon repris : on raccroche le plan serveur d'origine
+    state.currentPlanId = id || null; state.currentPlanName = nom || '';
+    if (state.plan) state.plan.name = nom || 'Nouveau plan';
+    bpSetDirty(modifie !== false); bpRefreshPlanHud();
+  },
 };
 
 // ============================================================
@@ -7206,7 +8269,7 @@ const MATERIAL_FR = {
 
 async function loadCosts() {
   try {
-    const r = await fetch('planner_costs.json?v=lot54polaire');
+    const r = await fetch('planner_costs.json?v=lot62penta');
     if (!r.ok) return;
     SUMMARY.costs = await r.json();
     SUMMARY.costIndex = new Map();
@@ -7275,6 +8338,7 @@ function computeSummary() {
   for (const it of items) {
     const piece = state.piecesById.get(it.piece_id);
     if (!piece) continue;
+    if (piece.is_pentashield) continue;   // comptés plus bas, par champ
     total++;
     if (WATER_ON_USE_GROUPS.has(piece.group)) waterOnUse++;
     const cat = getEffectiveCategory(piece);
@@ -7291,8 +8355,27 @@ function computeSummary() {
       unknownCost++;   // véhicules : pas de coût matériau attendu → non comptés en « inconnu »
     }
   }
+  // Pentashields : un champ fusionné = UN pentashield du jeu (un coût), dont l'énergie dépend de la
+  // taille. Les données donnent 3 par champ (m_PowerConsumption) ; le calcul selon la taille est dans
+  // le code du jeu, pas dans ses fichiers : estimé ici à 3 par case couverte.
+  const penta = { champs: 0, cases: 0, energie: 0 };
+  for (const ch of champsPentashield(casesPentashield())) {
+    const piece = state.piecesById.get(ch.orientation === 'horizontal'
+      ? 'Choam_PentashieldSurfaceHorizontal_Placeable' : 'Choam_PentashieldSurfaceVertical_Placeable');
+    if (!piece) continue;
+    total++; penta.champs++; penta.cases += ch.l * ch.h;
+    const c = byCat.utilities || (byCat.utilities = { total: 0, types: new Map() });
+    c.total++;
+    const tname = `${piece.label_fr} ${ch.l} × ${ch.h}`;
+    c.types.set(tname, (c.types.get(tname) || 0) + 1);
+    const cost = resolvePieceCost(piece);
+    if (cost) for (const [m, q] of Object.entries(cost.resources)) materials[m] = (materials[m] || 0) + q;
+    else unknownCost++;
+    const e = (piece.pentashield?.energie_par_case || 3) * ch.l * ch.h;
+    powerCons += e; penta.energie += e;
+  }
   const floors = state.plan.floors.filter(f => f.items.length).length;
-  return { total, floors, byCat, materials, powerProd, powerCons, waterProd, waterOnUse, unknownCost };
+  return { total, floors, byCat, materials, powerProd, powerCons, waterProd, waterOnUse, unknownCost, penta };
 }
 
 function renderSummary() {
@@ -7315,6 +8398,9 @@ function renderSummary() {
      + '</div>';
   if (s.powerProd || s.powerCons)
     h += `<div class="bp-sum-energy">⚡ Production ${s.powerProd} · Consommation ${s.powerCons}</div>`;
+  if (s.penta.champs)
+    h += `<div class="bp-sum-energy" data-tip="Le jeu donne 3 d'énergie par pentashield dans ses données et fait varier la consommation avec la taille du champ ; la formule exacte est dans le code du jeu, pas dans ses fichiers. Vérifiable en jeu depuis un coin du champ.">🛡 ${s.penta.champs} pentashield${s.penta.champs > 1 ? 's' : ''} (${s.penta.cases} case${s.penta.cases > 1 ? 's' : ''}) : `
+       + `${s.penta.energie} d'énergie estimée (3 par case)</div>`;
   if (s.waterOnUse)
     h += `<div class="bp-sum-energy">💧 ${s.waterOnUse} distille${s.waterOnUse > 1 ? 's' : ''} / purificateur${s.waterOnUse > 1 ? 's' : ''} : `
        + 'eau produite seulement en traitant corps ou sang, non comptée ci-dessus.</div>';
@@ -7363,6 +8449,7 @@ function toggleSummary(force) {
   if (panel) panel.hidden = !SUMMARY.open;
   if (btn) btn.classList.toggle('active', SUMMARY.open);
   if (SUMMARY.open) renderSummary();
+  bpEmit('synthese', { ouvert: SUMMARY.open });
 }
 // Rafraîchit la synthèse si le panneau est ouvert (appelé après chaque mutation).
 function bpRefreshSummary() { if (SUMMARY.open) renderSummary(); }

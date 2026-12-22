@@ -1291,6 +1291,32 @@
     .bp-tp-num:hover { border-color: var(--hg-accent); color: var(--hg-accent); }
     .bp-tool-panel input[type=range] { flex: 1; accent-color: var(--hg-accent); height: 16px; }
     .bp-tp-hint { font-size: 9px; color: var(--hg-text-3); line-height: 1.5; margin-top: 8px; }
+    .bp-tp-select, .bp-tp-input {
+      flex: 1; min-width: 0; background: var(--hg-bg-1); color: var(--hg-text-1); font: inherit; font-size: 11px;
+      border: 1px solid var(--hg-line-strong); border-radius: 4px; padding: 4px 6px;
+    }
+    .bp-tp-select:focus, .bp-tp-input:focus { outline: none; border-color: var(--hg-accent); }
+    .bp-tp-btn:disabled, .bp-tp-num:disabled { opacity: 0.4; pointer-events: none; }
+    /* Liste des blueprints : vignettes dessinées, grand aperçu au survol (2026-12-19) */
+    #bp-gabarit-panel { width: 262px; }
+    .bp-gab-liste { max-height: 260px; overflow-y: auto; margin: 0 -4px 8px; padding: 0 4px; scrollbar-width: thin; }
+    .bp-gab-groupe { font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: var(--hg-text-3); margin: 8px 2px 4px; }
+    .bp-gab-groupe:first-child { margin-top: 0; }
+    .bp-gab-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 5px; margin-bottom: 2px;
+      background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--hg-text-2);
+      font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+    .bp-gab-item:hover, .bp-gab-item:focus-visible { background: var(--hg-surface-hover); border-color: var(--hg-line-strong); outline: none; color: var(--hg-text-1); }
+    .bp-gab-item.actif { border-color: var(--hg-accent); background: color-mix(in srgb, var(--hg-accent) 14%, transparent); color: var(--hg-text-1); }
+    .bp-gab-item canvas { flex: 0 0 34px; width: 34px; height: 34px; }
+    .bp-gab-item .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bp-gab-item .nb { font-size: 9.5px; color: var(--hg-text-3); }
+    .bp-gab-apercu { position: absolute; z-index: 31; width: 236px; padding: 10px; pointer-events: none;
+      background: color-mix(in srgb, var(--hg-bg-0) 96%, transparent); border: 1px solid var(--hg-line-strong);
+      border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.7); }
+    .bp-gab-apercu[hidden] { display: none; }
+    .bp-gab-apercu canvas { display: block; width: 216px; height: 216px; }
+    .bp-gab-apercu .titre { margin-top: 8px; font-size: 12px; color: var(--hg-text-1); font-weight: 600; }
+    .bp-gab-apercu .detail { margin-top: 2px; font-size: 10.5px; color: var(--hg-text-3); }
     .bp-tp-pad { display: grid; grid-template-columns: repeat(3, 24px); gap: 3px; justify-content: center; }
     .bp-tp-pad span { display: block; }
 
@@ -1361,6 +1387,8 @@
     .bp-summary-credit a { color: var(--hg-text-2); }
     .bp-summary-credit a:hover { color: var(--hg-accent); }
   </style>
+  <!-- Refonte 2026-12 « la scène d'abord » : APRÈS le <style> ci-dessus (ses règles passent devant) -->
+  <link rel="stylesheet" href="planner_ui.css?v=lot69vedette">
 </head>
 <body class="fade-in hg-page">
 <script src="auth-guard.js"></script>
@@ -1379,13 +1407,20 @@
 </header>
 <script>(function(){var u=localStorage.getItem("user")||"?";document.getElementById("ua-pseudo").textContent=u;var av=document.getElementById("ua-avatar");var img=localStorage.getItem("avatar");if(img){av.style.background="transparent";av.innerHTML='<img src="'+img+'" style="width:42px;height:42px;margin:-1px;object-fit:cover;border-radius:50%;">';}else{av.textContent=u.charAt(0).toUpperCase();var h=0;for(var i=0;i<u.length;i++)h=((h<<5)-h)+u.charCodeAt(i);av.style.background="hsl("+(Math.abs(h)%360)+",55%,32%)";}})();</script>
 
-<!-- === LAYOUT PRINCIPAL 3 COLONNES === -->
-<div class="bp-layout">
+<!-- === LAYOUT : LA SCÈNE D'ABORD (refonte 2026-12) ===
+     La scène 3D occupe tout l'espace ; palette, barre d'outils, plan, étages et pièce
+     sélectionnée FLOTTENT par-dessus et se replient. Accueil, visite guidée, ligne d'état de
+     pose, pièces récentes, brouillon automatique : planner_ui.js / planner_ui.css. -->
+<div class="bp-layout" id="bp-layout">
 
-  <!-- ============================= SIDEBAR PALETTE (gauche) ============================= -->
-  <aside class="bp-sidebar">
+  <!-- ============================= PALETTE (gauche, repliable) ============================= -->
+  <aside class="bp-sidebar" id="bp-sidebar">
+    <div class="bp-sidebar-head">
+      <span class="bp-sidebar-titre">Pièces</span>
+      <button class="bp-sidebar-replier" id="bp-palette-replier" data-tip="Replier la palette (P)">‹</button>
+    </div>
 
-    <!-- Onglets de mode (Structures / Machines / Véhicules) -->
+    <!-- Onglets de mode (Structures / Machines / Utilitaires / Véhicules) -->
     <div class="bp-mode-tabs" id="bp-mode-tabs">
       <button class="bp-mode-tab active" data-tab="structures">Structures</button>
       <button class="bp-mode-tab"        data-tab="machines">Machines</button>
@@ -1393,44 +1428,47 @@
       <button class="bp-mode-tab"        data-tab="vehicles">Véhicules</button>
     </div>
 
-    <!-- Recherche -->
-    <div class="bp-search">
-      <input type="text" id="bp-search-input" placeholder="Rechercher une pièce…">
+    <!-- Recherche + bouton du tiroir de filtres -->
+    <div class="bp-search-row">
+      <div class="bp-search">
+        <input type="text" id="bp-search-input" placeholder="Rechercher une pièce…">
+      </div>
+      <button class="bp-filtres-btn" id="bp-filtres-btn" data-tip="Filtrer par faction et par catégorie">Filtres<span class="bp-filtres-nb" id="bp-filtres-nb" hidden>0</span></button>
     </div>
 
-    <!-- Filtres faction (pills) -->
-    <div class="bp-faction-filters" id="bp-faction-filters">
-      <button class="bp-faction-pill active" data-faction="" style="background:color-mix(in srgb, var(--hg-accent) 15%, transparent); color:var(--hg-accent);">Toutes</button>
-      <button class="bp-faction-pill" data-faction="choam_shelter" style="background:rgba(58,111,168,0.25); color:#6aabee;">Shelter</button>
-      <button class="bp-faction-pill" data-faction="choam" style="background:rgba(45,90,158,0.25); color:#5588dd;">CHOAM</button>
-      <button class="bp-faction-pill" data-faction="choam_lvl2" style="background:rgba(29,61,122,0.25); color:#4477cc;">CHOAM N2</button>
-      <button class="bp-faction-pill" data-faction="atreides" style="background:rgba(45,107,45,0.25); color:#5cbb5c;">Atréides</button>
-      <button class="bp-faction-pill" data-faction="harkonnen" style="background:rgba(139,26,26,0.25); color:#dd4444;">Harkonnen</button>
-      <button class="bp-faction-pill" data-faction="sardaukar" style="background:rgba(111,116,128,0.25); color:#aab2c0;">Sardaukar</button>
-      <button class="bp-faction-pill" data-faction="smugglers" style="background:rgba(122,107,45,0.25); color:#ccaa44;">Contreb.</button>
-      <button class="bp-faction-pill" data-faction="watershippers" style="background:rgba(26,107,122,0.25); color:#44bbcc;">M. d'eau</button>
-      <button class="bp-faction-pill" data-faction="extra" style="background:rgba(92,58,122,0.25); color:#aa66dd;">Mini-sets</button>
-    </div>
-
-    <!-- Filtre catégorie -->
-    <div class="bp-category-filter">
-      <select id="bp-category-select">
-        <option value="">— Toutes les catégories —</option>
-        <option value="foundations">Fondations</option>
-        <option value="walls">Murs</option>
-        <option value="windows">Fenêtres</option>
-        <option value="floors">Sols</option>
-        <option value="roofs_flat">Toits plats</option>
-        <option value="roofs">Toits inclinés</option>
-        <option value="doors">Portes</option>
-        <option value="stairs">Escaliers &amp; Rampes</option>
-        <option value="structures">Structures (piliers, échelles)</option>
-        <option value="railings">Rambardes</option>
-        <option value="refineries">Raffineries</option>
-        <option value="fabricators">Fabricateurs</option>
-        <option value="utilities">Utilitaires</option>
-        <option value="vehicles">Véhicules</option>
-      </select>
+    <!-- Tiroir de filtres : factions + catégories (fermé par défaut) -->
+    <div class="bp-filtres-tiroir" id="bp-filtres-tiroir" hidden>
+      <div class="bp-faction-filters" id="bp-faction-filters">
+        <button class="bp-faction-pill active" data-faction="" style="background:color-mix(in srgb, var(--hg-accent) 15%, transparent); color:var(--hg-accent);">Toutes</button>
+        <button class="bp-faction-pill" data-faction="choam_shelter" style="background:rgba(58,111,168,0.25); color:#6aabee;">Shelter</button>
+        <button class="bp-faction-pill" data-faction="choam" style="background:rgba(45,90,158,0.25); color:#5588dd;">CHOAM</button>
+        <button class="bp-faction-pill" data-faction="choam_lvl2" style="background:rgba(29,61,122,0.25); color:#4477cc;">CHOAM N2</button>
+        <button class="bp-faction-pill" data-faction="atreides" style="background:rgba(45,107,45,0.25); color:#5cbb5c;">Atréides</button>
+        <button class="bp-faction-pill" data-faction="harkonnen" style="background:rgba(139,26,26,0.25); color:#dd4444;">Harkonnen</button>
+        <button class="bp-faction-pill" data-faction="sardaukar" style="background:rgba(111,116,128,0.25); color:#aab2c0;">Sardaukar</button>
+        <button class="bp-faction-pill" data-faction="smugglers" style="background:rgba(122,107,45,0.25); color:#ccaa44;">Contreb.</button>
+        <button class="bp-faction-pill" data-faction="watershippers" style="background:rgba(26,107,122,0.25); color:#44bbcc;">M. d'eau</button>
+        <button class="bp-faction-pill" data-faction="extra" style="background:rgba(92,58,122,0.25); color:#aa66dd;">Mini-sets</button>
+      </div>
+      <div class="bp-category-filter">
+        <select id="bp-category-select">
+          <option value="">— Toutes les catégories —</option>
+          <option value="foundations">Fondations</option>
+          <option value="walls">Murs</option>
+          <option value="windows">Fenêtres</option>
+          <option value="floors">Sols</option>
+          <option value="roofs_flat">Toits plats</option>
+          <option value="roofs">Toits inclinés</option>
+          <option value="doors">Portes</option>
+          <option value="stairs">Escaliers &amp; Rampes</option>
+          <option value="structures">Structures (piliers, échelles)</option>
+          <option value="railings">Rambardes</option>
+          <option value="refineries">Raffineries</option>
+          <option value="fabricators">Fabricateurs</option>
+          <option value="utilities">Utilitaires</option>
+          <option value="vehicles">Véhicules</option>
+        </select>
+      </div>
     </div>
 
     <!-- Compteur -->
@@ -1493,115 +1531,138 @@
 
   </aside>
   <!-- /bp-sidebar -->
+  <button class="bp-palette-ouvrir" id="bp-palette-ouvrir" data-tip="Ouvrir la palette (P)">Pièces ›</button>
 
 
-  <!-- ============================= ZONE CANVAS (centre) ============================= -->
+  <!-- ============================= SCÈNE (plein cadre) ============================= -->
   <section class="bp-canvas-zone">
 
-    <!-- Toolbar -->
-    <div class="bp-toolbar">
-      <!-- Nouveau plan -->
-      <span class="bp-tool-label">Plan</span>
-      <button class="bp-tool-btn" id="tool-new-plan" data-tip="Nouveau plan (efface le plan courant)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z"/></svg>
+    <!-- Barre d'outils flottante : l'essentiel visible, le reste dans deux menus -->
+    <div class="bp-toolbar" id="bp-toolbar">
+      <div class="bp-tool-groupe">
+        <button class="bp-tool-btn" id="tool-accueil" aria-label="Accueil du constructeur" data-tip="Revenir à l'accueil du constructeur — ton plan reste en brouillon, « Reprendre » le rouvre">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
       </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Mode sélection / déplacement -->
-      <span class="bp-tool-label">Mode</span>
-      <button class="bp-tool-btn active" id="tool-select" data-tip="Sélectionner (S)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 0l16 12-7 2-4 8z"/></svg>
-      </button>
-      <button class="bp-tool-btn" id="tool-pan" data-tip="Déplacer la vue (V)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>
-      </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Undo / Redo -->
-      <span class="bp-tool-label">Hist.</span>
-      <button class="bp-tool-btn" id="tool-undo" data-tip="Annuler (Ctrl+Z)">
+      </div>
+      <div class="bp-tool-groupe">
+        <button class="bp-tool-btn" id="tool-undo" data-tip="Annuler (Ctrl+Z)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
       </button>
-      <button class="bp-tool-btn" id="tool-redo" data-tip="Rétablir (Ctrl+Y)">
+        <button class="bp-tool-btn" id="tool-redo" data-tip="Rétablir (Ctrl+Y)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
       </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Zoom -->
-      <span class="bp-tool-label">Zoom</span>
-      <button class="bp-tool-btn" id="tool-zoom-in" data-tip="Zoom + (Molette ↑)">+</button>
-      <button class="bp-tool-btn" id="tool-zoom-out" data-tip="Zoom - (Molette ↓)">−</button>
-      <button class="bp-tool-btn" id="tool-zoom-reset" data-tip="Recentrer (R)" style="font-size:10px; width:36px;">100%</button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Vue 3D / Plan -->
-      <span class="bp-tool-label">Vue</span>
-      <button class="bp-tool-btn active" id="tool-view-ortho" data-tip="Vue plan (top-down ortho)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm16 16H5V5h14v14z"/></svg>
-      </button>
-      <button class="bp-tool-btn" id="tool-view-3d" data-tip="Vue 3D (perspective)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85 17.96 7.5 12 4.15z"/></svg>
-      </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Grille -->
-      <button class="bp-tool-btn active" id="tool-grid" data-tip="Afficher/masquer la grille (G)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z"/></svg>
-      </button>
-      <button class="bp-tool-btn" id="tool-snap" data-tip="Magnétisme (X)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 13h12v-2H6v2zm3 4h6v-2H9v2zM3 9v2h18V9H3z"/></svg>
-      </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Vue solide -->
-      <span class="bp-tool-label">Vue</span>
-      <button class="bp-tool-btn" id="tool-solid" data-tip="Vue solide — masquer le verre (T)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><path d="M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/></svg>
-      </button>
-      <!-- Mode stabilité (bouclier) — vert/jaune/rouge selon distance aux ancres -->
-      <button class="bp-tool-btn" id="tool-stability" data-tip="Vue stabilité — vert/jaune/rouge selon distance aux ancres">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-      </button>
-      <!-- Synthèse : quantités par catégorie/type + coût matériaux + bilan énergie/eau -->
-      <button class="bp-tool-btn" id="tool-summary" data-tip="Synthèse du plan — composants, matériaux, énergie">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v2H3V4zm0 5h12v2H3V9zm0 5h18v2H3v-2zm0 5h12v2H3v-2zM17 9l4 2-4 2V9z"/></svg>
-      </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Construction assistée : lots de pièces générés d'un coup -->
-      <span class="bp-tool-label">Auto</span>
-      <!-- Cercle de fondations (plein ou anneau) -->
-      <button class="bp-tool-btn" id="tool-circle" data-tip="Cercle de fondations — plein ou anneau, rayon réglable">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-      <!-- Ceinture de murs sur le périmètre de l'étage -->
-      <button class="bp-tool-btn" id="tool-autowall" data-tip="Mur de périmètre — ceinture l'étage courant de murs">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/></svg>
-      </button>
-      <button class="bp-tool-btn" id="tool-walls-up" data-tip="Monter les murs d'un niveau (sélection, sinon tout l'étage)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l6 6h-4v10h-4V10H6z"/></svg>
-      </button>
-      <button class="bp-tool-btn" id="tool-walls-down" data-tip="Descendre les murs d'un niveau (sélection, sinon tout l'étage)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-6-6h4V4h4v10h4z"/></svg>
-      </button>
-      <!-- Calque à décalquer -->
-      <button class="bp-tool-btn" id="tool-refphoto" data-tip="Photo de référence — calque à décalquer sous la grille">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
-      </button>
-
-      <div class="bp-tool-sep"></div>
-
-      <!-- Aide : légende des touches + tutoriel -->
-      <button class="bp-tool-btn" id="tool-help" data-tip="Aide — raccourcis &amp; tutoriel" style="font-weight:bold;">?</button>
+      </div>
+      <div class="bp-tool-groupe">
+        <button class="bp-tool-btn bp-tool-txt" id="tool-view-ortho" data-tip="Vue de dessus (V)">Plan</button>
+        <button class="bp-tool-btn bp-tool-txt active" id="tool-view-3d" data-tip="Vue 3D — glisser pour tourner (V)">3D</button>
+      </div>
+      <div class="bp-tool-groupe">
+        <button class="bp-tool-btn bp-tool-lib" id="tool-stability" data-tip="Vue stabilité — vert / orange / rouge selon la distance aux ancres (9 pas)"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg><span>Stabilité</span></button>
+        <button class="bp-tool-btn bp-tool-lib" id="tool-summary" data-tip="Synthèse du plan — composants, matériaux, énergie, eau"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v2H3V4zm0 5h12v2H3V9zm0 5h18v2H3v-2zm0 5h12v2H3v-2zM17 9l4 2-4 2V9z"/></svg><span>Synthèse</span></button>
+      </div>
+      <div class="bp-tool-groupe">
+        <button class="bp-tool-btn bp-tool-lib bp-tool-vedette" id="tool-gabarit" data-tip="Blueprints : 34 formes de la guilde (forts, tours rondes, rosaces), hexagones, tes propres formes… en fond à la bonne échelle, puis posées d'un clic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/></svg><span>Blueprints</span></button>
+      </div>
+      <div class="bp-tool-groupe">
+        <div class="bp-menu">
+          <button class="bp-tool-btn bp-tool-lib bp-menu-btn" id="bp-menu-outils-btn" aria-haspopup="true" aria-expanded="false" data-tip="Construction assistée et calque"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Outils</span><i class="bp-chevron">▾</i></button>
+          <div class="bp-menu-pop" id="bp-menu-outils" hidden>
+            <div class="bp-menu-titre">Construction assistée</div>
+            <button class="bp-menu-item" id="tool-circle" data-tip="Disque ou anneau de fondations, rayon réglable"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Cercle de fondations</span></button>
+            <button class="bp-menu-item" id="tool-autowall" data-tip="Ceinture l'étage courant de murs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/></svg><span>Mur de périmètre</span></button>
+            <button class="bp-menu-item" id="tool-walls-up" data-tip="La sélection, sinon tout l'étage"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l6 6h-4v10h-4V10H6z"/></svg><span>Monter les murs d'un niveau</span></button>
+            <button class="bp-menu-item" id="tool-walls-down" data-tip="La sélection, sinon tout l'étage"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-6-6h4V4h4v10h4z"/></svg><span>Descendre les murs d'un niveau</span></button>
+            <div class="bp-menu-titre">Calque</div>
+            <button class="bp-menu-item" id="tool-refphoto" data-tip="Projette une image à plat pour la décalquer"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg><span>Photo de référence</span></button>
+          </div>
+        </div>
+        <div class="bp-menu">
+          <button class="bp-tool-btn bp-tool-lib bp-menu-btn" id="bp-menu-vue-btn" aria-haspopup="true" aria-expanded="false" data-tip="Grille, zoom, vue solide"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z"/></svg><span>Affichage</span><i class="bp-chevron">▾</i></button>
+          <div class="bp-menu-pop" id="bp-menu-vue" hidden>
+            <button class="bp-menu-item" id="tool-grid" data-tip="Afficher / masquer la grille (G)"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z"/></svg><span>Grille du fief</span></button>
+            <div class="bp-menu-sep"></div>
+            <button class="bp-menu-item" id="tool-zoom-in" data-tip="Molette vers le haut"><span class="bp-menu-glyphe">+</span><span>Zoomer</span></button>
+            <button class="bp-menu-item" id="tool-zoom-out" data-tip="Molette vers le bas"><span class="bp-menu-glyphe">−</span><span>Dézoomer</span></button>
+            <button class="bp-menu-item" id="bp-recentrer" data-tip="R quand rien n'est sélectionné"><span class="bp-menu-glyphe">⌖</span><span>Recentrer la vue</span></button>
+            <div class="bp-menu-sep"></div>
+            <button class="bp-menu-item" id="tool-solid" data-tip="Masque le verre pour voir l'intérieur (T)"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><path d="M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/></svg><span>Vue solide (sans verre)</span></button>
+          </div>
+        </div>
+        <button class="bp-tool-btn bp-tool-aide" id="tool-help" data-tip="Aide : raccourcis, visite guidée">?</button>
+      </div>
     </div>
     <!-- /bp-toolbar -->
+
+    <!-- Plan courant (haut droite) : fief, nom, état, Sauvegarder + menu du plan -->
+    <div class="bp-planbar" id="bp-planbar">
+      <button class="bp-fief-pill" id="bp-fief-pill" aria-expanded="false" data-tip="Fief : extensions de fief, extensions verticales, hauteur disponible">
+        <span class="bp-fief-ico">⬚</span><span id="bp-fief-resume">1/6</span>
+      </button>
+      <div class="bp-planbar-nom"><span id="bp-planbar-nom">Nouveau plan</span><span class="bp-planbar-etat" id="bp-planbar-etat"></span></div>
+      <button class="bp-action-btn primary" id="btn-save-plan">Sauvegarder</button>
+      <div class="bp-menu">
+        <button class="bp-tool-btn bp-menu-btn" id="bp-menu-plan-btn" aria-haspopup="true" aria-expanded="false" data-tip="Plans, partage, import / export">⋯</button>
+        <div class="bp-menu-pop bp-menu-droite" id="bp-menu-plan" hidden>
+          <button class="bp-menu-item" id="tool-new-plan"><span class="bp-menu-glyphe">+</span><span>Nouveau plan</span></button>
+          <button class="bp-menu-item" id="btn-my-plans"><span class="bp-menu-glyphe">▤</span><span>Mes plans</span></button>
+          <button class="bp-menu-item" id="btn-share-plan"><span class="bp-menu-glyphe">⤴</span><span>Partager (lien, galerie)</span></button>
+          <button class="bp-menu-item" id="btn-file-export" data-tip="Télécharger ce plan en fichier .json"><span class="bp-menu-glyphe">↓</span><span>Exporter (.json)</span></button>
+          <button class="bp-menu-item" id="btn-file-import" data-tip="Charger un plan depuis un fichier .json (export du planner ou de l'édition publique)"><span class="bp-menu-glyphe">↑</span><span>Importer (.json)</span></button>
+          <input type="file" id="file-import-input" accept="application/json,.json" hidden>
+          <div class="bp-menu-sep"></div>
+          <button class="bp-menu-item" id="bp-ouvrir-accueil"><span class="bp-menu-glyphe">⌂</span><span>Accueil du constructeur</span></button>
+          <button class="bp-menu-item" id="bp-ouvrir-visite"><span class="bp-menu-glyphe">▶</span><span>Visite guidée</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fief (s'ouvre depuis la pastille) -->
+    <div class="bp-fief-pop" id="bp-fief-pop" hidden>
+    <!-- Infos plan courant -->
+    <div class="bp-panel-section bp-fief-section">
+      <div class="bp-panel-section-title">Plan actif</div>
+      <div class="bp-plan-name-display" id="bp-plan-name">Nouveau plan</div>
+      <div class="bp-plan-meta" id="bp-plan-meta">
+        Non sauvegardé<br>
+        Propriétaire : <span id="bp-plan-owner">—</span>
+      </div>
+      <!-- Stats claim -->
+      <div class="bp-claim-stats" id="bp-claim-stats">
+        <div class="bp-claim-stat">
+          <div class="bp-claim-stat-label">Fief + extensions</div>
+          <div class="bp-claim-stat-value" id="bp-claim-blocks">1 / 6</div>
+        </div>
+        <div class="bp-claim-stat">
+          <div class="bp-claim-stat-label">Ext. vert.</div>
+          <div class="bp-claim-stat-value" id="bp-vert-ext-count">0 / 5</div>
+        </div>
+        <div class="bp-claim-stat full-width">
+          <div class="bp-claim-stat-label">Hauteur dispo (niveaux)</div>
+          <div class="bp-claim-stat-value ok" id="bp-height-range">RDC → N6</div>
+        </div>
+        <div class="bp-claim-stat full-width">
+          <div class="bp-claim-stat-label">Pièces posées</div>
+          <div class="bp-claim-stat-value" id="bp-item-count">0</div>
+        </div>
+      </div>
+
+      <!-- Mini-visualiseur de la forme du claim (1 ligne × 6 colonnes max) -->
+      <div class="bp-claim-viz" id="bp-claim-viz">
+        <div class="bp-claim-viz-label">Forme du fief</div>
+        <div class="bp-claim-viz-grid" id="bp-claim-viz-grid"></div>
+      </div>
+
+      <!-- Extensions verticales (0–5 pips) -->
+      <div class="bp-vert-ext-bar" id="bp-vert-ext-bar">
+        <label>Extensions verticales</label>
+        <div class="bp-vert-pip" id="vp0" data-tip="Extension verticale 1"></div>
+        <div class="bp-vert-pip" id="vp1" data-tip="Extension verticale 2"></div>
+        <div class="bp-vert-pip" id="vp2" data-tip="Extension verticale 3"></div>
+        <div class="bp-vert-pip" id="vp3" data-tip="Extension verticale 4"></div>
+        <div class="bp-vert-pip" id="vp4" data-tip="Extension verticale 5"></div>
+      </div>
+    </div>
+    </div>
 
     <!-- Conteneur Konva -->
     <div id="bp-stage-container">
@@ -1635,6 +1696,51 @@
           </div>
           <p class="bp-tp-hint">Clique dans le fief pour poser le lot à l'étage courant.
              Les cases hors fief ou déjà occupées sont ignorées. Échap pour sortir.</p>
+        </div>
+      </aside>
+
+      <!-- Panneau BLUEPRINTS (gabarits : listes de fondations, planner_blueprints.js) -->
+      <aside class="bp-tool-panel" id="bp-gabarit-panel" hidden>
+        <header>Blueprints <button id="bp-gab-close" data-tip="Fermer (un blueprint épinglé reste affiché)">×</button></header>
+        <div class="body">
+          <div class="bp-gab-liste" id="bp-gab-liste" role="listbox" aria-label="Choisir un blueprint"></div>
+          <p class="bp-tp-hint" id="bp-gab-etat" style="margin-top:0;"></p>
+          <div class="bp-tp-row">
+            <span class="bp-tp-label">Rotation</span>
+            <button class="bp-tp-num" id="bp-gab-tg" data-tip="Tourner de 30° vers la gauche">⟲</button>
+            <button class="bp-tp-num" id="bp-gab-td" data-tip="Tourner de 30° vers la droite">⟳</button>
+          </div>
+          <div class="bp-tp-row">
+            <span class="bp-tp-label">Opacité</span>
+            <input type="range" id="bp-gab-opacite" min="0.1" max="0.8" step="0.05" value="0.35">
+            <span class="bp-tp-val" id="bp-gab-opacite-val" style="min-width:34px; white-space:nowrap;">35 %</span>
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide" id="bp-gab-centrer" data-tip="Place le blueprint au milieu du fief (aligné sur la grille) et l'y épingle">Centrer sur le fief</button>
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide" id="bp-gab-deplacer" data-tip="Le blueprint suit de nouveau la souris">Déplacer</button>
+            <button class="bp-tp-btn wide danger" id="bp-gab-retirer" data-tip="Enlever le blueprint du fond">Retirer</button>
+          </div>
+          <div class="bp-tp-row">
+            <span class="bp-tp-label">Style</span>
+            <select class="bp-tp-select" id="bp-gab-style" style="flex:1; min-width:0;" data-tip="Faction des fondations posées. Automatique : la fondation que tu tiens en main, sinon le filtre de faction de la palette, sinon la faction la plus présente sur ton plan.">
+              <option value="">Automatique</option>
+            </select>
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide" id="bp-gab-poser" data-tip="Pose les fondations du blueprint pour de vrai, dans le style choisi ci-dessus (un seul Ctrl+Z). Les cases hors fief ou déjà occupées sont sautées.">Poser les fondations</button>
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide danger" id="bp-gab-suppr" hidden data-tip="Supprime ce blueprint de ta liste">Supprimer ce blueprint de ma liste</button>
+          </div>
+          <div class="bp-tp-row" style="margin-top:10px;">
+            <input type="text" id="bp-gab-nom" class="bp-tp-input" placeholder="Nom de ton blueprint (facultatif)" maxlength="40" aria-label="Nom du blueprint">
+          </div>
+          <div class="bp-tp-row">
+            <button class="bp-tp-btn wide" id="bp-gab-enreg" data-tip="Les fondations sélectionnées deviennent un blueprint, gardé dans ce navigateur">Enregistrer la sélection</button>
+          </div>
+          <p class="bp-tp-hint">Un blueprint s'aligne sur la grille et ne compte ni dans les matériaux ni dans la stabilité. Épinglé, il est enregistré avec le plan. Échap pour sortir.</p>
         </div>
       </aside>
 
@@ -1695,60 +1801,39 @@
     </div>
     <!-- /bp-stage-container -->
 
-  </section>
-  <!-- /bp-canvas-zone -->
-
-
-  <!-- ============================= PANEL DROIT (propriétés) ============================= -->
-  <aside class="bp-panel">
-
-    <!-- En-tête panel -->
-    <div class="bp-panel-header">Propriétés</div>
-
-    <!-- Infos plan courant -->
-    <div class="bp-panel-section">
-      <div class="bp-panel-section-title">Plan actif</div>
-      <div class="bp-plan-name-display" id="bp-plan-name">Nouveau plan</div>
-      <div class="bp-plan-meta" id="bp-plan-meta">
-        Non sauvegardé<br>
-        Propriétaire : <span id="bp-plan-owner">—</span>
-      </div>
-      <!-- Stats claim -->
-      <div class="bp-claim-stats" id="bp-claim-stats">
-        <div class="bp-claim-stat">
-          <div class="bp-claim-stat-label">Blocs</div>
-          <div class="bp-claim-stat-value" id="bp-claim-blocks">1 / 6</div>
-        </div>
-        <div class="bp-claim-stat">
-          <div class="bp-claim-stat-label">Ext. vert.</div>
-          <div class="bp-claim-stat-value" id="bp-vert-ext-count">0 / 5</div>
-        </div>
-        <div class="bp-claim-stat full-width">
-          <div class="bp-claim-stat-label">Hauteur dispo (niveaux)</div>
-          <div class="bp-claim-stat-value ok" id="bp-height-range">RDC → N6</div>
-        </div>
-        <div class="bp-claim-stat full-width">
-          <div class="bp-claim-stat-label">Pièces posées</div>
-          <div class="bp-claim-stat-value" id="bp-item-count">0</div>
-        </div>
-      </div>
-
-      <!-- Mini-visualiseur de la forme du claim (1 ligne × 6 colonnes max) -->
-      <div class="bp-claim-viz" id="bp-claim-viz">
-        <div class="bp-claim-viz-label">Forme du claim</div>
-        <div class="bp-claim-viz-grid" id="bp-claim-viz-grid"></div>
-      </div>
-
-      <!-- Pieux verticaux (0–5 pips) -->
-      <div class="bp-vert-ext-bar" id="bp-vert-ext-bar">
-        <label>Pieux verticaux</label>
-        <div class="bp-vert-pip" id="vp0" data-tip="Pieu 1"></div>
-        <div class="bp-vert-pip" id="vp1" data-tip="Pieu 2"></div>
-        <div class="bp-vert-pip" id="vp2" data-tip="Pieu 3"></div>
-        <div class="bp-vert-pip" id="vp3" data-tip="Pieu 4"></div>
-        <div class="bp-vert-pip" id="vp4" data-tip="Pieu 5"></div>
+    <!-- Amorce : la scène vide dit quoi faire -->
+    <div class="bp-amorce" id="bp-amorce" hidden>
+      <button class="bp-amorce-fermer" id="bp-amorce-fermer" aria-label="Fermer" data-tip="Fermer (ne revient plus)">✕</button>
+      <div class="bp-amorce-titre">Commence par une fondation</div>
+      <div class="bp-amorce-texte">Choisis-la dans la palette, puis clique dans le cadre doré du fief.<br>Murs, sols et toits s'accrochent ensuite tout seuls.</div>
+      <div class="bp-amorce-actions">
+        <button class="bp-amorce-btn" id="bp-amorce-fondation">Prendre une fondation</button>
+        <button class="bp-amorce-btn secondaire" id="bp-amorce-blueprint">Partir d'un blueprint</button>
+        <button class="bp-amorce-btn secondaire" id="bp-amorce-visite">Visite guidée</button>
       </div>
     </div>
+
+    <!-- Dock bas : ligne d'état de la pose + pièces récentes (touches 1 à 9) -->
+    <div class="bp-dock" id="bp-dock">
+      <div class="bp-etat-pose" id="bp-etat-pose" hidden></div>
+      <div class="bp-recents" id="bp-recents" hidden></div>
+    </div>
+
+    <!-- Étages : rail vertical (le plus haut en haut) -->
+    <nav class="bp-footer bp-etages" id="bp-etages" aria-label="Étages">
+      <div class="bp-etages-titre">Étage</div>
+      <div class="bp-floors-scroll" id="bp-floors-scroll">
+        <!-- Onglets générés dynamiquement par updateFloorTabs() selon les extensions verticales -->
+      </div>
+    </nav>
+
+    <div class="bp-toasts" id="bp-toasts" aria-live="polite"></div>
+  </section>
+
+
+  <!-- ============================= PIÈCE SÉLECTIONNÉE (droite, à la demande) ============================= -->
+  <aside class="bp-panel" id="bp-panel">
+    <div class="bp-panel-header">Pièce sélectionnée <button class="bp-panel-fermer" id="bp-panel-fermer" data-tip="Désélectionner (Échap)">×</button></div>
 
     <!-- Zone sélection vide -->
     <div class="bp-no-selection" id="bp-no-selection">
@@ -1829,34 +1914,6 @@
 
 </div>
 <!-- /bp-layout -->
-
-
-<!-- === FOOTER ÉTAGES === -->
-<footer class="bp-footer">
-
-  <!-- Onglets étages (underground en bleu, surface en or) -->
-  <div class="bp-floors-scroll" id="bp-floors-scroll">
-    <!-- Onglets générés dynamiquement par updateFloorTabs() selon les extensions verticales -->
-  </div>
-
-  <!-- Ajouter / Supprimer étage -->
-  <div class="bp-floor-sep"></div>
-  <button class="bp-floor-action" id="bp-floor-add" data-tip="Ajouter un niveau au-dessus">+</button>
-  <button class="bp-floor-action" id="bp-floor-del" data-tip="Supprimer le niveau actif" style="font-size:14px;">−</button>
-
-  <!-- Actions plan -->
-  <div class="bp-footer-sep"></div>
-  <div class="bp-footer-actions">
-    <button class="bp-action-btn primary" id="btn-save-plan">Sauvegarder</button>
-    <button class="bp-action-btn secondary" id="btn-my-plans">Mes plans</button>
-    <button class="bp-action-btn share" id="btn-share-plan">Partager</button>
-    <button class="bp-action-btn secondary" id="btn-file-export" data-tip="Télécharger ce plan en fichier .json">⬇ Exporter</button>
-    <button class="bp-action-btn secondary" id="btn-file-import" data-tip="Charger un plan depuis un fichier .json (export du planner ou de l'édition publique)">⬆ Importer</button>
-    <input type="file" id="file-import-input" accept="application/json,.json" hidden>
-  </div>
-
-</footer>
-
 
 <!-- === MODALE : Sauvegarder / Nouveau plan === -->
 <div class="bp-modal-overlay" id="modal-save">
@@ -1943,6 +2000,14 @@
       Les visiteurs avec ce lien verront le plan en lecture seule — ils ne pourront pas le modifier.
     </p>
 
+    <div class="bp-toggle-row" id="share-galerie-row" style="margin-top:14px;">
+      <label>Montrer dans la galerie de la guilde<br><span style="font-size:10px; color:var(--hg-text-3);">Visible à l'accueil du constructeur, pour tous les membres</span></label>
+      <label class="bp-toggle">
+        <input type="checkbox" id="share-toggle-galerie">
+        <span class="bp-toggle-slider"></span>
+      </label>
+    </div>
+
     <div class="bp-modal-actions">
       <button class="bp-modal-btn cancel" onclick="document.getElementById('modal-share').classList.remove('open')">Fermer</button>
     </div>
@@ -1974,17 +2039,18 @@
       <!-- Colonne gauche : tutoriel -->
       <div class="bp-help-col">
         <h3>Prise en main</h3>
+        <p class="bp-help-note" style="margin:0 0 10px;"><button class="bp-modal-btn confirm" id="help-lancer-visite" style="padding:7px 14px;">▶ Lancer la visite guidée</button> &nbsp;six étapes, à faire pour de vrai.</p>
         <ol class="bp-help-steps">
-          <li><b>Choisis ce que tu poses.</b> Onglets <b>Structures / Machines / Véhicules</b> en haut à gauche, puis filtre par faction et par catégorie. Clique une pièce pour l'armer (mode pose au clic).</li>
+          <li><b>Choisis ce que tu poses.</b> Palette à gauche (<kbd class="bp-kbd">P</kbd> pour la replier) : onglets <b>Structures / Machines / Utilitaires / Véhicules</b>, recherche, et <b>Filtres</b> pour la faction et la catégorie. Clique une pièce pour l'armer (mode pose au clic) ; au survol, un aperçu 3D la montre avec son coût. Les pièces déjà posées reviennent en bas de l'écran : touches <kbd class="bp-kbd">1</kbd> à <kbd class="bp-kbd">9</kbd>. <b>Clic droit</b> sur une pièce de la palette (ou de cette barre) pour l'<b>épingler</b> : elle reste en tête de la barre.</li>
           <li><b>Commence par une fondation.</b> Les fondations se posent librement dans le fief. Tout le reste (sols, murs, toits…) <b>s'accroche tout seul</b> aux pièces déjà posées — approche le curseur d'un bord existant.</li>
           <li><b>Oriente &amp; ajuste.</b> <kbd class="bp-kbd">R</kbd> ou <kbd class="bp-kbd">Ctrl</kbd>+<kbd class="bp-kbd">molette</kbd> pour pivoter ; maintiens <kbd class="bp-kbd">Shift</kbd> pour poser en demi-niveau.</li>
-          <li><b>Change d'étage.</b> Onglets verticaux en bas (S7 … RDC … N6).</li>
+          <li><b>Change d'étage.</b> Rail vertical à droite (le plus haut en haut, sous-sols en dessous du trait). La pastille <b>Fief</b> en haut à droite règle les extensions de fief et les extensions verticales.</li>
           <li><b>Sélectionne, déplace, supprime.</b> Clique une pièce posée (elle s'illumine en doré), <kbd class="bp-kbd">Suppr</kbd> pour l'enlever. <kbd class="bp-kbd">Shift</kbd>/<kbd class="bp-kbd">Ctrl</kbd>+clic = sélection multiple, <kbd class="bp-kbd">Shift</kbd>+glisser = rectangle de sélection. Pour la <b>déplacer</b> : les flèches du clavier (une case à la fois, dans le sens de l'écran), <kbd class="bp-kbd">Page↑</kbd>/<kbd class="bp-kbd">Page↓</kbd> pour changer d'étage, ou le pavé du panneau de droite. À la souris : <b>glisse une pièce déjà sélectionnée</b>, ou <kbd class="bp-kbd">Alt</kbd>+glisser n'importe laquelle. <kbd class="bp-kbd">Échap</kbd> pendant le glissé annule. Toute la sélection bouge d'un bloc.</li>
-          <li><b>Vérifie la stabilité.</b> Bouton <b>bouclier 🛡️</b> : vert = bien porté, orange = limite, rouge = instable. Une fondation porte 9 pièces de distance.</li>
-          <li><b>Gagne du temps (barre « Auto »).</b> <b>Cercle</b> pose un disque ou un anneau de fondations d'un clic ;
+          <li><b>Vérifie la stabilité.</b> Bouton <b>Stabilité</b> : vert = bien porté, orange = limite, rouge = instable. Une fondation porte 9 pièces de distance. Pendant la pose, la ligne d'état en bas annonce déjà la solidité de la pièce et son coût.</li>
+          <li><b>Gagne du temps (menu « Outils »).</b> <b>Cercle</b> pose un disque ou un anneau de fondations d'un clic ;
               <b>Mur de périmètre</b> ceinture l'étage courant ; les flèches <b>↑ ↓</b> montent ou descendent les murs d'un niveau
               (la sélection si tu en as une, sinon tout l'étage). <b>Photo de référence</b> projette une image à plat pour la décalquer.</li>
-          <li><b>Sauvegarde &amp; partage.</b> Boutons en bas à droite : <b>Sauvegarder</b>, <b>Mes plans</b>, <b>Partager</b> (lien lecture seule).</li>
+          <li><b>Sauvegarde &amp; partage.</b> En haut à droite : <b>Sauvegarder</b>, et le menu <b>⋯</b> pour Mes plans, Partager (lien en lecture seule, galerie de la guilde), Exporter / Importer un fichier. Un <b>brouillon</b> est aussi gardé dans ton navigateur à chaque modification.</li>
         </ol>
         <p class="bp-help-note">Astuce : <kbd class="bp-kbd">T</kbd> bascule en vue solide (sans verre) pour voir l'intérieur, <kbd class="bp-kbd">V</kbd> bascule plan ↔ 3D.</p>
       </div>
@@ -2009,7 +2075,8 @@
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Shift</kbd></span><span class="d">(maintenu) demi-niveau</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Tab</kbd></span><span class="d">Accroche suivante sous le curseur</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">←</kbd><kbd class="bp-kbd">↑</kbd><kbd class="bp-kbd">↓</kbd><kbd class="bp-kbd">→</kbd></span><span class="d">Déplacer la sélection d'une case</span></div>
-        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Page↑</kbd> / <kbd class="bp-kbd">Page↓</kbd></span><span class="d">Déplacer la sélection d'un étage</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Page↑</kbd> / <kbd class="bp-kbd">Page↓</kbd></span><span class="d">Changer d'étage (avec une sélection : la déplacer d'un étage)</span></div>
+        <div class="bp-key-row"><span class="k">Glisser</span><span class="d">Pentashield en main : tirer le champ d'un coin à l'autre (<kbd class="bp-kbd">Ctrl</kbd>+glisser pour tourner la vue)</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Suppr</kbd></span><span class="d">Supprimer la sélection</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Échap</kbd></span><span class="d">Annuler / désélectionner</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Ctrl</kbd>+<kbd class="bp-kbd">Z</kbd></span><span class="d">Annuler</span></div>
@@ -2017,6 +2084,10 @@
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Ctrl</kbd>+<kbd class="bp-kbd">C</kbd> / <kbd class="bp-kbd">V</kbd></span><span class="d">Copier / coller l'étage</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">V</kbd></span><span class="d">Vue plan ↔ 3D</span></div>
         <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">T</kbd></span><span class="d">Vue solide</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">G</kbd></span><span class="d">Grille du fief</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">P</kbd></span><span class="d">Replier / ouvrir la palette</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">1</kbd> … <kbd class="bp-kbd">9</kbd></span><span class="d">Reprendre une pièce de la barre du bas (épinglée ou récente)</span></div>
+        <div class="bp-key-row"><span class="k"><kbd class="bp-kbd">Clic droit</kbd> sur une pièce</span><span class="d">L'épingler dans la barre du bas (ou la désépingler)</span></div>
       </div>
 
     </div>
@@ -2155,6 +2226,8 @@
 
 </script>
 
-<script type="module" src="base_planner.js?v=lot55theme"></script>
+<!-- Interface de la refonte (accueil, visite guidée, ligne d'état, récents, brouillon) : AVANT le module -->
+<script src="planner_ui.js?v=lot75exemples" defer></script>
+<script type="module" src="base_planner.js?v=lot77metal"></script>
 </body>
 </html>

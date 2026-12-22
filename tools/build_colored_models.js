@@ -19,6 +19,15 @@
  *                 matériau (T_SK_…_N, plis, biseaux, coutures, occlusion ambiante en alpha) sort en
  *                 JPEG dans <sortie>/reliefs/ (DuneExtract --reliefs : R/V = relief, B = occlusion),
  *                 la primitive garde ses UV de pièce en TEXCOORD_1 et le nom de sa carte (extras.relief).
+ *   --sans-bords  (constructeur de base, 2026-12-19) avec --reliefs : grain de surface des couches
+ *                 (« Layer Normal ») seulement, jamais « Surface Edge - Normal ». Le jeu ne pose ce
+ *                 relief de bords usés que sur les arêtes des bâtiments (masque de la pièce) ; étalé
+ *                 sur tout un mur, il le changeait en béton concassé.
+ *   --masques     (constructeur, 2026-12-19) masque propre de chaque modèle (« Mesh Mask (Non VT) »,
+ *                 T_…_M, déplié sur les UV de la pièce) : la primitive garde ses UV de pièce en
+ *                 TEXCOORD_1 et le nom du masque (extras.masque). JPEG 256 px dans <sortie>/masques/
+ *                 (DuneExtract --masques) : R = arêtes saillantes, V = faces du dessus (sable),
+ *                 B = occlusion ambiante. Le planner en tire l'ombre des creux et l'usure des bords.
  *
  * Méthode mise au point sur le tank (2026-10-24), appliquée à tous les modèles que
  * planner_pieces.json référence : le jeu n'a pas de texture « couleur » d'une pièce, son
@@ -65,6 +74,8 @@ const SEUL = (ARGS.find(a => a.startsWith('--seul=')) || '').slice(7).split(',')
 const SURCHARGES = ARGS.includes('--surcharges');
 const BRUTE = ARGS.includes('--teinte-brute');
 const RELIEFS = ARGS.includes('--reliefs');
+const SANS_BORDS = ARGS.includes('--sans-bords');
+const MASQUES = ARGS.includes('--masques');
 const GENERATEUR = 'DuneMap tools/build_colored_models.js';
 const ARGILE = [0.62, 0.56, 0.46];          // repli : matériau illisible (linéaire)
 const VITRE = [0.12, 0.16, 0.2];
@@ -99,6 +110,13 @@ try {
   const liste = Array.isArray(u) ? u : (u.utilities || u.items || Object.values(u).find(Array.isArray) || []);
   for (const x of liste) if (x && x.since && x.mesh) MODELES_SURCHARGE.add(x.mesh);
 } catch { /* sans planner_utilities.json : pas de surcharge supplémentaire */ }
+// Toutes les machines et tous les utilitaires du constructeur (2026-12-19) : citernes, générateurs,
+// fabricateurs, raffineries… tiennent eux aussi leur peinture de « Layer Override - ColorTint »
+// (parent ML_Env_Prop_Choam_Machinery_0Parent : crème FFEBC4 et brun rouille A66A3F sur des couches
+// « Painted_01_Tintable » dont la teinte simple est BLANCHE). Limité aux posables avant : ils
+// sortaient blancs, seuls les masques (creux, arêtes) leur donnaient du relief. Les structures
+// (murs, sols, fondations) gardent leur règle : pas de surcharge.
+for (const p of pieces) if (p.mesh && (p.is_utility || p.is_machine)) MODELES_SURCHARGE.add(p.mesh);
 const MATS_SURCHARGE = new Set();
 for (const m of modeles) {
   const f = path.join(SOURCE, m + '.glb');
@@ -144,7 +162,7 @@ function infoMateriau(nom) {
     const parent = principal.Properties && principal.Properties.Parent;   // peut être null (référence vide)
     doc = parent && parent.ObjectPath ? lireMat(nomDepuisChemin(parent.ObjectPath)) : null;
   }
-  let textures = null, grille = null, couleurPlate = null, categories = null, relief = null, normales = null, bords = null;
+  let textures = null, grille = null, couleurPlate = null, categories = null, relief = null, normales = null, bords = null, masque = null;
   const teintes = {}, repetitions = {}, surcharges = {}, forceN = {}, forceBord = {}, presets = {};
   // Tableau de textures d'un paramètre (« Layer Normal », « Surface Edge - Normal »…) : chemins moteur.
   const tableau = (ex, props, nomParam) => {
@@ -181,7 +199,9 @@ function infoMateriau(nom) {
     // Relief propre de la pièce (« Mesh Normal », paramètre global) : le matériau le plus proche fait foi.
     for (const v of props.TextureParameterValues || []) {
       if (!relief && v.ParameterInfo.Name === 'Mesh Normal' && v.ParameterValue && v.ParameterValue.ObjectPath
-        && !/FlatNormal|_Dev_/i.test(v.ParameterValue.ObjectPath)) relief = v.ParameterValue.ObjectPath;
+        && !/FlatNormal|_Dev_|MaterialPreview/i.test(v.ParameterValue.ObjectPath)) relief = v.ParameterValue.ObjectPath;
+      if (!masque && v.ParameterInfo.Name === 'Mesh Mask (Non VT)' && v.ParameterInfo.Association === 'GlobalParameter'
+        && v.ParameterValue && v.ParameterValue.ObjectPath && /\/T_[^/]*_M\.\d+$/.test(v.ParameterValue.ObjectPath)) masque = v.ParameterValue.ObjectPath;
     }
     for (const v of props.ScalarParameterValues || []) {
       if (v.ParameterInfo.Name === 'Layer Tiling' && !(v.ParameterInfo.Index in repetitions)) repetitions[v.ParameterInfo.Index] = v.ParameterValue;
@@ -199,7 +219,7 @@ function infoMateriau(nom) {
       if (tab) textures = tab.Properties.Textures.map(t => nomDepuisChemin(t && t.ObjectPath));
     }
   }
-  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate, categories, relief, normales, bords, forceN, forceBord, presets } : null);
+  return (infos[nom] = chaine.length ? { textures, teintes, repetitions, surcharges, grille, couleurPlate, categories, relief, normales, bords, forceN, forceBord, presets, masque } : null);
 }
 
 // ── 3. PNG (8 bits, non entrelacé) et couleurs moyennes ────────────────────────────
@@ -261,8 +281,9 @@ const lireIdx = (g, id) => {
 const texturesUtilisees = new Set();
 const reliefsTenues = new Set(), reliefsArmes = new Set();     // chemins moteur des cartes « Mesh Normal »
 const normalesCouches = new Set();                             // chemins moteur des reliefs de matière
+const masquesPieces = new Set();                               // chemins moteur des masques de bâtiment (--masques)
 // « Surface Edge - Normal » d'une couche : seulement si le matériau lui donne une force et une vraie texture.
-const forceBordValide = (info, couche) => info.forceBord[couche] > 0 && info.bords && info.bords[couche] && !/_Dev_/i.test(info.bords[couche]);
+const forceBordValide = (info, couche) => !SANS_BORDS && info.forceBord[couche] > 0 && info.bords && info.bords[couche] && !/_Dev_/i.test(info.bords[couche]);
 // Teinte d'une couche. Couleur de surcharge (véhicules) : elle REMPLACE la couleur de la couche ;
 // divisée par la luminance moyenne de la texture, pour que texture × teinte retombe en moyenne
 // sur elle tout en gardant le grain de la texture.
@@ -406,7 +427,13 @@ function colorer(nomModele) {
         relief = info.relief.slice(info.relief.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
         (/^CABW_/.test(nomModele) ? reliefsArmes : reliefsTenues).add(info.relief);
       }
-      prims.push({ pos, nor, col, uvc: table.length ? uvc : null, uvp, relief, couches: table, idx: n <= 65535 ? Uint16Array.from(idx) : idx });
+      let masque = null;
+      if (MASQUES && table.length && uvc && info && info.masque && p.attributes.TEXCOORD_0 != null) {
+        if (!uvp) uvp = lire(g, p.attributes.TEXCOORD_0, 2);
+        masque = nomDepuisChemin(info.masque);
+        masquesPieces.add(info.masque);
+      }
+      prims.push({ pos, nor, col, uvc: table.length ? uvc : null, uvp, relief, masque, couches: table, idx: n <= 65535 ? Uint16Array.from(idx) : idx });
       stats.sommets += n;
     }
     meshesSortie.push({ name: m.name, prims });
@@ -464,9 +491,16 @@ function ecrireGlb(f, meshes, noeuds) {
     if (p.nor) { acces.push({ bufferView: ajouter(p.nor, 34962), componentType: 5126, count: n, type: 'VEC3' }); attr.NORMAL = acces.length - 1; }
     acces.push({ bufferView: ajouter(p.col, 34962), componentType: 5121, normalized: true, count: n, type: 'VEC4' }); attr.COLOR_0 = acces.length - 1;
     if (p.uvc) { acces.push({ bufferView: ajouter(p.uvc, 34962), componentType: 5126, count: n, type: 'VEC2' }); attr.TEXCOORD_0 = acces.length - 1; }
-    if (p.uvp) { acces.push({ bufferView: ajouter(p.uvp, 34962), componentType: 5126, count: n, type: 'VEC2' }); attr.TEXCOORD_1 = acces.length - 1; }
+    // UV de pièce (reliefs, masques) : en entiers 16 bits normalisés quand elles tiennent dans [0, 1]
+    // (glTF le permet sans extension ; −22 Mo sur le catalogue, 2026-12-19), en flottants sinon.
+    if (p.uvp) {
+      const dansUn = p.uvp.every(v => v >= -1e-4 && v <= 1 + 1e-4);
+      const uv = dansUn ? Uint16Array.from(p.uvp, v => Math.round(Math.min(1, Math.max(0, v)) * 65535)) : p.uvp;
+      acces.push({ bufferView: ajouter(uv, 34962), componentType: dansUn ? 5123 : 5126, ...(dansUn ? { normalized: true } : {}), count: n, type: 'VEC2' });
+      attr.TEXCOORD_1 = acces.length - 1;
+    }
     acces.push({ bufferView: ajouter(p.idx, 34963), componentType: p.idx instanceof Uint16Array ? 5123 : 5125, count: p.idx.length, type: 'SCALAR' });
-    return { attributes: attr, indices: acces.length - 1, material: 0, ...(p.uvc ? { extras: { couches: p.couches, ...(p.relief ? { relief: p.relief } : {}) } } : {}) };
+    return { attributes: attr, indices: acces.length - 1, material: 0, ...(p.uvc ? { extras: { couches: p.couches, ...(p.relief ? { relief: p.relief } : {}), ...(p.masque ? { masque: p.masque } : {}) } } : {}) };
   }) }));
   const gltf = {
     asset: { version: '2.0', generator: GENERATEUR },
@@ -495,8 +529,13 @@ fs.mkdirSync(DOSSIER_COUCHES, { recursive: true });
 // --seul ou --liste : les autres modèles du dossier gardent leurs textures, la liste se complète au lieu
 // d'être refaite (2026-11-30 : un --liste de 64 modèles avait réduit couches.json à leurs 41 textures).
 const ancienneListe = path.join(SORTIE, 'couches.json');
+// Reliefs de matière déjà listés : gardés aussi (2026-12-19 : un --seul les effaçait, la liste réécrite
+// ci-dessous n'ayant plus que les textures quand l'étape des reliefs relisait « normales »).
+let anciennesNormales = [];
 if ((SEUL.length || opt('liste')) && fs.existsSync(ancienneListe)) {
-  for (const nom of JSON.parse(fs.readFileSync(ancienneListe, 'utf8')).textures || []) texturesUtilisees.add(nom);
+  const ancien = JSON.parse(fs.readFileSync(ancienneListe, 'utf8'));
+  for (const nom of ancien.textures || []) texturesUtilisees.add(nom);
+  anciennesNormales = ancien.normales || [];
 }
 const listeCouches = [...texturesUtilisees].sort().filter(nom => {
   const src = path.join(TRAVAIL, 'textures', nom + '.jpg'), dst = path.join(DOSSIER_COUCHES, nom + '.jpg');
@@ -508,7 +547,7 @@ const listeCouches = [...texturesUtilisees].sort().filter(nom => {
 const poidsCouches = listeCouches.reduce((s, nom) => s + fs.statSync(path.join(DOSSIER_COUCHES, nom + '.jpg')).size, 0);
 fs.writeFileSync(path.join(SORTIE, 'couches.json'), JSON.stringify({
   _note: 'Écrit par tools/build_colored_models.js : textures de couches appliquées par le planner (couches/<nom>.jpg).',
-  textures: listeCouches }) + '\n');
+  textures: listeCouches, ...(anciennesNormales.length ? { normales: anciennesNormales } : {}) }) + '\n');
 // Reliefs (--reliefs) : JPEG déjà faits gardés (DuneExtract les saute). Tenues en 1024 px (grandes à
 // l'écran), armes en 512 px.
 if (RELIEFS) {
@@ -539,6 +578,17 @@ if (RELIEFS) {
     .filter(n => fs.existsSync(path.join(dossierN, n + '.jpg')));
   fs.writeFileSync(fc, JSON.stringify(cj) + '\n');
   console.log(`  reliefs de matière : ${cj.normales.length} → ${dossierN}`);
+}
+if (MASQUES && masquesPieces.size) {
+  const dossierM = path.join(SORTIE, 'masques');
+  fs.mkdirSync(dossierM, { recursive: true });
+  const f = path.join(TRAVAIL, 'masques_pieces.txt');
+  fs.writeFileSync(f, [...masquesPieces].join('\n'));
+  console.log(`▶ ${masquesPieces.size} masque(s) en 256 px…`);
+  execFileSync(EXE, ['--config', path.join(EXTRACT, 'extract.config.json'), '--masques', '@' + f, '--models', dossierM, '--taille', '256',
+    ...(PAKS ? ['--paks', PAKS] : [])], { cwd: EXTRACT, stdio: ['ignore', 'inherit', 'inherit'] });
+  const poids = fs.readdirSync(dossierM).reduce((s, n) => s + fs.statSync(path.join(dossierM, n)).size, 0);
+  console.log(`  masques : ${fs.readdirSync(dossierM).length} fichier(s), ${(poids / 1048576).toFixed(1)} Mo → ${dossierM}`);
 }
 const pc = v => Math.round(100 * v / Math.max(1, stats.sommets));
 console.log(`✔ ${stats.modeles} modèle(s) — ${(stats.avant / 1048576).toFixed(0)} Mo → ${(stats.apres / 1048576).toFixed(0)} Mo`);

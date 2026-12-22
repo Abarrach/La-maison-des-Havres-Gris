@@ -101,7 +101,12 @@ export function createEngine(getPiece) {
   //
   // Les sockets latéraux des demi-rampes/escaliers (lx/ly≠0, cost=Up) restent actifs,
   // ce qui corrige l'impossibilité de les poser à côté d'une fondation.
-  const IS_PASSIVE = s => s.cost === 'Up' && Math.abs(s.lx) <= 1 && Math.abs(s.ly) <= 1;
+  //
+  // EXCEPTION échelles (2026-12-19) : leur accroche au bâtiment (LadderToBuildingSocket) est au
+  // sommet de l'échelle, pile sur son axe (lx=ly=0). Passive, l'échelle n'avait plus que
+  // l'accroche échelle↔échelle : la PREMIÈRE ne pouvait jamais être posée.
+  const IS_PASSIVE = s => s.cost === 'Up' && Math.abs(s.lx) <= 1 && Math.abs(s.ly) <= 1
+    && !(s.types || []).some(t => /LadderToBuildingSocket/.test(t));
 
   // opts.zHint : hauteur cm attendue (étage courant) ; opts.zTol : tolérance.
   // Permet de ne s'accrocher qu'aux sockets proches de la hauteur de l'étage courant
@@ -124,6 +129,8 @@ export function createEngine(getPiece) {
     for (const a of activeSockets) {
       for (const it of list) {
         const other = getPiece(it.building_type); if (!other) continue;
+        // Rien ne s'accroche à un champ de pentashield, sauf un autre champ (2026-12-19).
+        if (other.is_pentashield && !me.is_pentashield) continue;
         for (const b of other.sockets) {
           if (b.cost === 'No_Cost') continue;
           if (!costMatch(a.cost, b.cost)) continue;
@@ -132,7 +139,11 @@ export function createEngine(getPiece) {
           if (a.cost === 'Sideways' && b.cost === 'Sideways' && Math.abs(a.lz - b.lz) > 1) continue;
           if (!typeMatch(a, b)) continue;
           const wp = M(it, b.lx, b.ly, b.lz);
-          const rot = q(a.yawDeg - b.yawDeg + it.rotation - 180);
+          // Deux sockets qui s'accrochent se font face (demi-tour). Sauf échelle sur échelle : le
+          // haut de l'une et le bas de l'autre regardent du MÊME côté (même yaw) — avec le demi-tour,
+          // la 2e échelle partait retournée, décalée d'une demi-case, dans le sol du dessus.
+          const echelles = /LadderSocket/.test((a.types || [])[0] || '') && /LadderSocket/.test((b.types || [])[0] || '');
+          const rot = q(a.yawDeg - b.yawDeg + it.rotation - (echelles ? 0 : 180));
           const { rx, ry } = j(a.lx, a.ly, rot);
           const fx = wp.x - rx, fy = wp.y - ry, fz = wp.z - a.lz;
           if (zHint != null && Math.abs(fz - zHint) > zTol) continue;   // filtre hauteur étage

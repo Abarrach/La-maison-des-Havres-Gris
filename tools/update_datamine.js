@@ -528,8 +528,10 @@ const STEPS = [
     id: 'couleurs',
     label: 'Modèles du planner colorés et allégés (base locale → models_planner/)',
     script: 'tools/build_colored_models.js',
-    args: () => ['--extraire'],
-    outputs: [],           // models_planner/ hors dépôt (~170 Mo)
+    // --reliefs --sans-bords --masques (2026-12-19) : grain des matières et masque de chaque modèle
+    // (ombre des creux, arêtes usées) ; sans eux, les pièces redeviennent lisses « plastique ».
+    args: () => ['--extraire', '--reliefs', '--sans-bords', '--masques'],
+    outputs: [],           // models_planner/ hors dépôt (~220 Mo)
     sources: [], paks: ['Environment_Structures.pak', 'Environment_Props.pak', 'Art.pak', 'Vehicles.pak', 'Placables.pak'],
     requiresLocal: ['planner_pieces.json'],
     note: 'Écrit models_planner/ à côté de la base locale. C\'est CE dossier qu\'on envoie au serveur '

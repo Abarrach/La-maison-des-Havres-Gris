@@ -1,11 +1,11 @@
 {
   "version": "planner-1",
-  "generated_at": "2026-12-01T18:50:54.068Z",
+  "generated_at": "2026-12-19T12:39:15.152Z",
   "source": {
     "ui": "base_pieces_v3.json",
     "engine": "dune_pieces_sockets.json"
   },
-  "count": 801,
+  "count": 803,
   "pieces": [
     {
       "id": "Atreides_Outpost_Column",
@@ -109344,6 +109344,259 @@
         "x": -8.37,
         "y": 2.28,
         "z": 0
+      }
+    },
+    {
+      "id": "Choam_PentashieldSurfaceVertical_Placeable",
+      "faction_id": "placeables",
+      "faction_label": "placeables",
+      "category": "walls",
+      "group": "PentashieldSurfaceVertical",
+      "label_fr": "Pentashield vertical",
+      "label_en": "Pentashield Surface Vertical",
+      "dimensions": {
+        "w": 1,
+        "d": 1,
+        "h": 1,
+        "shape": "square"
+      },
+      "placement_rules": {
+        "snap_target": "edge",
+        "footprint_shape": "square",
+        "ignore_groups": [
+          "Ramp",
+          "Ramp_Half",
+          "Ramp_Corner",
+          "Ramp_Corner_Half",
+          "Ramp_Corner_Inward",
+          "Ramp_Corner_Half_Inward",
+          "Stairs",
+          "Stairs_Half",
+          "Stairs_Corner",
+          "Stairs_Corner_Half",
+          "Stairs_Corner_Inward",
+          "Stairs_Corner_Half_Inward",
+          "Roof",
+          "Roof_Half",
+          "Roof_Corner",
+          "Roof_Corner_Half",
+          "Roof_Corner_Inward",
+          "Roof_Corner_Half_Inward",
+          "Pillar_Corner",
+          "Hatch_Frame",
+          "Hatch",
+          "Wall_Protuding",
+          "Ladder"
+        ]
+      },
+      "menu_order": 89999990,
+      "icon_path": null,
+      "mesh_path": null,
+      "socket_profile": "Wall",
+      "snap_rotation": "SnapHalf",
+      "corners_shape": "Square",
+      "is_foundation": false,
+      "is_pillar_socket": false,
+      "socket_size": {
+        "x": 1,
+        "y": 0.1,
+        "z": 1
+      },
+      "sockets": [
+        {
+          "lx": 0,
+          "ly": 0,
+          "lz": 0,
+          "yawDeg": 90,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Down"
+        },
+        {
+          "lx": 0,
+          "ly": 0,
+          "lz": 384,
+          "yawDeg": 90,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Up"
+        },
+        {
+          "lx": 256,
+          "ly": 0,
+          "lz": 192,
+          "yawDeg": 0,
+          "types": [
+            "BP_DuneWallHorizontalSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneWallHorizontalSocket_C",
+            "BP_DuneWallHorizontalReceiverSocket_C"
+          ],
+          "cost": "Sideways"
+        },
+        {
+          "lx": 256,
+          "ly": 0,
+          "lz": 384,
+          "yawDeg": 0,
+          "types": [
+            "BP_DuneWallHorizontalSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneWallHorizontalSocket_C",
+            "BP_DuneWallHorizontalReceiverSocket_C"
+          ],
+          "cost": "Sideways"
+        },
+        {
+          "lx": -256,
+          "ly": 0,
+          "lz": 192,
+          "yawDeg": 180,
+          "types": [
+            "BP_DuneWallHorizontalSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneWallHorizontalSocket_C",
+            "BP_DuneWallHorizontalReceiverSocket_C"
+          ],
+          "cost": "Sideways"
+        },
+        {
+          "lx": -256,
+          "ly": 0,
+          "lz": 384,
+          "yawDeg": 180,
+          "types": [
+            "BP_DuneWallHorizontalSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneWallHorizontalSocket_C",
+            "BP_DuneWallHorizontalReceiverSocket_C"
+          ],
+          "cost": "Sideways"
+        }
+      ],
+      "mesh": null,
+      "is_utility": true,
+      "is_pentashield": true,
+      "pentashield": {
+        "orientation": "vertical",
+        "max_largeur_cm": 7424,
+        "max_hauteur_cm": 5568,
+        "energie_par_case": 3
+      }
+    },
+    {
+      "id": "Choam_PentashieldSurfaceHorizontal_Placeable",
+      "faction_id": "placeables",
+      "faction_label": "placeables",
+      "category": "floors",
+      "group": "PentashieldSurfaceHorizontal",
+      "label_fr": "Pentashield horizontal",
+      "label_en": "Pentashield Surface Horizontal",
+      "dimensions": {
+        "w": 1,
+        "d": 1,
+        "h": 1,
+        "shape": "square"
+      },
+      "placement_rules": {
+        "snap_target": "cell",
+        "footprint_shape": "square",
+        "ignore_groups": [
+          "Pillar",
+          "Door",
+          "PrudenceDoor",
+          "Pillar_Corner",
+          "Wall_Protuding",
+          "DoorWide"
+        ]
+      },
+      "menu_order": 89999991,
+      "icon_path": null,
+      "mesh_path": null,
+      "socket_profile": "Floor",
+      "snap_rotation": "SnapOne",
+      "corners_shape": "Square",
+      "is_foundation": false,
+      "is_pillar_socket": false,
+      "socket_size": {
+        "x": 1,
+        "y": 1,
+        "z": 0.05
+      },
+      "sockets": [
+        {
+          "lx": 0,
+          "ly": -256,
+          "lz": 0,
+          "yawDeg": -90,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Up"
+        },
+        {
+          "lx": 0,
+          "ly": 256,
+          "lz": 0,
+          "yawDeg": 90,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Up"
+        },
+        {
+          "lx": 256,
+          "ly": 0,
+          "lz": 0,
+          "yawDeg": 0,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Up"
+        },
+        {
+          "lx": -256,
+          "ly": 0,
+          "lz": 0,
+          "yawDeg": 180,
+          "types": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "targetTypes": [
+            "BP_DuneBuildingSocket_C"
+          ],
+          "cost": "Up"
+        }
+      ],
+      "mesh": null,
+      "is_utility": true,
+      "is_pentashield": true,
+      "pentashield": {
+        "orientation": "horizontal",
+        "max_largeur_cm": 7424,
+        "max_hauteur_cm": 5568,
+        "energie_par_case": 3
       }
     }
   ]

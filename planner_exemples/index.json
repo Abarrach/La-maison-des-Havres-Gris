@@ -1,0 +1,30 @@
+{
+  "_note": "Bases d'exemple de l'accueil du Constructeur de Base (planner_ui.js). Générées le 2026-12-19 à partir des planches de blueprints de la guilde (tuilage exact carrés + triangles), par le moteur de sockets du planner : 0 échec d'accroche, stabilité 100 % verte. Fiefs étendus (fief + 3 ou 5 extensions). Vignettes = captures de la scène.",
+  "exemples": [
+    {
+      "fichier": "couronne-atreides.json", "image": "couronne-atreides.jpg",
+      "nom": "Couronne", "faction": "Atréides", "pieces": 2297,
+      "description": "Six tours rondes reliées par un chemin de ronde, et la rosace étoilée en donjon au centre. Planches B02 + B25, fief + 3 extensions."
+    },
+    {
+      "fichier": "croix-harkonnen.json", "image": "croix-harkonnen.jpg",
+      "nom": "Croix", "faction": "Harkonnen", "pieces": 3056,
+      "description": "La forteresse en croix : onze tours à lanterne, la plus haute au cœur, rempart et chemin de ronde. Planche B07, fief + 5 extensions."
+    },
+    {
+      "fichier": "ovale-sardaukar.json", "image": "ovale-sardaukar.jpg",
+      "nom": "Ovale", "faction": "Sardaukar", "pieces": 2564,
+      "description": "Grand ovale crénelé, six tours serrées et un donjon couronné de flèches. Planches B13 + B25, fief + 3 extensions."
+    },
+    {
+      "fichier": "arbre-contrebandiers.json", "image": "arbre-contrebandiers.jpg",
+      "nom": "Arbre", "faction": "Contrebandiers", "pieces": 1856,
+      "description": "Sept tours en grappe qui grandissent vers le fond, lanternes vitrées au sommet. Planche B08, fief + 3 extensions."
+    },
+    {
+      "fichier": "cite-choam.json", "image": "cite-choam.jpg",
+      "nom": "Cité", "faction": "CHOAM niveau 2", "pieces": 2274,
+      "description": "Quatre blueprints réunis : cour fortifiée en grand dodécagone et sa tour à étages, salle en étoile, deux tours de guet. Fief + 5 extensions."
+    }
+  ]
+}

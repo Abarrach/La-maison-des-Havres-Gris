@@ -203,6 +203,24 @@ else
 // ── Recherche (--find) : explorer les paks sans rien écrire ───────────────────────
 // Sans ça, chercher un asset demande d'ouvrir FModel et de fouiller à la main — ce qui est
 // précisément ce qu'on vient de supprimer du reste du pipeline.
+// --brut <chemin>[,…] --models <dossier> (2026-12-19, pentashields) : copie telle quelle des
+// fichiers montés qui ne sont pas des assets (DefaultGame.ini…). Les réglages C++ du jeu (taille
+// maximale d'un pentashield, par exemple) n'existent que là.
+var bruts = Arg("brut");
+if (bruts is not null)
+{
+    var dossierBrut = Arg("models") ?? Path.Combine(Directory.GetCurrentDirectory(), "brut");
+    Directory.CreateDirectory(dossierBrut);
+    foreach (var chemin in bruts.Split(',', StringSplitOptions.RemoveEmptyEntries))
+    {
+        if (!provider.TrySaveAsset(chemin.Trim(), out var octets)) { Console.WriteLine($"  ✘ {chemin} — introuvable"); continue; }
+        var nom = chemin.Trim().Replace('\\', '/'); nom = nom[(nom.LastIndexOf('/') + 1)..];
+        File.WriteAllBytes(Path.Combine(dossierBrut, nom), octets);
+        Console.WriteLine($"  ✔ {nom} ({octets.Length} octets)");
+    }
+    return 0;
+}
+
 // --textures <chemin moteur>[,…] --models <dossier> : textures décodées en PNG (2026-10-24 :
 // recomposer une texture d'aperçu du tank depuis son masque de zones et ses couches).
 var textures = Arg("textures");
@@ -240,7 +258,10 @@ if (textures is not null)
 // carte de relief propre d'une pièce (« Mesh Normal », T_SK_…_N) en JPEG compact pour le navigateur.
 // Le jeu y range le relief en R/V (X/Y, Z à reconstruire) et l'occlusion ambiante en alpha ; le bleu
 // n'est PAS la profondeur (≈ 127 sur une surface plane). Sortie : R = X, V = Y, B = occlusion.
-var reliefs = Arg("reliefs");
+// --masques <chemin moteur>[,…|@fichier] --models <dossier> [--taille N] (2026-12-19, constructeur) :
+// même chemin que --reliefs, canaux remis dans l'ordre arêtes / dessus / occlusion (voir plus bas).
+var modeMasques = Arg("masques") is not null;
+var reliefs = Arg("reliefs") ?? Arg("masques");
 if (reliefs is not null)
 {
     var dossierR = Arg("models") ?? Path.Combine(Directory.GetCurrentDirectory(), "reliefs");
@@ -279,7 +300,34 @@ if (reliefs is not null)
             if (bmp is null) { rateR++; continue; }
             using var sk = CUE4Parse_Conversion.Textures.TextureEncoder.ToSkBitmap(bmp);
             var px = sk.Pixels;
-            for (int i = 0; i < px.Length; i++) { var c = px[i]; px[i] = new SkiaSharp.SKColor(c.Red, c.Green, c.Alpha, 255); }
+            // --masques : masque de bâtiment (« Mesh Mask (Non VT) ») → R = arêtes (V du jeu),
+            // V = faces du dessus (B), B = occlusion (A). Le rouge du jeu (salissure) n'est pas gardé.
+            // L'occlusion n'a pas la même échelle d'un masque à l'autre (moyenne 0,25 sur les murs
+            // Atréides, quelques points clairs seulement sur des murs CHOAM) : chaque masque est ramené à
+            // une moyenne de 0,72 (les creux restent plus sombres que le reste, la pièce ne noircit pas),
+            // et laissé plein (aucune ombre) quand son 99e centile est sous 24 (canal inutilisé) ou quand,
+            // même ramené, la moitié de la pièce resterait sous 0,35 (quelques points clairs sur fond noir :
+            // ce n'est pas une occlusion, la pièce entière noircirait).
+            var echelleAo = 1.0;
+            if (modeMasques)
+            {
+                var histo = new int[256];
+                long somme = 0;
+                foreach (var c in px) { histo[c.Alpha]++; somme += c.Alpha; }
+                int cumul = 0, p99 = 255, mediane = -1;
+                for (int k = 0; k < 256; k++)
+                {
+                    cumul += histo[k];
+                    if (mediane < 0 && cumul >= px.Length * 0.5) mediane = k;
+                    if (cumul >= px.Length * 0.99) { p99 = k; break; }
+                }
+                var moyenne = (double)somme / Math.Max(1, px.Length);
+                echelleAo = 0.72 * 255.0 / Math.Max(1.0, moyenne);
+                if (p99 < 24 || mediane * echelleAo < 0.35 * 255) echelleAo = -1;
+            }
+            for (int i = 0; i < px.Length; i++) { var c = px[i];
+                var ao = echelleAo < 0 ? (byte)255 : (byte)Math.Min(255, (int)Math.Round(c.Alpha * echelleAo));
+                px[i] = modeMasques ? new SkiaSharp.SKColor(c.Green, c.Blue, ao, 255) : new SkiaSharp.SKColor(c.Red, c.Green, c.Alpha, 255); }
             using var imgR = new SkiaSharp.SKBitmap(sk.Width, sk.Height, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Opaque);
             imgR.Pixels = px;
             using var jpg = imgR.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 88);
@@ -288,7 +336,7 @@ if (reliefs is not null)
         }
         catch (Exception e) { Console.WriteLine($"  ✘ {nom} — {e.Message}"); rateR++; }
     }
-    Console.WriteLine($"reliefs : {nR} prêt(s), {rateR} échec(s)");
+    Console.WriteLine($"{(modeMasques ? "masques" : "reliefs")} : {nR} prêt(s), {rateR} échec(s)");
     return 0;
 }
 

@@ -31,7 +31,13 @@
 html, body { margin: 0; height: 100%; background: var(--bg-0); color: var(--text);
   font: 14px/1.5 Inter, system-ui, sans-serif; overflow: hidden; }
 body { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  padding: var(--sait) var(--sair) var(--saib) var(--sail); }
+/* Marges de sécurité : sur téléphone, Discord pose ses boutons par-dessus le haut de l'Activité et
+   donne leur place dans --discord-safe-area-inset-* (doc Discord, « Mobile Safe Areas ») ; env() ne
+   vaut que pour iOS et le navigateur. Sans elles, la barre des vues passait sous Discord : plus moyen
+   de revenir à l'accueil après avoir choisi une tuile. */
+:root { --sait: var(--discord-safe-area-inset-top, env(safe-area-inset-top)); --saib: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --sail: var(--discord-safe-area-inset-left, env(safe-area-inset-left)); --sair: var(--discord-safe-area-inset-right, env(safe-area-inset-right)); }
 [hidden] { display: none !important; }
 
 /* ---- Barre commune ---- */

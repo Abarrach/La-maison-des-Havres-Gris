@@ -1,306 +1,172 @@
-/* === CONFIGURATION GLOBALE === */
-body { overflow: hidden; background: radial-gradient(circle at center, var(--hg-bg-2) 0%, var(--hg-bg-0) 100%); }
+/* =====================================================================
+   MÉTIERS — refonte 2026-12-19 (socle Sable & Givre, jetons --hg-*)
+   Pistes à gauche · frise de la piste choisie au centre · bilan à droite.
+   Les commandes de craft ont leur page : commandes.html / commandes.css.
+   ===================================================================== */
 
-/* === SÉLECTEUR D'ONGLETS === */
-.view-switcher { text-align: center; margin-top: 70px; margin-bottom: 10px; }
-.switch-btn { background: var(--hg-bg-1); color: var(--hg-text-2); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); padding: 10px 20px; margin: 0 5px; cursor: pointer; font-family: var(--hg-font-display); font-weight: bold; border-radius: 4px; transition: all 0.3s; }
-/* Refonte Sable & Givre (lot 4) : Syncopate est bien plus large que Cinzel → boutons en police d'interface, capitales espacées */
-.switch-btn { font-family: var(--hg-font-ui); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-.switch-btn:hover { background: var(--hg-bg-2); color: var(--hg-text); }
-.switch-btn.active { background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); color: #fff; border-color: var(--hg-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 40%, transparent); }
+/* style.css fige la page (body 100 %, overflow caché) : on rend le défilement normal. */
+html { height: auto; overflow-y: auto; }
+body.hg-page { height: auto; min-height: 100vh; overflow-y: auto; }
+header[data-hg-header] { position: sticky; top: 0; z-index: 100; height: var(--hg-header-h);
+  background: color-mix(in srgb, var(--hg-bg-0) 92%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hg-line); }
 
-/* === CONTENEUR SIMULATEUR === */
-.skills-board { display: flex; gap: 15px; margin-top: 0px; justify-content: center; padding: 10px 20px 20px 20px; overflow-x: auto; align-items: stretch; scrollbar-width: thin; scrollbar-color: var(--hg-accent) var(--hg-bg-1); }
-@media (max-width: 1700px) { .skills-board { justify-content: flex-start; } }
+.mt-page { max-width: 1640px; margin: 0 auto; padding: var(--hg-s5) clamp(14px, 2.4vw, 36px) var(--hg-s7); }
 
-/* === COLONNE MÉTIER === */
-.skill-column { flex: 0 0 320px; display: flex; flex-direction: column; height: 100%; background: var(--hg-surface); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(5px); transition: border-color 0.3s; }
-.skill-column:hover { border-color: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); }
-.skill-header { background: linear-gradient(180deg, var(--hg-bg-1) 0%, var(--hg-bg-2) 100%); color: var(--hg-accent); padding: 15px; text-align: center; font-family: var(--hg-font-display); font-size: 14px !important; font-weight: bold; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px solid color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); border-radius: 8px 8px 0 0; text-shadow: 0 2px 5px rgba(0,0,0,0.8); flex-shrink: 0; }
+/* ---------- Tête de page ---------- */
+.mt-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--hg-s5); flex-wrap: wrap; margin-bottom: var(--hg-s4); }
+.mt-titre { font-size: clamp(1.7rem, 3.2vw, 2.6rem); margin: 6px 0 8px; }
+.mt-chapo { margin: 0; max-width: 62ch; font-size: var(--hg-fs-sm); }
+.mt-chapo b { color: var(--hg-text); font-weight: 600; }
+.mt-actions { display: flex; gap: var(--hg-s2); }
 
-/* === ENCART STATISTIQUES === */
-.skill-stats { position: relative; z-index: 20; background: color-mix(in srgb, var(--hg-bg-0) 60%, transparent); padding: 12px; border-bottom: 1px solid color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); box-shadow: inset 0 -10px 20px rgba(0,0,0,0.5); margin-bottom: 10px; min-height: 80px; max-height: 38%; overflow-y: auto !important; flex-shrink: 1; font-size: 12px; color: var(--hg-text); scrollbar-width: thin; }
-.stat-group-title { font-weight: bold; color: var(--hg-accent); border-bottom: 1px solid color-mix(in srgb, var(--hg-accent) 20%, transparent); margin-top: 8px; margin-bottom: 4px; padding-bottom: 2px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
-.stat-group:first-child .stat-group-title { margin-top: 0; }
-.stat-row { display: flex; justify-content: space-between; padding: 3px 6px; border-radius: 3px; transition: background 0.2s; }
-.stat-row:hover { background: rgba(255, 255, 255, 0.05); }
-.stat-val { font-weight: bold; font-family: var(--hg-font-data); font-size: 12px; }
+/* ---------- Builds et filtres ---------- */
+.mt-barre { display: flex; flex-wrap: wrap; gap: var(--hg-s3) var(--hg-s6); align-items: center;
+  padding: var(--hg-s3) 0 var(--hg-s4); margin-bottom: var(--hg-s4); border-bottom: 1px solid var(--hg-line); }
+.mt-groupe { display: flex; align-items: center; gap: var(--hg-s3); flex-wrap: wrap; }
+.mt-etiq { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--hg-text-3); }
+.mt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* === LISTE DES TALENTS === */
-.skill-list { flex: 1; overflow-y: auto; padding: 10px; padding-bottom: 20px; background: rgba(0, 0, 0, 0.2); min-height: 195px; }
-.skill-item { position: relative; background: linear-gradient(90deg, var(--hg-bg-1) 0%, var(--hg-bg-1) 100%); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border-left: 3px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); margin-bottom: 8px; padding: 10px; border-radius: 4px; cursor: pointer; opacity: 0.6; filter: grayscale(0.8); transition: all 0.2s ease-in-out; }
-.skill-item:hover { opacity: 0.9; border-color: var(--hg-line-strong); filter: grayscale(0); transform: translateX(2px); }
-.skill-item.active { opacity: 1; filter: grayscale(0); background: linear-gradient(90deg, color-mix(in srgb, var(--hg-accent) 14%, var(--hg-bg-1)) 0%, color-mix(in srgb, var(--hg-accent) 22%, var(--hg-bg-1)) 100%); border-color: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); border-left-color: var(--hg-accent); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-.lvl-badge { float: right; background: #000; color: var(--hg-text-2); padding: 2px 6px; font-size: 10px; border-radius: 3px; font-weight: bold; border: 1px solid #333; }
-.skill-item.active .lvl-badge { color: var(--hg-accent); border-color: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); box-shadow: 0 0 5px color-mix(in srgb, var(--hg-accent) 20%, transparent); }
-.talent-name { color: var(--hg-text-2); font-weight: bold; font-size: 13px; margin-bottom: 2px; }
-.skill-item.active .talent-name { color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 30%, transparent); }
-.talent-desc { font-size: 11px; color: var(--hg-text-3); line-height: 1.3; font-style: italic; }
-.skill-item.active .talent-desc { color: var(--hg-text-2); }
+/* ---------- Grille principale ---------- */
+.mt-grille { display: grid; grid-template-columns: 290px minmax(0, 1fr) 340px; gap: var(--hg-s4); align-items: start; }
+.mt-pistes, .mt-bilan { position: sticky; top: calc(var(--hg-header-h) + 16px);
+  max-height: calc(100vh - var(--hg-header-h) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--hg-s2);
+  padding-right: 2px; }
 
-/* === INFOBULLES === */
-.tooltip-container { position: relative; cursor: help; }
-.tooltip-text { visibility: hidden; width: 240px; background-color: var(--hg-bg-0); color: var(--hg-accent); text-align: center; border: 1px solid color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); border-radius: 4px; padding: 8px; position: absolute; z-index: 1000; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 8px; font-size: 11px; font-style: normal; box-shadow: 0 5px 15px rgba(0,0,0,0.9); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
-.tooltip-text::after { content: ""; position: absolute; bottom: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: transparent transparent color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)) transparent; }
-.tooltip-container:hover .tooltip-text { visibility: visible; opacity: 1; }
-.stat-group:last-child .tooltip-text { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 8px; }
-.stat-group:last-child .tooltip-text::after { top: 100%; bottom: auto; border-color: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)) transparent transparent transparent; }
+/* ---------- Pistes ---------- */
+.mt-piste { position: relative; padding: 12px 14px 10px; border-radius: var(--hg-r-md); cursor: pointer;
+  background: var(--hg-surface); border: 1px solid var(--hg-line);
+  transition: border-color var(--hg-t-fast), background var(--hg-t-fast), box-shadow var(--hg-t-mid); }
+.mt-piste:hover { border-color: var(--hg-line-strong); }
+.mt-piste.choisie { border-color: var(--hg-accent); background: color-mix(in srgb, var(--hg-accent) 7%, var(--hg-surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hg-accent) 25%, transparent), 0 14px 34px -22px var(--hg-accent-glow); }
+.mt-piste-tete { display: flex; align-items: center; gap: 10px; }
+.mt-ic { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--hg-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mt-piste h2 { margin: 0; font: 700 .78rem/1 var(--hg-font-display); letter-spacing: .22em; text-transform: uppercase; color: var(--hg-text); }
+.mt-niv { margin-left: auto; font-size: .85rem; color: var(--hg-text-3); }
+.mt-niv .fl { margin: 0 4px; }
+.mt-niv b { color: var(--hg-accent); font-weight: 600; }
 
-/* === ICÔNE LANDSRAAD === */
-.skill-item .landsraad-icon { position: absolute !important; top: 8px !important; right: 35px !important; font-size: 14px !important; z-index: 200 !important; overflow: visible !important; opacity: 0.5; }
-.skill-item.active .landsraad-icon { opacity: 1; filter: drop-shadow(0 0 2px gold); }
-.skill-item .landsraad-icon .tooltip-text.landsraad-tip { top: auto !important; bottom: 20px !important; left: auto !important; right: -10px !important; transform: none !important; width: 140px !important; background-color: rgba(10, 20, 10, 0.98) !important; border: 1px solid #41d37a !important; color: #41d37a !important; font-size: 11px !important; font-weight: bold !important; text-align: center !important; padding: 6px !important; border-radius: 4px !important; visibility: hidden; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
-.skill-item .landsraad-icon .tooltip-text.landsraad-tip::after { content: ""; position: absolute; top: 100% !important; bottom: auto !important; left: auto !important; right: 15px !important; margin: 0 !important; border-width: 6px !important; border-style: solid !important; border-color: #41d37a transparent transparent transparent !important; }
-.skill-item .landsraad-icon:hover .tooltip-text.landsraad-tip { visibility: visible !important; opacity: 1 !important; }
+/* Rail : déjà acquis (plein), visé (accent), paliers en repères. */
+/* Le curseur est posé SUR le rail : piste transparente, seul le bouton se voit. */
+.mt-rail { position: relative; height: 5px; margin: 16px 7px 14px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--hg-accent) 0 var(--a), color-mix(in srgb, var(--hg-signal) 70%, transparent) var(--a) var(--v), var(--hg-line) var(--v)); }
+/* Repères : seulement les jalons et les nouveautés (un palier presque tous les deux niveaux ferait un code-barres). */
+/* Les repères passent AU-DESSUS du curseur (sinon il capte le survol et l'infobulle ne sort jamais),
+   avec une zone de survol plus large que le trait. Celui sous le bouton du curseur s'efface pour le laisser saisir. */
+.mt-rail i { position: absolute; z-index: 2; top: -4px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; cursor: pointer;
+  background: var(--hg-text-3); box-shadow: 0 0 0 1px var(--hg-bg-1); transition: transform var(--hg-t-fast), background var(--hg-t-fast); }
+.mt-rail i::before { content: ''; position: absolute; inset: -3px -4px; }
+.mt-rail i:hover { transform: scaleY(1.35); background: var(--hg-text); }
+.mt-rail i.cur { pointer-events: none; }
+.mt-rail i.acq { cursor: help; }
+.mt-rail i.acq { background: var(--hg-accent-hi); }
+.mt-rail i.vis { background: var(--hg-signal); }
+.mt-curseur { -webkit-appearance: none; appearance: none; position: absolute; z-index: 1; left: -7px; right: -7px; top: 50%; width: calc(100% + 14px);
+  height: 18px; margin: 0; transform: translateY(-50%); background: transparent; cursor: pointer; }
+.mt-curseur::-webkit-slider-runnable-track { background: transparent; height: 18px; }
+.mt-curseur::-moz-range-track { background: transparent; }
+.mt-curseur::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%;
+  background: var(--hg-signal); border: 2px solid var(--hg-bg-0); box-shadow: 0 0 0 1px var(--hg-signal), 0 0 10px var(--hg-signal-glow); }
+.mt-curseur::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--hg-signal);
+  border: 2px solid var(--hg-bg-0); box-shadow: 0 0 0 1px var(--hg-signal), 0 0 10px var(--hg-signal-glow); }
+.mt-curseur:focus-visible { outline: none; }
+.mt-curseur:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--hg-accent-hi), 0 0 12px var(--hg-signal-glow); }
+.mt-champs { display: flex; gap: var(--hg-s3); }
+.mt-champs label { display: flex; align-items: center; gap: 6px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--hg-text-3); }
+.mt-champs input { width: 58px; padding: 4px 6px; font-size: .85rem; color: var(--hg-text); text-align: center;
+  background: var(--hg-surface-strong); border: 1px solid var(--hg-line); border-radius: var(--hg-r-sm); }
+.mt-champs input:focus { outline: none; border-color: var(--hg-accent); }
+.mt-resume { margin: 8px 0 0; font-size: .74rem; color: var(--hg-text-2); }
+.mt-resume b { color: var(--hg-text); font-weight: 600; }
 
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--hg-bg-1); }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); }
+/* ---------- Frise ---------- */
+.mt-frise-panel { padding: var(--hg-s4) var(--hg-s5) var(--hg-s5); min-width: 0; }
+.mt-frise-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--hg-s4); flex-wrap: wrap;
+  padding-bottom: var(--hg-s3); border-bottom: 1px solid var(--hg-line); }
+.mt-frise-tete .hg-h2 { margin-top: 4px; }
+.mt-frise-chiffres { display: flex; gap: var(--hg-s4); flex-wrap: wrap; font-size: .74rem; color: var(--hg-text-3); }
+.mt-frise-chiffres b { display: block; font-size: 1.2rem; color: var(--hg-text); font-weight: 600; }
 
-/* =========================================
-   STYLE DU PANNEAU REQUÊTES
-   ========================================= */
+.mt-passifs { padding: var(--hg-s3) 0; }
+.mt-passifs:empty { display: none; }
+.mt-passifs-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mt-passif { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: var(--hg-r-pill);
+  font-size: .8rem; color: var(--hg-text-2); background: var(--hg-surface-strong); border: 1px solid var(--hg-line); cursor: help; }
+.mt-passif b { color: var(--hg-accent); font-weight: 600; }
 
-.board-container { max-width: 800px; margin: 0 auto 40px auto; color: #e0e0e0; background: var(--hg-surface); padding: 20px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(5px); height: calc(100vh - 130px); overflow-y: auto; }
-.board-header h2 { color: var(--hg-accent); border-bottom: 2px solid color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); padding-bottom: 10px; margin-top: 0; font-family: var(--hg-font-display);}
-.request-form-box { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 6px; margin-bottom: 25px; display: flex; flex-direction: column; gap: 10px; border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);}
-.request-form-box select, .request-form-box input { padding: 8px; background: #111; color: #fff; border: 1px solid var(--hg-text-3); border-radius: 4px; flex-grow: 1; font-family: sans-serif;}
+.mt-frise { list-style: none; margin: var(--hg-s2) 0 0; padding: 0; position: relative; }
+.mt-frise::before { content: ''; position: absolute; left: 21px; top: 10px; bottom: 10px; width: 1px; background: var(--hg-line-strong); }
+.mt-palier { position: relative; margin: 6px 0; }
+.mt-palier > button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 64px; align-items: center; gap: 14px;
+  padding: 9px 12px 9px 0; border-radius: var(--hg-r-md); border: 1px solid transparent;
+  transition: background var(--hg-t-fast), border-color var(--hg-t-fast), opacity var(--hg-t-mid); }
+.mt-palier > button:hover { background: var(--hg-surface-hover); border-color: var(--hg-line); }
+.mt-palier > button:focus-visible { outline: 2px solid var(--hg-signal); outline-offset: 2px; }
+.mt-palier-niv { position: relative; z-index: 1; justify-self: center; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; font-size: .78rem; font-weight: 600; color: var(--hg-text-3);
+  background: var(--hg-bg-1); border: 1px solid var(--hg-line-strong); }
+.mt-palier-corps { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mt-palier-nom { font-size: .9rem; font-weight: 600; color: var(--hg-text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mt-palier-desc { font-size: .78rem; color: var(--hg-text-2); line-height: 1.45; }
+.mt-val { font-size: .85rem; font-weight: 600; color: var(--hg-text); white-space: nowrap; }
+.mt-epice { justify-self: end; font-size: .8rem; color: var(--hg-text-3); white-space: nowrap; }
+.mt-epice::after { content: ' ép.'; font-family: var(--hg-font-ui); font-size: .7rem; }
+.mt-palier .hg-badge { font-size: .6rem; padding: 1px 7px; }
+.mt-palier .hg-badge svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.mt-jalon { color: var(--hg-warn); background: color-mix(in srgb, var(--hg-warn) 12%, transparent); border-color: color-mix(in srgb, var(--hg-warn) 35%, transparent); }
 
-/* Boutons UPLOAD */
-.file-upload-label { background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); padding: 8px 12px; border-radius: 4px; cursor: pointer; color: var(--hg-accent); font-size: 12px; font-weight: bold; transition: 0.2s; display: inline-block; }
-.file-upload-label:hover { background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); color: #fff; }
+/* États : acquis (niveau actuel), visé (à débloquer), au-delà */
+.mt-palier.acquis > button { cursor: default; opacity: .55; }
+.mt-palier.acquis > button:hover { background: none; border-color: transparent; }
+.mt-palier.acquis .mt-palier-niv { color: var(--hg-accent-ink); background: var(--hg-accent); border-color: var(--hg-accent); }
+.mt-palier.vise > button { background: color-mix(in srgb, var(--hg-signal) 7%, transparent); border-color: color-mix(in srgb, var(--hg-signal) 30%, transparent); }
+.mt-palier.vise .mt-palier-niv { color: var(--hg-signal); border-color: var(--hg-signal); box-shadow: 0 0 12px -2px var(--hg-signal-glow); }
+.mt-palier.vise .mt-epice { color: var(--hg-text); }
+.mt-palier.futur .mt-palier-nom { color: var(--hg-text-2); font-weight: 500; }
+.mt-palier.futur .mt-val { color: var(--hg-text-2); font-weight: 500; }
+.mt-palier.estompe { opacity: .22; filter: grayscale(1); }
 
-.btn-submit { background: linear-gradient(180deg, color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)) 0%, #8a6e23 100%); color: #1a0505; font-weight: bold; border: 1px solid var(--hg-accent); padding: 10px 15px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
-.btn-submit:hover { background: #eac154; box-shadow: 0 0 15px color-mix(in srgb, var(--hg-accent) 40%, transparent); }
+/* ---------- Bilan ---------- */
+.mt-carte { padding: var(--hg-s4); }
+.mt-carte-tete { margin-bottom: var(--hg-s3); }
+.mt-vide { margin: 0; font-size: .82rem; color: var(--hg-text-2); }
+.mt-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mt-tuiles .hg-stat { padding: 10px 12px; }
+.mt-tuiles .hg-stat-value { font-size: 1.3rem; }
+.mt-detail, .mt-stats, .mt-deblocages { list-style: none; margin: 0; padding: 0; }
+.mt-detail { margin-top: var(--hg-s3); }
+.mt-detail li, .mt-stats li, .mt-deblocages li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0;
+  font-size: .8rem; color: var(--hg-text-2); border-bottom: 1px dashed var(--hg-line); }
+.mt-detail li:last-child, .mt-stats li:last-child, .mt-deblocages li:last-child { border-bottom: 0; }
+.mt-detail li { flex-direction: column; gap: 1px; }
+.mt-detail li > :last-child { color: var(--hg-text); font-size: .76rem; }
+.mt-note { margin: var(--hg-s3) 0 0; font-size: .72rem; color: var(--hg-text-3); line-height: 1.5; }
+.mt-bonus-piste + .mt-bonus-piste { margin-top: var(--hg-s3); padding-top: var(--hg-s3); border-top: 1px solid var(--hg-line); }
+.mt-bonus-piste h3 { margin: 0 0 4px; font: 700 .68rem/1.4 var(--hg-font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--hg-accent); }
+.mt-bonus-piste h3 .hg-faint { font-family: var(--hg-font-data); letter-spacing: 0; text-transform: none; margin-left: 6px; }
+.mt-stats li { cursor: help; }
+.mt-stats li b { color: var(--hg-text); font-weight: 600; }
+.mt-gain { margin-left: 6px; color: var(--hg-ok); font-size: .72rem; }
+.mt-deblocages li { cursor: help; }
+.mt-deblocages li.neuf > :first-child { color: var(--hg-text); }
+.mt-deblocages li.neuf > :first-child::before { content: '● '; color: var(--hg-signal); font-size: .7em; vertical-align: 1px; }
 
-.req-card { background: linear-gradient(90deg, var(--hg-bg-1) 0%, var(--hg-bg-1) 100%); border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); border-left: 5px solid var(--hg-text-3); padding: 15px; margin-bottom: 15px; border-radius: 4px; display: flex; justify-content: space-between; align-items: flex-start; }
-.req-info { display: flex; flex-direction: column; gap: 5px; flex: 1;}
-.req-player { font-weight: bold; color: #41d37a; font-size: 1.1em; }
-.req-type { color: var(--hg-accent); font-weight: bold; }
-.req-notes { font-size: 0.9em; color: var(--hg-text-2); font-style: italic; }
-
-/* Image miniature sur la carte */
-.req-image { max-width: 200px; max-height: 120px; object-fit: cover; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent); margin-top: 8px; cursor: pointer; transition: 0.2s; }
-.req-image:hover { border-color: var(--hg-accent); filter: brightness(1.2); box-shadow: 0 0 10px color-mix(in srgb, var(--hg-accent) 40%, transparent); }
-
-.req-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;}
-.btn-action { padding: 6px 12px; border: none; border-radius: 3px; cursor: pointer; font-weight: bold; color: white; text-decoration: none; font-size: 0.9em; }
-.status-pending { border-left-color: #ff4747; }
-.status-progress { border-left-color: #3b82f6; }
-.status-done { border-left-color: #41d37a; opacity: 0.6; filter: grayscale(0.5); }
-
-.btn-take { background: #3b82f6; }
-.btn-done { background: #41d37a; color: #000; }
-.btn-map { background: color-mix(in srgb, var(--hg-line-strong) 70%, transparent); color: #fff; border: 1px solid var(--hg-accent);}
-.btn-map:hover { background: var(--hg-accent); color: #000; }
-
-.history-toggle { width: 100%; padding: 10px; background: var(--hg-bg-1); color: var(--hg-text-2); border: 1px dashed color-mix(in srgb, var(--hg-line-strong) 70%, transparent); cursor: pointer; text-align: center; border-radius: 4px; margin-top: 20px; transition: 0.2s;}
-.history-toggle:hover { background: var(--hg-bg-2); color: #fff; border-color:var(--hg-accent);}
-
-/* =========================================
-   STYLE DE LA FENÊTRE MODALE (POPUP IMAGE)
-   ========================================= */
-.modal-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px);
-    z-index: 10000; display: flex; justify-content: center; align-items: center;
-    cursor: pointer; /* Un clic à l'extérieur ferme la popup */
+/* ---------- Écrans plus étroits ---------- */
+/* Deux colonnes : pistes puis bilan à gauche (qui défilent), frise à droite. */
+@media (max-width: 1280px) {
+  .mt-grille { grid-template-columns: 290px minmax(0, 1fr); grid-template-areas: "pistes frise" "bilan frise"; grid-template-rows: auto 1fr; }
+  .mt-pistes { grid-area: pistes; position: static; max-height: none; overflow: visible; }
+  .mt-frise-panel { grid-area: frise; }
+  .mt-bilan { grid-area: bilan; top: calc(var(--hg-header-h) + 16px); }
 }
-.modal-content-img {
-    position: relative; max-width: 90%; max-height: 90vh;
-    border: 2px solid color-mix(in srgb, var(--hg-accent) 75%, var(--hg-text-3)); border-radius: 8px;
-    box-shadow: 0 0 30px rgba(0,0,0,0.9); background: var(--hg-bg-1);
-    padding: 5px; display: flex; justify-content: center; align-items: center;
-    cursor: default; /* Empêche le curseur "pointeur" sur l'image elle-même */
-    animation: fadeInScale 0.2s ease-out;
+@media (max-width: 820px) {
+  .mt-grille { grid-template-columns: 1fr; grid-template-areas: "pistes" "bilan" "frise"; grid-template-rows: auto; }
+  .mt-bilan { position: static; max-height: none; overflow: visible; }
+  .mt-pistes { position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .mt-frise-panel { padding: var(--hg-s3); }
+  .mt-palier > button { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .mt-epice { grid-column: 2 / -1; justify-self: start; }
+  .mt-tete { align-items: flex-start; }
 }
-#modal-image-hd { max-width: 100%; max-height: calc(90vh - 10px); border-radius: 4px; object-fit: contain; }
-.modal-close {
-    position: absolute; top: -15px; right: -15px;
-    background: #a83b3b; color: #fff; width: 35px; height: 35px;
-    border-radius: 50%; display: flex; justify-content: center; align-items: center;
-    font-size: 24px; font-weight: bold; cursor: pointer;
-    border: 2px solid #fff; box-shadow: 0 0 10px rgba(0,0,0,0.5);
-    transition: 0.2s; z-index: 10001;
-}
-.modal-close:hover { background: #ff4747; transform: scale(1.1); }
-
-@keyframes fadeInScale {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-}
-/* =========================================
-   NOUVEAUX STYLES - skills_additions.css
-   À APPENDRE à la fin de skills.css
-   ========================================= */
-
-/* === BADGE COÛT ÉPICE === */
-.spice-cost-badge {
-    float: right;
-    background: rgba(192, 132, 252, 0.15);
-    color: #c084fc;
-    padding: 2px 5px;
-    font-size: 10px;
-    border-radius: 3px;
-    font-weight: bold;
-    border: 1px solid rgba(192, 132, 252, 0.3);
-    margin-right: 2px;
-    font-family: var(--hg-font-data);
-}
-.skill-item.active .spice-cost-badge {
-    background: rgba(192, 132, 252, 0.25);
-    border-color: rgba(192, 132, 252, 0.6);
-    box-shadow: 0 0 4px rgba(192, 132, 252, 0.2);
-}
-
-/* === BADGE JALON IMPORTANT === */
-.milestone-badge {
-    position: absolute !important;
-    top: 8px !important;
-    right: 58px !important;
-    font-size: 12px !important;
-    z-index: 200 !important;
-    opacity: 0.55;
-    cursor: help;
-}
-.skill-item.active .milestone-badge { opacity: 1; filter: drop-shadow(0 0 3px gold); }
-.milestone-badge .tooltip-text.milestone-tip {
-    top: auto !important; bottom: 20px !important;
-    left: auto !important; right: -10px !important;
-    transform: none !important; width: 160px !important;
-    background-color: var(--hg-surface-strong) !important;
-    border: 1px solid var(--hg-accent) !important; color: var(--hg-accent) !important;
-    font-size: 11px !important; font-weight: bold !important;
-    text-align: center !important; padding: 6px !important;
-    border-radius: 4px !important; visibility: hidden; opacity: 0;
-    transition: opacity 0.2s; pointer-events: none;
-}
-.milestone-badge .tooltip-text.milestone-tip::after {
-    content: ""; position: absolute;
-    top: 100% !important; bottom: auto !important;
-    left: auto !important; right: 12px !important;
-    margin: 0 !important; border-width: 6px !important;
-    border-style: solid !important;
-    border-color: var(--hg-accent) transparent transparent transparent !important;
-}
-.milestone-badge:hover .tooltip-text.milestone-tip { visibility: visible !important; opacity: 1 !important; }
-
-/* === BARRE D'OUTILS SIMULATEUR === */
-#skills-toolbar .preset-btn { font-size: 11px; padding: 7px 12px; }
-#skills-toolbar .switch-btn { font-size: 11px; padding: 7px 12px; }
-
-/* === STATISTIQUE ÉPICE (violet) dans l'encart === */
-.stat-val-spice { color: #c084fc; font-weight: bold; font-family: var(--hg-font-data); font-size: 12px; }
-
-/* === ANIMATION sur chargement d'un preset === */
-@keyframes presetFlash {
-    0% { background: color-mix(in srgb, var(--hg-accent) 30%, transparent); }
-    100% { background: transparent; }
-}
-.skill-item.active.preset-flash { animation: presetFlash 0.4s ease-out; }
-
-/* =========================================
-   FORMULAIRE REQUÊTES — NOUVELLES ZONES
-   ========================================= */
-
-/* === GRILLE IMAGES EN ATTENTE === */
-.img-preview-zone {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-}
-.img-thumb-wrap {
-    position: relative;
-    display: inline-block;
-    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
-    border-radius: 4px;
-    overflow: visible;
-    line-height: 0;
-}
-.img-thumb {
-    width: 80px;
-    height: 60px;
-    object-fit: cover;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: filter 0.2s, border-color 0.2s;
-    display: block;
-}
-.img-thumb:hover { filter: brightness(1.2); border-radius: 4px; }
-.img-thumb-wrap:hover { border-color: var(--hg-accent); }
-.img-thumb-remove {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 20px;
-    height: 20px;
-    background: #a83b3b;
-    color: #fff;
-    border: 1.5px solid #fff;
-    border-radius: 50%;
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    transition: background 0.2s, transform 0.15s;
-    z-index: 10;
-}
-.img-thumb-remove:hover { background: #ff4747; transform: scale(1.15); }
-
-/* === GRILLE IMAGES SUR LES CARTES === */
-.req-images-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-}
-.req-images-row .req-image {
-    max-width: 160px;
-    max-height: 100px;
-    object-fit: cover;
-    border-radius: 4px;
-    border: 1px solid color-mix(in srgb, var(--hg-line-strong) 70%, transparent);
-    cursor: pointer;
-    transition: border-color 0.2s, filter 0.2s;
-}
-.req-images-row .req-image:hover { border-color: var(--hg-accent); filter: brightness(1.2); box-shadow: 0 0 8px color-mix(in srgb, var(--hg-accent) 35%, transparent); }
-
-/* === SELECT optgroup styling === */
-#request-type optgroup { color: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); font-style: normal; font-size: 11px; }
-#request-type option   { color: #fff; background: #111; font-size: 13px; }
-
-/* === TEXTAREA NOTES === */
-#request-notes:focus { outline: none; border-color: color-mix(in srgb, var(--hg-accent) 60%, var(--hg-text-3)); box-shadow: 0 0 6px color-mix(in srgb, var(--hg-accent) 35%, transparent); }
-
-/* === COMPTEUR NOTES === */
-#notes-counter { transition: color 0.3s; font-family: var(--hg-font-data); }
-
-/* === RESPONSIVE === */
-@media (max-width: 768px) {
-  .view-switcher { margin-top: 55px; margin-bottom: 8px; }
-  .switch-btn { padding: 8px 14px; font-size: 12px; margin: 0 3px; }
-  .skill-column { flex: 0 0 285px; }
-  .skill-header { font-size: 15px; padding: 10px; }
-}
-
-@media (max-width: 480px) {
-  .view-switcher { margin-top: 52px; margin-bottom: 5px; }
-  .switch-btn { padding: 7px 10px; font-size: 11px; margin: 0 2px; letter-spacing: 0; }
-  .skills-board { padding: 8px 10px 15px 10px; gap: 10px; }
-  .skill-column { flex: 0 0 260px; }
-}
-
-/* === BADGE « 1.6 » : palier ajouté par la mise à jour Fosse Polaire === */
-.nouveau-badge {
-    display: inline-block; margin-right: 5px; padding: 0 4px;
-    font-size: 9px; font-weight: bold; font-family: var(--hg-font-data); line-height: 14px;
-    color: #9fd3ff; background: rgba(55, 138, 221, 0.15);
-    border: 1px solid rgba(55, 138, 221, 0.45); border-radius: 3px;
-    vertical-align: 1px; cursor: help;
-}
-.nouveau-badge.polaire { color: #d8f0ff; background: rgba(55, 138, 221, 0.3); border-color: rgba(159, 211, 255, 0.7); }

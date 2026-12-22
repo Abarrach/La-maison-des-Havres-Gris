@@ -321,7 +321,7 @@ function handle_create_submit($body, $cat) {
         'crafterDiscordId'  => null,
         'discordMsgId'      => null,
         'discordMsgVia'     => null,
-        'siteUrl'           => dune_site_base_url() . '/skills.html?tab=requetes',
+        'siteUrl'           => dune_site_base_url() . '/commandes.html',
         'source'            => 'discord',
         'creatorDiscordId'  => $u['discord_id'], // permet de rattacher la demande à un compte lié plus tard
     ];
@@ -344,7 +344,7 @@ function handle_create_submit($body, $cat) {
     }
 
     // 3) Réponse éphémère à l'auteur avec le lien "Ajouter des captures".
-    $addImgsUrl = dune_site_base_url() . '/skills.html?tab=requetes&addImgs=' . urlencode($newReq['id']);
+    $addImgsUrl = dune_site_base_url() . '/commandes.html?addImgs=' . urlencode($newReq['id']);
     echo json_encode(['type' => 4, 'data' => [
         'flags'   => 64,
         'content' => "✅ Commande créée : **{$typeStr}**\n📎 [Ajouter des captures]({$addImgsUrl})",

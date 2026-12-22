@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commandes - Havres Gris</title>
+  <link rel="stylesheet" href="hg-design.css">
+  <script src="hg-design.js"></script>
+  <script src="hg-header.js" data-page="commandes" data-sous-titre="Raffinage, fabrication et schémas : demander, prendre en charge, livrer" defer></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="commandes.css?v=1">
+</head>
+<body class="hg-page">
+<div class="hg-backdrop"></div>
+<script src="auth-guard.js"></script>
+<script src="dune-tip.js" defer></script>
+<script src="page-guard.js" data-page="commandes"></script>
+
+<header data-hg-header>
+  <div class="title">Commandes</div>
+</header>
+
+<main class="cm-page">
+  <section class="cm-tete">
+    <div>
+      <span class="hg-eyebrow">Bâtir · Entraide</span>
+      <h1 class="hg-display cm-titre">Commandes</h1>
+      <p class="hg-muted cm-chapo">Une demande postée ici part aussi sur Discord ; le bot la tient à jour quand un artisan la prend en charge puis la livre. On peut aussi en créer une depuis Discord avec <code>/commande creer</code>.</p>
+    </div>
+    <div class="cm-compteurs" id="cm-compteurs" aria-live="polite"></div>
+  </section>
+
+  <div class="cm-grille">
+    <!-- Nouvelle demande -->
+    <section class="hg-panel cm-form" aria-labelledby="cm-form-titre">
+      <span class="hg-eyebrow" id="cm-form-titre">Nouvelle demande</span>
+
+      <!-- Les valeurs restent celles de l'ancienne page : elles s'affichent telles quelles sur Discord et dans l'historique. -->
+      <label class="cm-champ">
+        <span>Type</span>
+        <select id="cm-type" class="hg-input">
+          <option value="" disabled selected>Choisir…</option>
+          <optgroup label="Raffinage">
+            <option value="🌿 Raffinage d'Épice">Épice</option>
+            <option value="⛏️ Fonte de Minerais">Fonte de minerais</option>
+            <option value="⚗️ Raffinage Chimique">Chimique</option>
+          </optgroup>
+          <optgroup label="Fabrication">
+            <option value="🔩 Craft d'Augmentations">Augmentations</option>
+            <option value="⚔️ Craft d'Armes">Armes</option>
+            <option value="🛡️ Craft d'Armures">Armures</option>
+            <option value="🚗 Craft de Véhicules">Véhicules</option>
+          </optgroup>
+          <optgroup label="Schémas">
+            <option value="📋 Demande de schéma — Pour craft au profit de la guilde">Je cherche un schéma</option>
+            <option value="🎁 Proposition de schéma — Don aux artisans de la guilde">Je propose un schéma</option>
+          </optgroup>
+        </select>
+      </label>
+
+      <label class="cm-champ">
+        <span>Détails <small id="cm-compteur" class="hg-num">0 / 400</small></span>
+        <textarea id="cm-notes" class="hg-input" rows="4" maxlength="400" placeholder="Quoi, combien, où te retrouver…"></textarea>
+      </label>
+
+      <div class="cm-champ">
+        <span>Captures <small class="hg-faint">jusqu'à 4 · Ctrl+V pour coller</small></span>
+        <label class="cm-depot" id="cm-depot">
+          <input type="file" id="cm-fichiers" accept="image/jpeg,image/png,image/webp" multiple>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4.5-4.5a2 2 0 0 1 2.8 0L16 16M14 14l1.5-1.5a2 2 0 0 1 2.8 0L20 14M4 6h16v12H4z"/></svg>
+          <span>Déposer, coller ou <u>choisir</u> des images</span>
+        </label>
+        <div class="cm-vignettes" id="cm-vignettes"></div>
+      </div>
+
+      <button class="hg-btn hg-btn--primary cm-envoyer" id="cm-envoyer">Poster la demande</button>
+    </section>
+
+    <!-- Tableau des demandes -->
+    <section class="cm-tableau" aria-label="Demandes">
+      <div class="cm-filtres">
+        <button class="hg-chip" id="cm-miennes" aria-pressed="false" data-tip="Seulement les demandes que j'ai postées ou que j'ai prises en charge">Les miennes</button>
+      </div>
+      <div class="cm-colonnes">
+        <div class="cm-col" data-statut="pending">
+          <h2><i></i>À prendre <span class="hg-num" data-nb></span></h2>
+          <div class="cm-liste"></div>
+        </div>
+        <div class="cm-col" data-statut="progress">
+          <h2><i></i>En cours <span class="hg-num" data-nb></span></h2>
+          <div class="cm-liste"></div>
+        </div>
+        <div class="cm-col" data-statut="done">
+          <h2><i></i>Terminées <span class="hg-num" data-nb></span></h2>
+          <div class="cm-liste"></div>
+          <button class="hg-btn hg-btn--ghost hg-btn--sm cm-plus" id="cm-plus" hidden></button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Image en grand -->
+<div class="cm-modale cm-modale--image" id="cm-image" hidden>
+  <img id="cm-image-hd" alt="Capture en grand">
+</div>
+
+<!-- Confirmation de suppression -->
+<div class="cm-modale" id="cm-suppr" hidden>
+  <div class="hg-panel cm-boite" role="dialog" aria-modal="true" aria-labelledby="cm-suppr-titre">
+    <h2 class="hg-h2" id="cm-suppr-titre">Supprimer la demande ?</h2>
+    <p class="hg-muted">Elle disparaît du site et son message Discord est retiré. Impossible de revenir en arrière.</p>
+    <div class="cm-boite-actions">
+      <button class="hg-btn hg-btn--ghost" data-fermer>Annuler</button>
+      <button class="hg-btn cm-danger" id="cm-suppr-oui">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Repli : Discord n'a pas pu être prévenu automatiquement -->
+<div class="cm-modale" id="cm-discord" hidden>
+  <div class="hg-panel cm-boite" role="dialog" aria-modal="true" aria-labelledby="cm-discord-titre">
+    <h2 class="hg-h2" id="cm-discord-titre">Demande postée</h2>
+    <p class="hg-muted">Le bot n'a pas pu l'annoncer sur Discord. Copie ce message dans le salon de la guilde :</p>
+    <textarea id="cm-discord-texte" class="hg-input" rows="5" readonly></textarea>
+    <div class="cm-boite-actions">
+      <button class="hg-btn hg-btn--ghost" data-fermer>Fermer</button>
+      <button class="hg-btn hg-btn--primary" id="cm-discord-copier">Copier</button>
+    </div>
+  </div>
+</div>
+
+<script src="commandes.js?v=1"></script>
+</body>
+</html>

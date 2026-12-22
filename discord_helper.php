@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 //  HELPER DISCORD — envoi / édition / suppression des messages
-//  de demande de fabrication (skills.html → tab Commandes).
+//  de demande de fabrication (page commandes.html).
 //  Utilisé par save.php.
 //
 //  Deux modes possibles, choisis automatiquement :
@@ -27,7 +27,7 @@
 // URL publique du site (pour le lien dans le message Discord — utilisée quand
 // le formulaire de création n'a pas fourni de siteUrl personnalisée).
 if (!defined('DUNE_SITE_URL')) {
-    define('DUNE_SITE_URL', 'https://havresgris.ddns.net/skills.html?tab=requetes');
+    define('DUNE_SITE_URL', 'https://havresgris.ddns.net/commandes.html');
 }
 
 /**

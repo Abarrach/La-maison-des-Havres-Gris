@@ -2750,6 +2750,7 @@ l'Activité montre la précédente avec un bandeau d'avertissement.
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
 - `fonts/` : Syncopate et Inter, copies de `fonts/`.
+- `img/accueil-carte.webp`, `accueil-commandes.webp`, `accueil-objets.webp`, `accueil-decrets.webp` : images des tuiles de l'accueil, **facultatives** (absente = dégradé de couleur seul ; 800 × 450 px, webp, moins de 150 Ko conseillés ; un voile sombre est posé dessus pour le texte). La tuile « Nouvelle activité » garde la bannière du bot (`epice/img/sortie.jpg`).
 
 **Pourquoi tout est dans `activite/`** : Discord sert la page par son proxy
 (`https://<app_id>.discordsays.com/`) avec ce dossier pour racine ; la page ne voit rien au-dessus

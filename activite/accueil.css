@@ -4,16 +4,23 @@
 .a-raccourcis { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-bottom: 22px; }
 .a-raccourcis .s-tuile { min-height: 150px; }
 .a-raccourcis .s-nom { font: 700 15px Syncopate, Inter, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: var(--accent-hi); }
-/* La carte : pas d'image (celle de la semaine pèse plusieurs Mo), un ciel de sable. */
+/* Images des tuiles : activite/img/accueil-<carte|commandes|objets|decrets>.webp, facultatives.
+   Absente = la couche est ignorée et il reste le dégradé de couleur. Voile sombre au-dessus pour
+   le texte. Format conseillé : 800 × 450 px, webp, moins de 150 Ko. (La carte de la semaine pèse
+   plusieurs Mo : jamais elle ici, une illustration fixe.) */
 /* Fiches objets : reflet d'acier bleuté ; décrets : pourpre du Landsraad. */
 .a-objets { background: linear-gradient(180deg, rgba(11, 7, 5, .05) 0%, rgba(11, 7, 5, .6) 55%, rgba(11, 7, 5, .95) 100%),
+  url("img/accueil-objets.webp") center / cover,
   radial-gradient(ellipse at 70% 25%, rgba(79, 180, 255, .35), transparent 60%), radial-gradient(ellipse at 20% 75%, rgba(240, 196, 128, .2), transparent 55%), var(--bg-2); }
 .a-decrets { background: linear-gradient(180deg, rgba(11, 7, 5, .05) 0%, rgba(11, 7, 5, .6) 55%, rgba(11, 7, 5, .95) 100%),
+  url("img/accueil-decrets.webp") center / cover,
   radial-gradient(ellipse at 35% 25%, rgba(197, 139, 255, .38), transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(235, 164, 67, .2), transparent 55%), var(--bg-2); }
 /* Les commandes : une forge, braises et acier. */
 .a-commandes { background: linear-gradient(180deg, rgba(11, 7, 5, .05) 0%, rgba(11, 7, 5, .6) 55%, rgba(11, 7, 5, .95) 100%),
+  url("img/accueil-commandes.webp") center / cover,
   radial-gradient(ellipse at 30% 25%, rgba(239, 106, 79, .45), transparent 60%), radial-gradient(ellipse at 80% 70%, rgba(196, 171, 132, .22), transparent 55%), var(--bg-2); }
 .a-carte { background: linear-gradient(180deg, rgba(11, 7, 5, .05) 0%, rgba(11, 7, 5, .6) 55%, rgba(11, 7, 5, .95) 100%),
+  url("img/accueil-carte.webp") center / cover,
   radial-gradient(ellipse at 70% 20%, rgba(235, 164, 67, .55), transparent 60%), radial-gradient(ellipse at 20% 80%, rgba(79, 180, 255, .18), transparent 55%), var(--bg-2); }
 
 .a-titre { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }

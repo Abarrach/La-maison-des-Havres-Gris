@@ -2812,8 +2812,27 @@ Discord », sans identification : c'est la façon de la vérifier.
    "redirect_uri" in request » (vécu le 2026-12-16 sur DuneMap Dev, qui n'en avait aucune).
    L'ordre compte : le Root Mapping d'abord, sinon « Activer les Activités » reste grisé (« Condition manquante »).
    Cocher aussi iOS et Android dans *Plateformes prises en charge* pour le téléphone.
-4. Tant que l'application n'est pas distribuée, seuls le propriétaire et l'équipe développeur peuvent
-   la lancer : depuis un salon vocal ou textuel, icône Activités (fusée), ou commande « Lancer ».
+4. On la lance depuis un salon vocal ou textuel (icône Activités, la fusée), par la commande « Lancer »,
+   ou par le bot (/havres, /sortie creer, /commande creer, /decret). **Tous les membres** peuvent l'ouvrir,
+   même hors de l'équipe développeur (vérifié le 2026-12-21 sur DuneMap Dev).
+
+**Passage en prod (racine), dans cet ordre** — l'interrupteur en dernier, sinon `/sortie creer`,
+`/commande creer` et `/decret` répondraient « ouvrir l'Activité » sur une application qui n'en a pas :
+1. Déposer `activite/` (tout le dossier) et, à la racine, `discord_aide.php`, `discord_commande.php`,
+   `discord_decret.php`, `discord_havres.php`, `discord_helper.php`, `discord_interactions.php`,
+   `discord_objet.php`, `discord_register_havres.php`, plus `epice/discord_sortie.php`. Droits 664
+   dune:www-data ; `epice/data/` doit rester inscriptible (lancements, dossier `icones/` créé par PHP).
+   `tools/` ne se déploie pas (`tools/sortie_demo.php` = /v2 seulement).
+2. Portail de l'application **du bot de prod** : Root Mapping `/` → `havresgris.ddns.net/activite`, puis
+   Enable Activities, iOS et Android cochés. La Redirect OAuth2 de la connexion au site suffit.
+3. `discord_oauth_config.php` de la racine : **pas** de `activite_client_id` / `activite_client_secret`
+   (ils ne servent qu'à l'appli de test de /v2 ; vides = l'application du bot).
+4. Ouvrir une fois `https://havresgris.ddns.net/discord_register_havres.php` (POST de `/havres`,
+   les autres commandes ne bougent pas).
+5. Essayer : icône Activités dans un salon → l'accueil s'ouvre. Puis seulement, mettre
+   `'activite_sorties' => true` dans `epice/discord_sortie_config.php` de la racine.
+6. Retour arrière : `'activite_sorties' => false` rend aux commandes leur comportement d'avant
+   (menus et formulaires du bot), sans rien redéployer.
 
 ### Vue « Nouvelle activité » : créer une sortie depuis Discord (2026-12-16)
 

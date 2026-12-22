@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Havres Gris — dans Discord</title>
 <!--
-  Activité Discord : le portail des Havres Gris ouvert DANS Discord. Cinq vues :
+  Activité Discord : le portail des Havres Gris ouvert DANS Discord. Sept vues :
   « Accueil » (accueil.js, raccourcis et sorties à venir : ouverte par le menu /havres et
   par le lancement depuis Discord), « Carte DD » (carte.js, la carte du Désert profond de
   la semaine), « Nouvelle activité » (sortie.js, créer une sortie, ouverte d'office par
-  /sortie creer), « Sortie » (fiche.js, une sortie existante) et « Commandes » (commandes.js, les commandes de craft, ouverte d'office par /commande creer). Servie par le proxy de Discord (https://<app_id>.discordsays.com/) avec
+  /sortie creer), « Sortie » (fiche.js, une sortie existante), « Commandes » (commandes.js, les commandes de craft, ouverte d'office par /commande creer), « Objets » (objets.js, les fiches objets) et « Décrets » (decrets.js, le sondage du Landsraad, ouverte d'office par /decret). Servie par le proxy de Discord (https://<app_id>.discordsays.com/) avec
   ce dossier pour racine : tout ce que la page charge est donc ici, en chemins
   relatifs (police, SDK, données). Hors Discord, la même page s'ouvre en aperçu
   dans un navigateur, sans identification. Voir README.md, « Activité Discord ».
@@ -55,9 +55,10 @@ body { background: linear-gradient(180deg, rgba(11, 7, 5, .15), rgba(11, 7, 5, .
 }
 .barre { background: rgba(20, 12, 6, .82); backdrop-filter: blur(8px); }
 .vue-page { min-height: 0; position: relative; }
-/* Téléphone : les onglets non actifs ne gardent que leur icône (nom au survol et pour les lecteurs d'écran). */
-@media (max-width: 560px) { .marque { display: none; } .vues button { padding: 6px 9px; font-size: 13px; }
-  .vues button:not([aria-current]) span { display: none; } }
+/* Écran étroit : les onglets non actifs ne gardent que leur icône (nom en infobulle et pour les
+   lecteurs d'écran, cf. bullesOnglets()). Sept onglets ne tiennent en entier qu'à partir de 1180 px. */
+@media (max-width: 1180px) { .vues button:not([aria-current]) span { display: none; } }
+@media (max-width: 560px) { .marque { display: none; } .vues button { padding: 6px 9px; font-size: 13px; } }
 button { font: inherit; color: inherit; }
 
 .app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; }
@@ -148,10 +149,12 @@ span[data-tip], div[data-tip] { cursor: help; }
   .tete { padding: 10px 14px 8px; } h1 { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="sortie.css?v=19">
-<link rel="stylesheet" href="fiche.css?v=19">
-<link rel="stylesheet" href="accueil.css?v=19">
-<link rel="stylesheet" href="commandes.css?v=19">
+<link rel="stylesheet" href="sortie.css?v=20">
+<link rel="stylesheet" href="fiche.css?v=20">
+<link rel="stylesheet" href="accueil.css?v=20">
+<link rel="stylesheet" href="commandes.css?v=20">
+<link rel="stylesheet" href="objets.css?v=20">
+<link rel="stylesheet" href="decrets.css?v=20">
 </head>
 <body>
 <header class="barre">
@@ -161,6 +164,8 @@ span[data-tip], div[data-tip] { cursor: help; }
     <button type="button" data-vue="carte" aria-label="Carte DD">🗺️<span> Carte DD</span></button>
     <button type="button" data-vue="sortie" aria-label="Nouvelle activité">＋<span> Nouvelle activité</span></button>
     <button type="button" data-vue="commandes" aria-label="Commandes">🛠️<span> Commandes</span></button>
+    <button type="button" data-vue="objets" aria-label="Fiches objets">🔎<span> Objets</span></button>
+    <button type="button" data-vue="decrets" aria-label="Décrets">🏛️<span> Décrets</span></button>
     <button type="button" data-vue="fiche" aria-label="Sortie" hidden>📋<span> Sortie</span></button>
   </nav>
   <div class="etat" id="etat" hidden></div>
@@ -203,18 +208,22 @@ span[data-tip], div[data-tip] { cursor: help; }
 <section class="vue-page" id="vue-sortie" hidden></section>
 <section class="vue-page" id="vue-fiche" hidden></section>
 <section class="vue-page" id="vue-commandes" hidden></section>
+<section class="vue-page" id="vue-objets" hidden></section>
+<section class="vue-page" id="vue-decrets" hidden></section>
 
 <script type="module">
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
 // touche. discord.js garde le même N partout (sortie.js l'importe aussi : une adresse
 // différente ferait deux exemplaires du module).
-import { connecter, dansDiscord, api } from './discord.js?v=19';
-import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=19';
-import { demarrerSortie, majContexte } from './sortie.js?v=19';
-import { demarrerFiche } from './fiche.js?v=19';
-import { demarrerAccueil } from './accueil.js?v=19';
-import { demarrerCommandes } from './commandes.js?v=19';
-import './infobulle.js?v=19';
+import { connecter, dansDiscord, api } from './discord.js?v=20';
+import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=20';
+import { demarrerSortie, majContexte } from './sortie.js?v=20';
+import { demarrerFiche } from './fiche.js?v=20';
+import { demarrerAccueil } from './accueil.js?v=20';
+import { demarrerCommandes } from './commandes.js?v=20';
+import { demarrerObjets } from './objets.js?v=20';
+import { demarrerDecrets } from './decrets.js?v=20';
+import './infobulle.js?v=20';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -226,9 +235,22 @@ let ficheMontee = false;
 
 // id : pour « fiche », la sortie à ouvrir (une tuile de l'accueil). Une autre sortie que
 // celle déjà montée la remonte ; l'onglet « Sortie » apparaît dès qu'une sortie est ouverte.
+const VUES = ['accueil', 'carte', 'sortie', 'fiche', 'commandes', 'objets', 'decrets'];
+// Vues qu'un lancement depuis Discord peut demander (activite_lancer() côté bot).
+const LANCEES = ['sortie', 'commandes', 'objets', 'decrets', 'carte'];
+
+// Onglets réduits à leur icône (écran étroit) : leur nom passe en infobulle.
+function bullesOnglets() {
+  document.querySelectorAll('.vues button').forEach(b => {
+    const s = b.querySelector('span');
+    if (s && getComputedStyle(s).display === 'none') b.dataset.tip = b.getAttribute('aria-label'); else delete b.dataset.tip;
+  });
+}
+addEventListener('resize', bullesOnglets);
+
 function montrer(vue, id) {
   if (vue === 'fiche' && id && id !== ficheId) { ficheId = id; ficheMontee = false; }
-  for (const v of ['accueil', 'carte', 'sortie', 'fiche', 'commandes']) $('vue-' + v).hidden = v !== vue;
+  for (const v of VUES) $('vue-' + v).hidden = v !== vue;
   document.querySelectorAll('.vues button').forEach(b => {
     if (b.dataset.vue === vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
@@ -237,6 +259,9 @@ function montrer(vue, id) {
   if (vue === 'carte') demarrerCarte().then(montrerCarte);
   // Rechargée à chaque passage, comme l'accueil : les demandes bougent (le salon, le site).
   if (vue === 'commandes') demarrerCommandes($('vue-commandes'), ctx);
+  if (vue === 'objets') demarrerObjets($('vue-objets'), ctx);      // gardée montée : recherche et fiche restent
+  if (vue === 'decrets') demarrerDecrets($('vue-decrets'), ctx);  // rechargée : les votes bougent
+  bullesOnglets();
   if (vue === 'sortie' && !sortieMontee) { sortieMontee = true; demarrerSortie($('vue-sortie'), ctx); }
   if (vue === 'fiche') {
     document.querySelector('[data-vue="fiche"]').hidden = false;
@@ -265,7 +290,8 @@ function dessinerPresents(liste) {
 
 // ---- Démarrage : on sait quelle vue ouvrir une fois Discord connecté (lancement par
 // /sortie → « Nouvelle activité », bouton Ouvrir d'un encart → « Sortie », sinon l'accueil).
-// /commande creer → « Commandes ». Hors Discord, ?vue=carte|sortie|commandes ouvre cette vue en aperçu.
+// /commande creer → « Commandes », /decret → « Décrets », boutons Fiche objet / Carte DD du menu
+// /havres → leur vue. Hors Discord, ?vue=<une de LANCEES> ouvre cette vue en aperçu.
 (async () => {
   const demandee = new URLSearchParams(location.search).get('vue');
   // Banc d'essai local seulement : ?essai_jeton=… tient lieu d'identification Discord.
@@ -275,7 +301,7 @@ function dessinerPresents(liste) {
     ficheId = new URLSearchParams(location.search).get('id') || '';
     montrer(demandee || 'accueil'); majContexte(ctx); return;
   }
-  if (!dansDiscord()) { montrer(['carte', 'sortie', 'commandes'].includes(demandee) ? demandee : 'accueil'); bandeau('Aperçu hors Discord'); return; }
+  if (!dansDiscord()) { montrer(LANCEES.includes(demandee) ? demandee : 'accueil'); bandeau('Aperçu hors Discord'); return; }
   let vue = 'accueil';
   try {
     ctx = await connecter(dessinerPresents);
@@ -284,8 +310,7 @@ function dessinerPresents(liste) {
       if (c.error) ctx.erreur = c.error;
       else {
         ctx.salon = c.salon;
-        if (c.mode === 'sortie') vue = 'sortie';
-        if (c.mode === 'commandes') vue = 'commandes';
+        if (LANCEES.includes(c.mode)) vue = c.mode;
         if (c.mode === 'voir' && c.sortie_id) { vue = 'fiche'; ficheId = c.sortie_id; document.querySelector('[data-vue="fiche"]').hidden = false; }
       }
     }

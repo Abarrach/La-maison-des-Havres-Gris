@@ -2,17 +2,17 @@
 // bouton « Ouvrir l'interface » du menu /havres et par le lancement de l'Activité depuis
 // Discord (App Launcher).
 //
-//  - trois raccourcis : la carte du Désert profond, la création d'une activité et les
-//    commandes de craft (avec le nombre de demandes à prendre) ;
+//  - cinq raccourcis : la carte du Désert profond, la création d'une activité, les
+//    commandes de craft (avec le nombre de demandes à prendre), les fiches objets et les
+//    décrets du Landsraad (le sondage de la semaine est-il lancé ?) ;
 //  - les sorties à venir ou en cours (sortie_api.php?action=sorties) : un clic ouvre la
 //    vue « Sortie » (inscription, composition), comme le bouton « Ouvrir » d'un encart.
 //
 // Rien de nominatif : pour chaque sortie, ce que l'encart du salon montre déjà à tous
 // (activité, date, nombre d'inscrits) et la réponse de la personne elle-même.
-// Les familles qui n'ont pas encore de vue ici (objets, décrets) passent par
-// le menu /havres ; leur tuile arrivera avec leur vue, jamais avant.
+// Toutes les familles du menu /havres ont maintenant leur vue ici, sauf l'aide (/aide).
 
-import { api } from './discord.js?v=19';
+import { api } from './discord.js?v=20';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -86,6 +86,10 @@ function dessiner() {
             desc: 'Annoncer une sortie : l\'encart part dans le salon, chacun s\'y inscrit.',
             action: () => aller('sortie') }),
     tuileCommandes(),
+    tuile({ ico: '🔎', nom: 'Fiches objets', classe: 'a-objets',
+            desc: 'Armes, tenues, outils, augments : stats, classement, où les trouver, recette.',
+            action: () => aller('objets') }),
+    tuileDecrets(),
   );
 
   const bloc = el('section', 'a-bloc');
@@ -94,8 +98,9 @@ function dessiner() {
   liste.append(el('div', 's-vide', 'Chargement des sorties…'));
   bloc.append(titre, liste);
 
-  const pied = el('p', 'a-pied', 'Fiches objets, décrets du Landsraad : dans le menu ');
-  pied.append(el('code', null, '/havres'), document.createTextNode(', à taper dans n\'importe quel salon.'));
+  const pied = el('p', 'a-pied', 'Tout le bot tient aussi dans le menu ');
+  pied.append(el('code', null, '/havres'), document.createTextNode(', à taper dans n\'importe quel salon ; la liste des commandes : '),
+    el('code', null, '/aide'), document.createTextNode('.'));
 
   page.append(entete, raccourcis, bloc, pied);
   racine.replaceChildren(page);
@@ -103,6 +108,22 @@ function dessiner() {
 }
 
 // Commandes de craft : le nombre de demandes à prendre s'affiche en badge dès qu'il est connu.
+// Décrets : le badge dit si le sondage de la semaine est lancé (sans lire les votes).
+function tuileDecrets() {
+  const t = tuile({ ico: '🏛️', nom: 'Décrets du Landsraad', classe: 'a-decrets',
+                    desc: 'Le sondage de la semaine : jouer le Landsraad activement ou non.',
+                    action: () => aller('decrets') });
+  if (ctx && ctx.jeton) {
+    api('resume', ctx.jeton, {}, 'decrets_api.php').then((r) => {
+      if (!r || r.error) return;
+      const b = r.lance ? el('span', 's-badge', '✅ Lancé') : el('span', 's-badge a-encours', 'À lancer');
+      b.dataset.tip = r.lance ? 'Sondage de la semaine lancé par ' + r.par + '.' : 'Personne n\'a encore lancé le sondage de cette semaine.';
+      t.querySelector('.s-tuile-haut').append(b);
+    }).catch(() => {});
+  }
+  return t;
+}
+
 function tuileCommandes() {
   const t = tuile({ ico: '🛠️', nom: 'Commandes de craft', classe: 'a-commandes',
                     desc: 'Raffinage, fabrication, schémas : demander, prendre en charge, livrer.',

@@ -660,7 +660,8 @@ function do_suggestions(string $saisi, array $items): array {
 //  INTERACTIONS (rien ci-dessous ne s'exécute quand le fichier est inclus par les tests)
 // ============================================================
 if (!defined('DUNE_INTERACTIONS_DISPATCHED')) {
-    if (defined('DO_TESTS')) return;
+    // Bibliothèque : les tests, et l'Activité Discord (activite/objets_api.php, vue Fiches objets).
+    if (defined('DO_TESTS') || defined('DUNE_OBJET_LIB')) return;
     http_response_code(403);
     echo 'accès direct interdit';
     exit;

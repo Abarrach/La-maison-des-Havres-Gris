@@ -1,0 +1,71 @@
+/* Activité Discord — vue « Objets » (objets.js) : liste à gauche, fiche à droite. */
+
+.o-cadre { height: 100%; display: flex; flex-direction: column; padding: 18px 20px 0; }
+.o-cadre .s-entete p { margin-bottom: 12px; }
+.o-seule { padding: 18px 20px; }
+.o-attente { padding: 30px; }
+.o-page { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; padding-bottom: 16px; }
+
+.o-gauche { display: flex; flex-direction: column; min-height: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong);
+  background: rgba(20, 12, 6, .82); backdrop-filter: blur(6px); }
+.o-recherche { max-width: none; margin-bottom: 10px; }
+.o-familles { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.o-familles .s-chip { padding: 4px 10px; font-size: 12.5px; }
+.o-cats { margin-bottom: 8px; padding: 6px 9px; cursor: pointer; }
+.o-cats option { background: var(--bg-1); }
+.o-liste { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; margin: 0 -4px; padding: 0 4px; }
+.o-liste::-webkit-scrollbar { width: 8px; } .o-liste::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+.o-ligne { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 7px; border: 1px solid transparent; border-radius: 8px;
+  background: none; text-align: left; cursor: pointer; }
+.o-ligne:hover { background: var(--surface-hover); }
+.o-ligne.choisi { border-color: var(--accent); background: rgba(235, 164, 67, .12); }
+.o-ligne-txt { display: flex; flex-direction: column; min-width: 0; }
+.o-ligne-nom { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-unique .o-ligne-nom { color: #e3c25a; }
+.o-memento .o-ligne-nom { color: var(--unique); }
+.o-ligne-cat { font-size: 11.5px; color: var(--text-3); }
+.o-plus { padding: 8px; text-align: center; color: var(--text-3); font-size: 12.5px; }
+.o-source { margin: 8px 0 0; font-size: 11.5px; color: var(--text-3); }
+
+/* Icônes : relayées par objets_api.php ; absentes, la case reste un carré discret. */
+.o-ico, .o-grande-ico { flex: 0 0 auto; display: grid; place-items: center; border-radius: 7px; background: radial-gradient(circle at 50% 45%, #7a6650, #3a2c1e 75%);
+  border: 1px solid var(--line); overflow: hidden; }
+.o-ico { width: 38px; height: 38px; }
+.o-grande-ico { width: 84px; height: 84px; border-radius: 12px; }
+/* Les icônes d'armes du jeu sont des silhouettes gris foncé : fond éclairci et liseré clair. */
+.o-ico img, .o-grande-ico img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255, 240, 215, .7)); }
+.o-ico.sans::after, .o-grande-ico.sans::after { content: '◆'; color: var(--text-3); font-size: 13px; }
+
+/* ---- Fiche ---- */
+.o-fiche { min-height: 0; overflow: auto; }
+.o-invite { padding: 40px 20px; text-align: center; }
+.o-carte { padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line-strong); border-left: 4px solid var(--teinte, var(--accent));
+  background: rgba(20, 12, 6, .88); backdrop-filter: blur(6px); }
+.o-retour { display: none; margin-bottom: 10px; }
+.o-carte-tete { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.o-carte-cat { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.o-carte-tete h3 { margin: 2px 0 0; font: 700 17px/1.3 Syncopate, Inter, sans-serif; color: var(--accent-hi); text-transform: uppercase; letter-spacing: .02em; }
+.o-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 14px; }
+.o-stat { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.o-stat span { font-size: 11.5px; color: var(--text-3); }
+.o-stat b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.o-desc p { margin: 0 0 12px; color: var(--text-2); line-height: 1.55; overflow-wrap: anywhere; }
+.o-desc b { color: var(--text); }
+.o-desc i { color: var(--text-3); }
+.o-desc a { color: var(--signal); text-decoration: none; }
+.o-desc a:hover { text-decoration: underline; }
+.o-desc code { padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--accent-hi); }
+.o-pied { margin: 0 0 12px; font-size: 11.5px; color: var(--text-3); }
+.o-actions .s-publier { width: auto; padding: 10px 18px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .o-cadre { padding: 14px 12px 0; overflow: auto; }
+  .o-page { grid-template-columns: minmax(0, 1fr); }
+  .o-gauche { max-height: none; }
+  .o-liste { max-height: 60vh; }
+  .o-page .o-fiche { display: none; }
+  .o-page.avec-fiche .o-gauche { display: none; }
+  .o-page.avec-fiche .o-fiche { display: block; }
+  .o-retour { display: inline-block; }
+  .o-grande-ico { width: 64px; height: 64px; }
+}

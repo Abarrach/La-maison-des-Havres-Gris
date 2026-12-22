@@ -196,6 +196,7 @@ Chaque semaine, la carte des ressources était capturée à la main et postée d
 L'équivalent des infobulles wowhead des forums. Discord n'exécute aucun script dans les messages : une infobulle au survol est impossible, d'où une fiche **à la demande**.
 - **Clic droit sur un message** (appui long sur mobile) → **Applications → Fiches objets** : le bot repère les noms d'objets cités dans le texte (et dans les encadrés, pour les messages de bots) et répond par **une fiche par objet**, 10 au plus. Repérage tolérant (`do_trouver`) : majuscules, accents, ponctuation et « MK6 / Mk 6 / mk-6 » indifférents ; un nom **sans version** (« extracteur impur ») donne la version la plus haute ; le nom le plus long l'emporte quand deux se chevauchent ; noms de moins de 5 lettres ignorés (faux positifs).
 - **Noms abrégés ou mal tapés** (`do_approcher`, ajouté après le premier essai en prod : « ceinture elohim » pour « Ceinture à suspenseur de classe Elohim » n'était pas trouvé). Il faut **au moins deux mots du nom**, à moins de 3 mots l'un de l'autre, **dont la combinaison ne désigne qu'un objet** (ou les versions Mk d'un même objet ; le Mk tapé juste après départage, sinon la version la plus haute). Par mot : une faute de frappe tolérée (2 au-delà de 8 lettres, jamais sur la 1ʳᵉ lettre ni sous 5 lettres) ou un début de mot de 4 lettres (« combi » → « combinaison ») ; un mot qui existe tel quel dans les noms n'est jamais « corrigé » (« lourd » ne glisse pas vers « lourde »). Ce qu'on refuse exprès : un mot rare **seul** (« au final » ≠ « Point final ») et les combinaisons ambiguës (« casque lourd », « veste suspenseur » : plusieurs objets différents — on ne devine pas). La fiche l'annonce : « 🔎 Reconnu d'après « ceinture elohim » », pour qu'une erreur se voie. **Un mot seul** (« Elohim », demandé après un essai en prod) n'est accepté qu'en dernier recours (`do_mot_seul`) : message **court** (4 mots de 3 lettres et plus au maximum), **rien d'autre reconnu** dedans, mot qui désigne **un seul objet** (ou ses Mk) et qui est un **nom propre dans le nom du jeu** (majuscule, pas en premier mot). « au final c'est mieux » ne sort donc pas « Point final » (« final » y est en minuscule), et « on va dans le désert profond ce soir » rien du tout (phrase trop longue). L'autocomplétion de `/objet` retente aussi avec une faute par mot quand la recherche stricte ne donne rien.
+- **Dans l'Activité** (2026-12-21) : vue 🔎 Objets, la même fiche avec recherche et icônes (voir « Fiches objets et Décrets dans l'Activité »). `/objet` et le clic droit restent des réponses du bot.
 - **`/objet nom:`** avec autocomplétion (tous les mots tapés, dans n'importe quel ordre) : la même fiche.
 - **La fiche** : stats au format du jeu, **classement dans sa catégorie** (« 1ᵉʳ sur 10 de sa catégorie, selon efficacité de l'extraction », puis les suivants — ou le meilleur si ce n'est pas lui), **versions Mk** avec leur valeur, liens **fiche gaming.tools en français** (`dune.gaming.tools/fr/items/<id>`) et **Comparer dans l'optimiseur** (armes et armures seulement). Le classement ne compare que le comparable : même `cat` (pistolet contre pistolet, casque léger contre casque léger), sur **une** stat nommée dans la fiche (`DO_STATS_CLASSEMENT` : DPS effectif comme l'optimiseur, valeur d'armure, efficacité d'extraction… ; plus bas = meilleur pour la consommation des boucliers). **Pas de classement des ceintures à suspenseur** : vol complet (57/s) et planage (14/s) ne font pas la même chose, classer sur la conso mettait la Elohim 11ᵉ sur 13 derrière des ceintures de planage. Pas de classement sous 3 objets comparables ni pour un objet sans stat chiffrée (augments).
 - **Où le trouver** (ajouté le 2026-10-23, `do_lieux`), de la ligne la plus utile à la plus vague, et rien quand on ne sait rien (un objet fabriqué n'a pas de lieu) :
@@ -228,6 +229,7 @@ Le bot a désormais huit points d'entrée, que personne ne connaît tous : `/aid
 Chaque semaine après Coriolis, le jeu propose quelques décrets au vote du Landsraad ; au vu de ces décrets, la guilde vote par sondage pour jouer le Landsraad **activement ou non** cette semaine. Jusqu'ici il fallait qu'un officier se connecte, relève les décrets puis rédige le sondage à la main : trop tard certains matins.
 - **Pas de lecture automatique possible** : les décrets de la semaine sont **tirés au sort par serveur** (colonne `Weight` de la table du jeu) et aucun site ne les publie (gaming.tools n'a que le catalogue des Maisons, recherche du 2026-10-28). Un membre doit donc les voir en jeu ; on réduit le reste à trois clics.
 - **`/decret`** (ouvert à **tous les membres**, comme la carte) : menu privé des 10 décrets du jeu, on coche ceux proposés (2 ou 3), et le bot poste dans `decret_channel_id` (à défaut, le salon de la commande) les décrets de la semaine avec leur effet complet, puis le **sondage Discord natif** de la guilde : « VOTE pour jouer ACTIVEMENT ou NON le Landsraad… », réponses ✅ OUI · 🌙 OUI et dispo mardi soir · 🌘 OUI et dispo mercredi soir · ❌ NON (texte repris du sondage que la guilde postait à la main, constantes `DECRET_QUESTION` et `DECRET_REPONSES` en tête de `discord_decret.php`) et, si `decret_role_id` est renseigné, une mention du rôle. Durée : `decret_poll_heures` (**8 h** par défaut, demande de la guilde).
+- **Depuis le 2026-12-21**, si `activite_sorties` est actif, `/decret` ouvre la vue **Décrets** de l'Activité (cartes à cocher, aperçu, votes en direct ; voir « Fiches objets et Décrets dans l'Activité ») ; le menu ci-dessus reste le repli.
 - **Un sondage par semaine** (même découpage que la carte DD : mardi, blocs fixes de 7 × 24 h). Un autre membre qui tape `/decret` reçoit le lien de celui déjà lancé. **L'auteur, ou un membre qui peut gérer les messages**, peut le remplacer (erreur de saisie) : l'ancien est supprimé, le neuf reposté. Revérifié au moment de publier : deux membres qui valident en même temps ne doublent pas le sondage.
 - **Réponse immédiate** (« Publication du sondage… ») puis publication après `fastcgi_finish_request` : suppression de l'ancien + envoi du nouveau ne tiennent pas forcément dans les 3 s de Discord. Le message privé est ensuite mis à jour avec le lien, ou le motif du refus.
 - **Catalogue dataminé** : `landsraad_decrets.json`, généré par `tools/build_landsraad_decrets.js` depuis `Systems/Landsraad/DT_LandsraadDecrees` (cible `landsraad_decrees` de DuneExtract, étape `decrets` de `update_datamine.js`). Noms et effets en français du jeu ; décrets désactivés ou solo écartés. Deux décrets portent le même nom (« En l'honneur des défunts », distance et mêlée) : le libellé du menu est un résumé écrit par identifiant dans la table `COURT` du script ; un décret nouveau sans résumé garde son nom du jeu et le script le signale.
@@ -2738,11 +2740,12 @@ proxy de Discord comme il bloque le serveur). Tant que la carte de la semaine n'
 l'Activité montre la précédente avec un bandeau d'avertissement.
 
 **Fichiers** (dossier `activite/`, autonome) :
-- `index.html` : la coquille (barre, cinq vues : « Accueil », « Carte DD », « Nouvelle activité », « Commandes », « Sortie ») ;
+- `index.html` : la coquille (barre, sept vues : « Accueil », « Carte DD », « Nouvelle activité », « Commandes », « Objets », « Décrets », « Sortie ») ;
 - `accueil.js` + `accueil.css` : l'accueil (raccourcis, sorties à venir — voir « `/havres` » plus bas) ;
 - `carte.js` : la vue carte ; `sortie.js` + `sortie.css` : la vue de création ; `fiche.js` + `fiche.css` : une sortie ; `discord.js` : connexion au SDK ;
 - `sortie_api.php` : catalogue, bannières relayées, contexte du lancement, sorties à venir, création (voir plus bas) ;
 - `commandes.js` + `commandes.css` + `commandes_api.php` : les commandes de craft (voir « Commandes de craft dans l'Activité » plus bas) ;
+- `objets.js` + `objets.css` + `objets_api.php` : les fiches objets ; `decrets.js` + `decrets.css` + `decrets_api.php` : le sondage des décrets (voir « Fiches objets et Décrets dans l'Activité » plus bas) ;
 - `releve.php` : le relevé en JSON, `?img=1` pour l'image ;
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
@@ -2948,8 +2951,9 @@ commandes et deux clics droits.
 - 📅 Nouvelle sortie · 🛠️ Commandes de craft · 🏜️ Carte DD · 🔎 Fiche objet · 🏛️ Décrets · ❓ Aide.
 
 Choix de l'utilisateur : **le menu d'abord**, l'Activité à un clic (et pas `/havres` qui ouvrirait
-directement l'Activité) : les commandes, les fiches objets et les décrets n'ont pas encore de vue
-dans l'Activité, le menu reste donc le seul endroit où TOUT est. Les commandes habituelles restent.
+directement l'Activité). Les commandes habituelles restent. Depuis, chaque famille a reçu sa vue
+(Commandes, puis Fiches objets et Décrets, voir plus bas) : quand `activite_sorties` est actif, les
+boutons 🛠️ 🏜️ 🔎 🏛️ ouvrent l'Activité sur la vue de leur famille ; seul ❓ Aide reste une réponse.
 
 **Les boutons REJOUENT les commandes existantes**, rien n'est recopié : `havres_rejouer()` réécrit
 l'interaction du bouton en interaction de commande (type 2, `data.name`, sous-commande, options)
@@ -3033,6 +3037,60 @@ serveur intégré, quatre identités, droits de chaque bouton, prise déjà fait
 d'avant l'Activité reconnues au pseudo) ; `tools/test_havres.php` (27 : `/commande` ouvre la vue,
 Activité coupée = formulaire du bot) ; banc local (`?essai_jeton=`) : création avec capture
 collée, prendre → terminée → supprimer (confirmation maison), filtre, bureau et téléphone.
+
+### Fiches objets et Décrets dans l'Activité (2026-12-21)
+
+Après les commandes de craft, les deux dernières familles du bot ont leur vue dans l'Activité :
+**toutes les familles du menu `/havres` s'ouvrent maintenant en grand dans Discord**, sauf
+l'aide (`/aide`), qui reste une réponse du bot. La barre compte sept onglets : sous 1180 px, les
+onglets non actifs ne gardent que leur icône, et leur nom passe en infobulle (`data-tip` posé par
+`bullesOnglets()` seulement quand le nom est caché).
+
+**🔎 Fiches objets** (`activite/objets.js` + `objets.css`, API `activite/objets_api.php`) :
+recherche instantanée sur tous les objets (accents et espaces ignorés, « mk 6 » = « Mk6 »),
+familles Armes · Tenues · Outils · Augments, puis catégorie (« Fusils de combat », « Armure
+lourde · torse »…), 150 résultats au plus avec leur icône. La fiche affichée est **exactement
+celle du bot** : l'API charge `discord_objet.php` en bibliothèque (`DUNE_OBJET_LIB`) et rend
+`do_fiches()` (stats, classement dans la catégorie, où le trouver, recette, liens gaming.tools et
+optimiseur), mise en page à partir de l'embed ; liens ouverts par le SDK
+(`openExternalLink`, nouvelle fonction `ouvrirLien()` de `discord.js`). **📢 Publier dans le
+salon** : le bot poste la fiche (« @membre partage cette fiche ») dans le salon d'où l'Activité
+a été lancée. Les **icônes** viennent de cdn-hosted.gaming.tools, interdit dans Discord :
+l'API les relaie (`?action=icone&p=…`, chemin vérifié, `..` refusé) et les garde dans
+`epice/data/icones/` (dossier créé par PHP, échec mémorisé 6 h dans un `.ko`). Si le serveur
+n'atteint pas le CDN, la liste s'affiche sans icônes, rien d'autre ne casse. Les icônes d'armes
+du jeu sont des silhouettes gris foncé : vignettes sur fond clair et liseré clair.
+Ouverture : bouton 🔎 du menu `/havres`, tuile de l'accueil ; `/objet` et le clic droit
+« Fiches objets » restent des réponses du bot (rapides, privées, c'est ce qu'on veut sur un
+message).
+
+**🏛️ Décrets** (`activite/decrets.js` + `decrets.css`, API `activite/decrets_api.php`) : le
+sondage de la semaine s'il existe (qui l'a lancé, quand, ses décrets, les **votes** relus par le
+bot avec leurs barres, lien vers le message), puis le formulaire : les 14 décrets en cartes à
+cocher (2 ou 3) et l'**aperçu du message** tel qu'il partira, sondage compris. Le bouton
+« Publier » est au-dessus de l'aperçu. Remplacer un sondage déjà lancé = **son auteur ou un
+admin** ; les autres membres voient qui prévenir. (Le bot accepte en plus « gérer les messages »,
+permission que l'Activité ne voit pas.) Revérifié au moment de publier (409 si quelqu'un vient de
+le lancer). **`/decret` ouvre cette vue** quand `activite_sorties` est actif (lancement en mode
+`decrets`), comme le bouton 🏛️ de `/havres` ; sinon, le menu du bot comme avant. La tuile de
+l'accueil dit « ✅ Lancé » ou « À lancer ».
+Pour partager le code, `discord_decret.php` a été découpé : `decret_message()` (le texte posté),
+`decret_publier()` (supprime l'ancien, poste, écrit `decret_semaine.json`) et
+`decret_resultats()` (lecture des votes) servent au bot ET à l'Activité (`DUNE_DECRET_LIB`).
+
+**🏜️ Carte DD** : le bouton du menu `/havres` ouvre l'Activité sur la carte (mode `carte`) ;
+`/carte` reste la réponse privée du bot.
+
+**Interrupteur** : `activite_sorties` à `false` rend tout comme avant (menu de `/decret`, saisie
+du nom pour la fiche objet, embeds de `/carte`).
+
+**Vérifié** : `php -d extension=sodium tools/test_objets_decrets_activite.php` (31 vérifications,
+serveur intégré, sans réseau : index complet et catégories, fiche = celle du bot, objet inconnu,
+icône servie du cache, chemins douteux refusés ; décrets : catalogue, 2 ou 3 décrets exigés,
+décret inventé ignoré, droits de remplacement auteur/admin/autre, sondage d'une semaine passée
+ignoré) ; `tools/test_havres.php` (31 : chaque bouton ouvre sa vue, `/decret` aussi, et Activité
+coupée = réponses du bot) ; `tools/test_discord_objet.php` (75, inchangé). Banc local : recherche,
+fiche, icônes relayées depuis le vrai CDN, aperçu et sélection des décrets, bureau et téléphone.
 
 ## Stack Technique
 

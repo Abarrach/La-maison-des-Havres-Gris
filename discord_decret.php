@@ -24,7 +24,9 @@
 //  la signature Ed25519 — d'où l'absence de contrôle ici, comme discord_carte.php.
 // ============================================================
 
-if (!defined('DUNE_INTERACTIONS_DISPATCHED')) {
+// DUNE_DECRET_LIB : chargé en bibliothèque par l'Activité Discord (activite/decrets_api.php),
+// qui s'arrête avant le routage ci-dessous (cf. plus bas).
+if (!defined('DUNE_INTERACTIONS_DISPATCHED') && !defined('DUNE_DECRET_LIB')) {
     http_response_code(403);
     echo 'accès direct interdit';
     exit;
@@ -115,6 +117,88 @@ function decret_maj_reponse(array $body, string $texte): void {
     if ($code < 200 || $code >= 300) decret_log("PATCH réponse refusé (HTTP {$code})");
 }
 
+/** Message du sondage : décrets de la semaine au-dessus, sondage natif de la guilde dessous. */
+function decret_message(array $choix, string $par): array {
+    global $CFG;
+    $role   = trim((string)($CFG['decret_role_id'] ?? ''));
+    $heures = max(1, min(768, (int)($CFG['decret_poll_heures'] ?? 8)));
+    $lignes = array_map(function ($d) { return "{$d['emoji']} **{$d['nom']}** — {$d['effet']}"; }, $choix);
+    return [
+        'content' => ($role !== '' ? "<@&{$role}>\n" : '')
+            . "🏛️ **Décrets du Landsraad — semaine du mardi " . dd_date_fr(dd_reset_courant()) . "**\n"
+            . implode("\n", $lignes)
+            . "\n-# Proposés par le jeu cette semaine · relevés par {$par} avec /decret",
+        'poll' => [
+            'question'          => ['text' => decret_coupe(DECRET_QUESTION, 300)],
+            'answers'           => array_map(function ($r) {
+                return ['poll_media' => ['text' => decret_coupe($r[1], 55), 'emoji' => ['name' => $r[0]]]];
+            }, DECRET_REPONSES),
+            'duration'          => $heures,
+            'allow_multiselect' => false,
+            'layout_type'       => 1,
+        ],
+        'allowed_mentions' => $role !== '' ? ['parse' => [], 'roles' => [$role]] : ['parse' => []],
+    ];
+}
+
+/**
+ * Publie le sondage de la semaine (retire d'abord celui qu'il remplace) et note l'état.
+ * Partagé par le menu du bot et l'Activité. Renvoie ['ok' => bool, 'motif' => string, 'etat' => array].
+ */
+function decret_publier(array $auteur, array $choix, string $chan, string $guild, ?array $existant): array {
+    global $CFG;
+    $bot = ['token' => $CFG['bot_token']];
+    if ($existant && !empty($existant['message_id'])) {
+        [$code, $j] = dd_api($bot, 'DELETE', "/channels/{$existant['channel_id']}/messages/{$existant['message_id']}");
+        if (($code < 200 || $code >= 300) && $code !== 404) {   // 404 : déjà retiré à la main
+            decret_log("retrait de l'ancien sondage refusé : " . dd_refus($code, $j));
+            return ['ok' => false, 'motif' => "Impossible de retirer l'ancien sondage (" . dd_refus($code, $j) . "). Rien n'a été reposté.", 'etat' => []];
+        }
+    }
+    [$code, $j] = dd_api($bot, 'POST', "/channels/{$chan}/messages", decret_message($choix, $auteur['nom']));
+    if ($code < 200 || $code >= 300) {
+        $motif = dd_refus($code, $j);
+        if (stripos((string)($j['message'] ?? ''), 'Missing Permissions') !== false) $motif .= ' — et « Créer des sondages »';
+        decret_log("POST sondage refusé (salon {$chan}) : {$motif} " . json_encode($j, JSON_UNESCAPED_UNICODE));
+        return ['ok' => false, 'motif' => "Sondage non publié : {$motif}.", 'etat' => []];
+    }
+    $etat = [
+        'reset'      => dd_reset_courant(),
+        'message_id' => (string)($j['id'] ?? ''),
+        'channel_id' => $chan,
+        'guild_id'   => $guild,
+        'par'        => $auteur['nom'],
+        'par_id'     => $auteur['id'],
+        'decrets'    => array_column($choix, 'id'),
+        'le'         => gmdate('c'),
+    ];
+    if (!is_dir(dirname(DECRET_ETAT))) @mkdir(dirname(DECRET_ETAT), 0775, true);
+    if (!dd_ecrire_json(DECRET_ETAT, $etat)) decret_log('écriture de ' . DECRET_ETAT . ' impossible (droits ?)');
+    decret_log("sondage publié par {$auteur['nom']} : " . implode(', ', $etat['decrets']) . " → {$etat['message_id']}");
+    return ['ok' => true, 'motif' => '', 'etat' => $etat];
+}
+
+/**
+ * Votes du sondage, lus sur le message par le bot : nombres par réponse (ce que le sondage
+ * montre déjà à tous, jamais qui a voté quoi). null si le message est illisible.
+ */
+function decret_resultats(array $etat): ?array {
+    global $CFG;
+    if (empty($etat['message_id']) || empty($CFG['bot_token'])) return null;
+    [$code, $m] = dd_api(['token' => $CFG['bot_token']], 'GET', "/channels/{$etat['channel_id']}/messages/{$etat['message_id']}");
+    if ($code !== 200 || empty($m['poll'])) return null;
+    $compte = [];
+    foreach ($m['poll']['results']['answer_counts'] ?? [] as $a) $compte[(int)$a['id']] = (int)($a['count'] ?? 0);
+    $rep = [];
+    foreach ($m['poll']['answers'] ?? [] as $a) {
+        $rep[] = ['emoji' => (string)($a['poll_media']['emoji']['name'] ?? ''), 'texte' => (string)($a['poll_media']['text'] ?? ''),
+                  'votes' => $compte[(int)($a['answer_id'] ?? 0)] ?? 0];
+    }
+    return ['reponses' => $rep, 'fin' => (string)($m['poll']['expiry'] ?? ''), 'termine' => !empty($m['poll']['results']['is_finalized'])];
+}
+
+if (defined('DUNE_DECRET_LIB')) return;
+
 $type = $body['type'] ?? 0;
 $cat  = decret_catalogue();
 if (!$cat) {
@@ -126,6 +210,13 @@ if (!$cat) {
 //  /decret — le menu
 // ============================================================
 if ($type === 2) {
+    // Interface DANS Discord (Activité, vue Décrets : catalogue, aperçu, votes en cours) si la
+    // config l'active — même interrupteur que /sortie creer et /commande creer ; sinon le menu.
+    if (!empty($CFG['activite_sorties'])) {
+        if (!defined('DUNE_SORTIE_LIB')) define('DUNE_SORTIE_LIB', true);
+        require_once __DIR__ . '/epice/discord_sortie.php';   // activite_lancer() : note le lancement, répond type 12
+        activite_lancer($body, 'decrets');
+    }
     $auteur   = decret_auteur($body);
     $existant = decret_semaine();
     if ($existant && !decret_peut_remplacer($auteur, $existant)) {
@@ -193,60 +284,11 @@ if ($type === 3 && ($body['data']['custom_id'] ?? '') === 'decret_choix') {
         exit;
     }
 
-    $bot   = ['token' => $CFG['bot_token']];
     $chan  = trim((string)($CFG['decret_channel_id'] ?? '')) ?: (string)($body['channel_id'] ?? '');
     $guild = (string)($body['guild_id'] ?? '');
-    $role  = trim((string)($CFG['decret_role_id'] ?? ''));
-    $heures = max(1, min(768, (int)($CFG['decret_poll_heures'] ?? 8)));
-
-    if ($existant && !empty($existant['message_id'])) {
-        [$code, $j] = dd_api($bot, 'DELETE', "/channels/{$existant['channel_id']}/messages/{$existant['message_id']}");
-        if (($code < 200 || $code >= 300) && $code !== 404) {   // 404 : déjà supprimé à la main
-            decret_log("suppression de l'ancien sondage refusée : " . dd_refus($code, $j));
-            decret_maj_reponse($body, "⚠️ Impossible de supprimer l'ancien sondage (" . dd_refus($code, $j) . "). Rien n'a été reposté.");
-            exit;
-        }
-    }
-
-    $lignes = array_map(function ($d) { return "{$d['emoji']} **{$d['nom']}** — {$d['effet']}"; }, $choix);
-    $msg = [
-        'content' => ($role !== '' ? "<@&{$role}>\n" : '')
-            . "🏛️ **Décrets du Landsraad — semaine du mardi " . dd_date_fr(dd_reset_courant()) . "**\n"
-            . implode("\n", $lignes)
-            . "\n-# Proposés par le jeu cette semaine · relevés par {$auteur['nom']} avec /decret",
-        'poll' => [
-            'question'          => ['text' => decret_coupe(DECRET_QUESTION, 300)],
-            'answers'           => array_map(function ($r) {
-                return ['poll_media' => ['text' => decret_coupe($r[1], 55), 'emoji' => ['name' => $r[0]]]];
-            }, DECRET_REPONSES),
-            'duration'          => $heures,
-            'allow_multiselect' => false,
-            'layout_type'       => 1,
-        ],
-        'allowed_mentions' => $role !== '' ? ['parse' => [], 'roles' => [$role]] : ['parse' => []],
-    ];
-    [$code, $j] = dd_api($bot, 'POST', "/channels/{$chan}/messages", $msg);
-    if ($code < 200 || $code >= 300) {
-        $motif = dd_refus($code, $j);
-        if (stripos((string)($j['message'] ?? ''), 'Missing Permissions') !== false) $motif .= ' — et « Créer des sondages »';
-        decret_log("POST sondage refusé (salon {$chan}) : {$motif} " . json_encode($j, JSON_UNESCAPED_UNICODE));
-        decret_maj_reponse($body, "⚠️ Sondage non publié : {$motif}.");
-        exit;
-    }
-
-    $etat = [
-        'reset'      => dd_reset_courant(),
-        'message_id' => (string)($j['id'] ?? ''),
-        'channel_id' => $chan,
-        'guild_id'   => $guild,
-        'par'        => $auteur['nom'],
-        'par_id'     => $auteur['id'],
-        'decrets'    => array_column($choix, 'id'),
-        'le'         => gmdate('c'),
-    ];
-    if (!is_dir(dirname(DECRET_ETAT))) @mkdir(dirname(DECRET_ETAT), 0775, true);
-    if (!dd_ecrire_json(DECRET_ETAT, $etat)) decret_log('écriture de ' . DECRET_ETAT . ' impossible (droits ?)');
-    decret_log("sondage publié par {$auteur['nom']} : " . implode(', ', $etat['decrets']) . " → {$etat['message_id']}");
+    $pub = decret_publier($auteur, $choix, $chan, $guild, $existant);
+    if (!$pub['ok']) { decret_maj_reponse($body, '⚠️ ' . $pub['motif']); exit; }
+    $etat = $pub['etat'];
 
     $lien = decret_lien($etat);
     decret_maj_reponse($body, "✅ Sondage publié" . ($existant ? ' (l\'ancien a été remplacé)' : '')

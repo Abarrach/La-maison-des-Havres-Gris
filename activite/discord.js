@@ -64,3 +64,14 @@ export async function api(action, jeton, corps = {}, fichier = 'sortie_api.php')
   if (!r.ok && !j.error) j.error = 'Erreur ' + r.status;
   return j;
 }
+
+/**
+ * Ouvre un lien hors de l'Activité : dans Discord, par le SDK (Discord demande confirmation
+ * pour un site inconnu) ; hors Discord, dans un nouvel onglet.
+ */
+export async function ouvrirLien(ctx, url) {
+  if (ctx && ctx.sdk) {
+    try { await ctx.sdk.commands.openExternalLink({ url }); return; } catch (e) { console.warn('Lien externe :', e); }
+  }
+  window.open(url, '_blank', 'noopener');
+}

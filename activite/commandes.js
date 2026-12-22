@@ -7,7 +7,7 @@
 // commandes_api.php ; chaque geste tient aussi l'encart du salon à jour (le bot).
 // Les droits des boutons sont ceux des boutons de l'encart, calculés par le serveur.
 
-import { api } from './discord.js?v=19';
+import { api } from './discord.js?v=20';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const API = 'commandes_api.php';

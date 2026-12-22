@@ -92,26 +92,19 @@ $r = bouton('havres:commande');
 verif(($r['type'] ?? 0) === 12 && (json_decode((string)file_get_contents($tmp . '/epice/data/activite_lancements.json'), true)['777']['mode'] ?? '') === 'commandes',
       'Commande de craft = /commande creer (ouvre la vue Commandes de l\'Activité)');
 
-$r = bouton('havres:carte');
-verif(($r['type'] ?? 0) === 4 && !empty($r['data']['embeds']), 'Carte DD = réponse de /carte');
-
-$r = bouton('havres:decret');
-verif(($r['type'] ?? 0) === 4 && in_array('decret_choix', ids($r), true), 'Décrets = menu de /decret');
+// Activité active : chaque famille qui a sa vue l'ouvre (lancement noté dans le bon mode).
+$mode = function () use ($tmp) { return json_decode((string)file_get_contents($tmp . '/epice/data/activite_lancements.json'), true)['777']['mode'] ?? ''; };
+foreach (['carte' => 'carte', 'decret' => 'decrets', 'objet' => 'objets'] as $bt => $vue) {
+    $r = bouton('havres:' . $bt);
+    verif(($r['type'] ?? 0) === 12 && $mode() === $vue, "bouton $bt = vue « $vue » de l'Activité");
+}
+$r = interaction(['type' => 2, 'data' => ['type' => 1, 'name' => 'decret']]);
+verif(($r['type'] ?? 0) === 12 && $mode() === 'decrets', '/decret tapée ouvre aussi la vue Décrets');
 
 $r = bouton('havres:aide');
 verif(($r['type'] ?? 0) === 4 && strpos((string)($r['data']['embeds'][0]['title'] ?? ''), 'bot de la guilde') !== false, 'Aide = réponse de /aide');
 $aide = json_encode($r, JSON_UNESCAPED_UNICODE);
 verif(strpos($aide, 'havres') !== false, '/havres figure dans l\'aide');
-
-// ---- Fiche objet : formulaire d'abord, puis /objet nom:<saisie>
-$r = bouton('havres:objet');
-verif(($r['type'] ?? 0) === 9 && ($r['data']['custom_id'] ?? '') === 'havres_saisie:objet', 'Fiche objet ouvre la saisie');
-$items = json_decode((string)file_get_contents($racine . '/stuff_data.json'), true)['items'] ?? [];
-$nom = (string)(array_values($items)[0]['name'] ?? 'Combinaison');
-$r = interaction(['type' => 5, 'data' => ['custom_id' => 'havres_saisie:objet',
-    'components' => [['type' => 1, 'components' => [['type' => 4, 'custom_id' => 'saisie', 'value' => $nom]]]]]]);
-verif(($r['type'] ?? 0) === 4 && !empty($r['data']['embeds']) && strpos(json_encode($r, JSON_UNESCAPED_UNICODE), $nom) !== false, "la saisie « $nom » donne sa fiche");
-
 // ---- Inconnus
 $r = bouton('havres:nimporte');
 verif(($r['type'] ?? 0) === 4 && strpos((string)($r['data']['content'] ?? ''), 'inconnu') !== false, 'bouton inconnu : message clair');
@@ -127,6 +120,19 @@ $r = bouton('havres:sortie');
 verif(($r['type'] ?? 0) === 4 && strpos(json_encode($r), 'newcat:') !== false, 'Activité coupée : Nouvelle sortie = sélecteur du bot');
 $r = bouton('havres:commande');
 verif(($r['type'] ?? 0) === 9 && strpos((string)($r['data']['custom_id'] ?? ''), 'cmd_create_modal:') === 0, 'Activité coupée : Commande de craft = formulaire de /commande creer');
+$r = bouton('havres:carte');
+verif(($r['type'] ?? 0) === 4 && !empty($r['data']['embeds']), 'Activité coupée : Carte DD = réponse de /carte');
+$r = bouton('havres:decret');
+verif(($r['type'] ?? 0) === 4 && in_array('decret_choix', ids($r), true), 'Activité coupée : Décrets = menu de /decret');
+
+// Fiche objet, Activité coupée : formulaire d'abord, puis /objet nom:<saisie>
+$r = bouton('havres:objet');
+verif(($r['type'] ?? 0) === 9 && ($r['data']['custom_id'] ?? '') === 'havres_saisie:objet', 'Activité coupée : Fiche objet ouvre la saisie');
+$items = json_decode((string)file_get_contents($racine . '/stuff_data.json'), true)['items'] ?? [];
+$nom = (string)(array_values($items)[0]['name'] ?? 'Combinaison');
+$r = interaction(['type' => 5, 'data' => ['custom_id' => 'havres_saisie:objet',
+    'components' => [['type' => 1, 'components' => [['type' => 4, 'custom_id' => 'saisie', 'value' => $nom]]]]]]);
+verif(($r['type'] ?? 0) === 4 && !empty($r['data']['embeds']) && strpos(json_encode($r, JSON_UNESCAPED_UNICODE), $nom) !== false, "la saisie « $nom » donne sa fiche");
 
 // ---- Ménage
 proc_terminate($srv);

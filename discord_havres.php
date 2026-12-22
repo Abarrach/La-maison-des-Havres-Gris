@@ -8,6 +8,10 @@
 //                             Montré seulement si `activite_sorties` est activé.
 //    📅 🛠️ 🏜️ 🔎 🏛️ ❓       → REJOUENT les commandes existantes (/sortie creer,
 //                             /commande creer, /carte, /objet, /decret, /aide).
+//                             Activité active : sortie, commande et décrets ouvrent
+//                             leur vue (leur commande le fait d'elle-même), Fiche
+//                             objet et Carte DD aussi (le bouton le fait : tapées,
+//                             /objet et /carte restent des réponses rapides du bot).
 //
 //  Rejouer = réécrire l'interaction du bouton en interaction de commande, puis la
 //  confier au handler de cette commande par la table du dispatcher
@@ -164,6 +168,17 @@ if ($type === 3) {
         define('DUNE_SORTIE_LIB', true);
         require __DIR__ . '/epice/discord_sortie.php';   // activite_lancer() : note le lancement, répond type 12
         activite_lancer($body, 'accueil');
+    }
+
+    // Familles qui ont leur vue dans l'Activité et dont la commande tapée reste une réponse
+    // rapide du bot (/objet nom:…, /carte) : le bouton ouvre la vue. Les autres (sortie,
+    // commande, decret) ouvrent déjà l'Activité d'elles-mêmes quand on les rejoue.
+    $vues = ['objet' => 'objets', 'carte' => 'carte'];
+    if (isset($vues[$id]) && !empty($CFG['activite_sorties'])) {
+        havres_log('ouvrir la vue ' . $vues[$id]);
+        define('DUNE_SORTIE_LIB', true);
+        require __DIR__ . '/epice/discord_sortie.php';
+        activite_lancer($body, $vues[$id]);
     }
 
     if ($form = havres_formulaire($id)) havres_repondre(9, $form);

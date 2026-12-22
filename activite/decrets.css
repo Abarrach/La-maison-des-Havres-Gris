@@ -1,0 +1,47 @@
+/* Activité Discord — vue « Décrets » (decrets.js). */
+
+.d-page { height: 100%; overflow: auto; padding: 18px 20px 30px; }
+.d-page h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+
+.d-encours { margin-bottom: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-strong); border-left: 4px solid #7fe08a;
+  background: rgba(20, 12, 6, .85); backdrop-filter: blur(6px); }
+.d-encours-tete { display: flex; align-items: center; gap: 10px; }
+.d-encours-tete h3 { margin: 0; }
+.d-par { margin: 4px 0 10px; color: var(--text-3); font-size: 12.5px; }
+.d-decrets-choisis { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.d-mini { display: flex; flex-direction: column; gap: 1px; min-width: 200px; flex: 1; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.d-mini span:last-child { color: var(--text-2); font-size: 12.5px; }
+.d-votes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; max-width: 640px; }
+.d-vote { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; }
+.d-vote-txt { font-size: 13px; color: var(--text); }
+.d-vote b { font-variant-numeric: tabular-nums; }
+.d-barre { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.d-barre::before { content: ''; display: block; height: 100%; width: var(--part); background: var(--accent); border-radius: 3px; }
+.d-total { margin: 2px 0 0; font-size: 12px; color: var(--text-3); }
+
+.d-form { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(20, 12, 6, .82); backdrop-filter: blur(6px); }
+.d-aide { margin: 0 0 12px; color: var(--text-2); font-size: 13px; max-width: 75ch; }
+.d-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+.d-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.d-carte { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); text-align: left; cursor: pointer; }
+.d-carte:hover:not(:disabled) { border-color: var(--accent); }
+.d-carte[aria-pressed="true"] { border-color: var(--accent); background: rgba(235, 164, 67, .16); box-shadow: inset 0 0 0 1px var(--accent); }
+.d-carte:disabled { opacity: .4; cursor: not-allowed; }
+.d-carte b { color: var(--text); }
+.d-emoji { font-size: 20px; line-height: 1; }
+.d-effet { font-size: 12.5px; color: var(--text-2); }
+.d-droite { position: sticky; top: 0; display: flex; flex-direction: column; }
+.d-apercu { margin-bottom: 12px; }
+.d-sondage { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: #1e1f22; font-size: 12.5px; }
+.d-sondage b { color: #fff; font-weight: 600; line-height: 1.35; }
+.d-rep { padding: 4px 8px; border-radius: 5px; background: #2b2d31; border: 1px solid #3f4147; }
+.d-bas { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.d-bas .s-publier { flex: 1; }
+.d-compte { color: var(--text-3); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .d-page { padding: 14px 12px 24px; }
+  .d-cols { grid-template-columns: minmax(0, 1fr); }
+  .d-droite { position: static; }
+}

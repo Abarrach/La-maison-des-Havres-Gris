@@ -185,14 +185,15 @@ async function ouvrir(id, faireDefiler) {
   for (const s of f.stats) { const c = el('div', 'o-stat'); c.append(el('span', null, s.name), el('b', null, s.value)); stats.append(c); }
 
   const act = el('div', 'o-actions');
-  const pub = el('button', 's-publier', '📢 Publier dans le salon'); pub.type = 'button';
-  pub.dataset.tip = 'Le bot poste cette fiche dans le salon, à ton nom.';
+  const ou = I.salon ? '#' + I.salon : 'le salon';          // salon fixe des fiches (objet_channel_id)
+  const pub = el('button', 's-publier', '📢 Publier dans ' + ou); pub.type = 'button';
+  pub.dataset.tip = 'Le bot poste cette fiche dans ' + ou + ', à ton nom.';
   pub.onclick = async () => {
     pub.disabled = true;
     let p;
     try { p = await api('publier', ctx.jeton, { id, channel_id: ctx.channelId || '' }, API); } catch (e) { p = { error: 'serveur injoignable' }; }
     pub.disabled = false;
-    if (p.error) toast(p.error, 'warn'); else toast('Fiche publiée dans le salon.');
+    if (p.error) toast(p.error, 'warn'); else toast('Fiche publiée dans ' + ou + '.');
   };
   act.append(pub);
 

@@ -15,7 +15,8 @@
 //  POST ?action=index    {jeton}   tous les objets, en léger (nom, tier, catégorie, icône)
 //  POST ?action=fiche    {jeton, id}
 //  POST ?action=publier  {jeton, id, channel_id}  la fiche dans le salon, par le bot
-//                                  (comme le bouton « Publier dans le salon » du bot)
+//                                  (comme le bouton « Publier » du bot : objet_channel_id
+//                                  s'il est réglé, sinon le salon d'où l'on vient)
 // ============================================================
 
 define('DUNE_ACTIVITE_API_LIB', true);
@@ -59,10 +60,19 @@ function obj_icone(string $icon): string {
     return preg_match('#^/[A-Za-z0-9_/.-]+\.(webp|png)$#', $p) ? 'objets_api.php?action=icone&p=' . rawurlencode($p) : '';
 }
 
-// Salon où publier : celui du lancement (commande tapée il y a moins d'une heure), sinon celui
-// de l'Activité, vérifié auprès de Discord (il vient du client : il doit être dans la guilde).
+// Salon fixe des fiches publiées (objet_channel_id, comme le bouton du bot), '' = aucun.
+function obj_salon_fixe(): string {
+    global $CFG;
+    $id = trim((string)($CFG['objet_channel_id'] ?? ''));
+    return preg_match('/^\d{15,25}$/', $id) ? $id : '';
+}
+
+// Salon où publier : le salon fixe s'il y en a un ; sinon celui du lancement (commande tapée
+// il y a moins d'une heure), sinon celui de l'Activité, vérifié auprès de Discord (il vient du
+// client : il doit être dans la guilde).
 function obj_salon(array $u, $demande): string {
     global $CFG;
+    if (($fixe = obj_salon_fixe()) !== '') return $fixe;
     $lan = api_lancement($u['id']);
     if (!empty($lan['channel_id'])) return (string)$lan['channel_id'];
     $id = preg_match('/^\d{15,25}$/', (string)$demande) ? (string)$demande : '';
@@ -133,7 +143,13 @@ if ($action === 'index') {
     foreach (OBJ_GROUPES as $g => $lib) $groupes[] = ['id' => $g, 'nom' => $lib, 'cats' => array_map(
         function ($k, $v) { return ['id' => $k, 'nom' => $v]; }, array_keys($cats[$g] ?? []), array_values($cats[$g] ?? []))];
     $date = !empty($data['generated_at']) ? date('d/m/Y', strtotime($data['generated_at'])) : '';
-    api_out(200, ['items' => $items, 'groupes' => $groupes, 'date' => $date]);
+    // Nom du salon fixe, pour le bouton (« Publier dans #… ») ; inconnu = libellé générique.
+    $salon = '';
+    if (($fixe = obj_salon_fixe()) !== '' && !empty($CFG['bot_token'])) {
+        [$code, $c] = api_discord('/channels/' . $fixe, 'Bot ' . $CFG['bot_token']);
+        if ($code === 200 && !empty($c['name'])) $salon = (string)$c['name'];
+    }
+    api_out(200, ['items' => $items, 'groupes' => $groupes, 'date' => $date, 'salon' => $salon]);
 }
 
 $id = (string)($in['id'] ?? '');

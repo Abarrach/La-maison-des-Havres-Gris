@@ -680,6 +680,29 @@ function do_prive(string $texte): void {
     do_repondre(['content' => $texte, 'flags' => 64]);
 }
 
+/** Salon fixe des fiches publiées (objet_channel_id), s'il diffère de celui où l'on est ; '' sinon. */
+function do_salon_fixe(): string {
+    $id = trim((string)($GLOBALS['CFG']['objet_channel_id'] ?? ''));
+    $ici = (string)($GLOBALS['body']['channel_id'] ?? '');
+    return preg_match('/^\d{15,25}$/', $id) && $id !== $ici ? $id : '';
+}
+
+/** Poste un message du bot dans un salon ; renvoie le code HTTP de Discord (0 = injoignable). */
+function do_poster(string $salon, array $msg): int {
+    $jeton = (string)($GLOBALS['CFG']['bot_token'] ?? '');
+    if ($jeton === '' || !function_exists('curl_init')) return 0;
+    $ch = curl_init('https://discord.com/api/v10/channels/' . $salon . '/messages');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 2,
+        CURLOPT_HTTPHEADER => ['Authorization: Bot ' . $jeton, 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode($msg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
+    curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $code;
+}
+
 /** Réponse privée : les fiches + le bouton qui les publie dans le salon. */
 function do_repondre_fiches(array $ids, string $msgSource, array $approches = []): void {
     $embeds = do_fiches($ids, do_charger(), do_base_url(), $approches);
@@ -688,7 +711,8 @@ function do_repondre_fiches(array $ids, string $msgSource, array $approches = []
         'embeds'     => $embeds,
         'flags'      => 64,
         'components' => [['type' => 1, 'components' => [[
-            'type' => 2, 'style' => 2, 'label' => 'Publier dans le salon', 'emoji' => ['name' => '📢'],
+            'type' => 2, 'style' => 2, 'emoji' => ['name' => '📢'],
+            'label' => do_salon_fixe() !== '' ? 'Publier dans le salon des fiches' : 'Publier dans le salon',
             'custom_id' => DO_PUB_PREFIXE . $msgSource,
         ]]]],
     ]);
@@ -745,7 +769,15 @@ if ($type === 3 && strpos((string)($body['data']['custom_id'] ?? ''), DO_PUB_PRE
     if ($src !== '' && ctype_digit($src) && !empty($body['guild_id']) && !empty($body['channel_id'])) {
         $txt .= " (à propos de https://discord.com/channels/{$body['guild_id']}/{$body['channel_id']}/{$src})";
     }
-    do_repondre(['content' => $txt, 'embeds' => $embeds, 'allowed_mentions' => ['parse' => []]]);
+    $msg = ['content' => $txt, 'embeds' => $embeds, 'allowed_mentions' => ['parse' => []]];
+    // Salon fixe (objet_channel_id, ex. « donner-recevoir-aide ») : le bot y poste lui-même, la
+    // personne reçoit un mot privé. Discord laisse 3 s pour répondre : délai court (2 s).
+    if (($fixe = do_salon_fixe()) !== '') {
+        $code = do_poster($fixe, $msg);
+        if ($code >= 200 && $code < 300) do_prive("📢 Publiée dans <#{$fixe}>.");
+        do_prive("Publication impossible dans <#{$fixe}>" . ($code ? " (Discord a répondu {$code} : le bot a-t-il le droit d'y écrire ?)" : ' (Discord injoignable)') . '.');
+    }
+    do_repondre($msg);
 }
 
 do_prive('Action inconnue.');

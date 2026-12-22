@@ -78,6 +78,7 @@ verif(count($f['j']['fiche']['stats'] ?? []) > 0 && preg_match('/^#[0-9a-f]{6}$/
 verif(strpos($f['j']['fiche']['optimiseur'] ?? '', 'https://exemple.test/optimiseur.html#objet=') === 0, 'fiche : lien optimiseur sur le site configuré');
 verif(appel('objets_api.php', 'bob', 'fiche', ['id' => 'nexistepas'])['code'] === 404, 'objet inconnu : 404');
 verif(appel('objets_api.php', 'bob', 'publier', ['id' => $arme['id']])['code'] === 424, 'publier sans bot : refus clair');
+verif(($r['j']['salon'] ?? null) === '', 'index : pas de salon fixe connu sans bot (libellé générique)');
 
 // Icône : servie depuis le cache disque, chemins douteux refusés (sans réseau).
 $p = '/dune/gui/essai/t_ui_icon_essai.webp';

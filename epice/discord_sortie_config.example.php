@@ -42,6 +42,7 @@ return [
     'stories_channel_id'   => '',  // Havres Gris Stories : chaque BD / flash publiée — vide = partage_channel_id
     'dd_channel_id'        => '',  // carte Deep Desert de la semaine (bouton de la carte, /carte) — pas de repli
     'decret_channel_id'    => '',  // sondage des décrets du Landsraad (/decret) — vide = salon où la commande est tapée
+    'objet_channel_id'     => '',  // fiches objets publiées (bouton « Publier » de /objet et de l'Activité) — vide = salon où l'on est
     'decret_role_id'       => '',  // rôle mentionné au lancement du sondage — vide = pas de mention
     'decret_poll_heures'   => 8,   // durée du sondage, en heures (1 à 768)
 

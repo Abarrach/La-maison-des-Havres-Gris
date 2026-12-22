@@ -206,6 +206,10 @@ L'équivalent des infobulles wowhead des forums. Discord n'exécute aucun script
   Couverture : ~300 objets sur 693 (tous les augments, ~190 armes et armures uniques).
 - **Recette** (ajoutée le 2026-12-12, `do_recette` / `do_recette_txt`) : ingrédients et quantités de `stuff_recipes.json` (dataminé). Pour un objet **gradé** (armes, armures, augments : champ `grades`), la recette du **grade le plus haut fabricable** — le grade 5 en pratique, c'est ce qu'on fabrique en fin de jeu ; la fiche le dit et renvoie à l'optimiseur pour les autres grades. Sinon la recette unique, avec la quantité produite si elle dépasse 1 (« donne 30 » pour les munitions). Fiche compacte : les 4 premiers ingrédients (l'eau en tête) et le nombre des autres. Le fichier (3 Mo) n'est lu que pour composer une fiche, jamais pour l'autocomplétion (23 ms, 26 Mo pour deux fiches). Pour tenir sous 6000 caractères, on retire d'abord les stats au-delà de 3, puis les recettes, puis des fiches entières. 809 objets sur 825 ont une recette.
 - **Réponses privées** + bouton **« Publier dans le salon »** : la fiche se consulte d'abord pour soi, le salon ne se remplit pas à chaque discussion de stuff. Publier reposte les fiches publiquement avec un lien vers le message d'origine, **sans ping**.
+  **Salon des fiches** (2026-12-22) : avec `'objet_channel_id'` dans `epice/discord_sortie_config.php` (en prod : 🤝 donner-recevoir-aide),
+  « Publier » poste dans CE salon, d'où que vienne la recherche (le bouton devient « Publier dans le salon des fiches », la
+  personne reçoit « 📢 Publiée dans #… » en privé). Vide = le salon où l'on est. Même règle dans l'Activité (`activite/objets_api.php`,
+  bouton « Publier dans #nom-du-salon »).
 - **Volontairement écarté** : réagir tout seul à chaque message qui cite un objet — il faudrait un bot connecté en permanence avec l'intention privilégiée « contenu des messages », et le salon serait inondé.
 - Données : `stuff_data.json` et `stuff_recipes.json` (déjà déployés pour l'optimiseur). 1 à 2 objets → fiche complète ; au-delà, fiches compactes (6 stats, sans description), rognées si besoin sous la limite Discord de 6000 caractères. Pas de mbstring sur le serveur : longueurs et coupes en caractères via `preg_*`.
 - **Fichiers** : `discord_objet.php` (handler, fonctions pures testées par `php tools/test_discord_objet.php`, 75 cas sur les vraies données, dont les vrais messages du salon), route `objet` dans `discord_interactions.php` (noms `objet` et `Fiches objets`, préfixe `objet_pub:`), `discord_register_objet.php`, et dans `optimiseur.html` le lien `#objet=<id>` (ouvre le sélecteur sur la catégorie de l'objet, objet mis en évidence, **sans toucher au build enregistré**).
@@ -2831,6 +2835,8 @@ Discord », sans identification : c'est la façon de la vérifier.
    les autres commandes ne bougent pas).
 5. Essayer : icône Activités dans un salon → l'accueil s'ouvre. Puis seulement, mettre
    `'activite_sorties' => true` dans `epice/discord_sortie_config.php` de la racine.
+   Salons de publication (mêmes clés que le bot, à vérifier) : `sortie_channel_id`, `decret_channel_id`,
+   `commandes_channel_id`, et `objet_channel_id` pour les fiches objets.
 6. Retour arrière : `'activite_sorties' => false` rend aux commandes leur comportement d'avant
    (menus et formulaires du bot), sans rien redéployer.
 

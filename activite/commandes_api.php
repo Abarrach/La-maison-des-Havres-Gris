@@ -58,7 +58,7 @@ function cmd_types(): array {
 
 // Page du site citée dans l'encart. L'ancienne adresse redirige vers commandes.html là où
 // la page à part est déployée : elle marche donc partout.
-function cmd_page_site(): string { return dune_site_base_url() . '/skills.html?tab=requetes'; }
+function cmd_page_site(): string { return dune_site_base_url() . '/commandes.html'; }
 
 /** Qui suis-je pour les commandes : pseudo du site si le compte est lié, sinon le nom Discord. */
 function cmd_moi(array $u): array {

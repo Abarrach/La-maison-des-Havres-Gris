@@ -131,7 +131,7 @@ métier en PHP, données en JSON sur disque (pas de base de données).
   « sockets », meshes réels extraits du jeu (FModel), stabilité, coûts matériaux, synthèse.
 - **Œil du Mentat** (`dune_analytics.html`) : fréquentation des serveurs, Plotly,
   chargement par paliers (résumé journalier au démarrage, horaire à la demande).
-- **Hub de jeux** (`jeux/`) : 6 mini-jeux canvas, double classement semaine / Hall of Fame,
+- **Hub de jeux** (`jeux/`) : 7 mini-jeux (canvas, un en 3D), double classement semaine / Hall of Fame,
   annonces Discord automatiques.
 - **Épice** (`epice/`) : sorties de guilde (bot Discord bidirectionnel), débriefs.
 - **Optimiseur de stuff**, **registre des plans**, **migration de sietch**, **Mon Compte**.

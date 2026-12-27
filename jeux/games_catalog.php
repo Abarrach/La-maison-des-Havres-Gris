@@ -34,6 +34,17 @@ return [
         'max_score' => 50000,
         'cooldown'  => 2,
     ],
+    // Worm Rider, version 3D (2026-12-27) : a pris la place ET le nom de l'ancien, qui reste
+    // jouable sous « Worm Rider classique ». Identifiants distincts, volontairement : les règles
+    // diffèrent, les scores ne sont pas comparables. NE PAS les fusionner.
+    // Le meilleur robot du banc d'essai atteint ~340 000 ; plancher à × 3, puis score_ceiling() suit le record.
+    'worm_rider_3d' => [
+        'name'      => 'Worm Rider',
+        'max_score' => 1000000,
+        'cooldown'  => 3,
+    ],
+    // Version classique (2D). Doit rester au catalogue tant qu'on garde ses records :
+    // l'en retirer les ferait disparaître des annonces du mardi.
     // Le score n'a PAS de borne : points de distance = (vitesse/8) × multiplicateur,
     // et le multiplicateur monte de +5 % par épice SANS PLAFOND (`spiceMultiplier()`),
     // dans un jeu sans fin. Repères à 60 im/s, vitesse max : sans épice ≈ 52 pts/s ;
@@ -44,7 +55,7 @@ return [
     // (il vient du localStorage, écrit AVANT l'appel serveur).
     // 300 000 = environ deux fois la meilleure course humaine connue. Ne pas serrer.
     'worm_rider' => [
-        'name'      => 'Worm Rider',
+        'name'      => 'Worm Rider classique',
         'max_score' => 300000,
         'cooldown'  => 3,
     ],

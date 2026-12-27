@@ -66,7 +66,7 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
     <h1>Worm<br>Rider</h1>
     <p>Plante tes crochets et ne lâche plus. Plonge sous le sable, bondis au-dessus des roches, avale tout ce qui brille.</p>
     <div class="rang"><button id="jouer" class="grand">Chevaucher</button><span id="mrecord"></span></div>
-    <div class="aide"><span class="clav">Souris ou ← → pour diriger. Maintenir clic ou Espace pour plonger, relâcher pour bondir. P : pause, M : son.</span><span class="tact">Pouce gauche pour diriger. Pouce droit : maintenir pour plonger, relâcher pour bondir.</span></div>
+    <div class="aide"><span class="clav">Souris ou ← → pour diriger. Maintenir clic ou Espace pour plonger, relâcher pour bondir. P ou Échap : pause, M : son.</span><span class="tact">Pouce gauche pour diriger. Pouce droit : maintenir pour plonger, relâcher pour bondir.</span></div>
   </div>
   <div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div>
 </section>
@@ -3964,6 +3964,7 @@ const Moteur = (function () {
     const LARG = 44;            // demi-largeur de la piste
     const RV = 3;               // rayon du ver
     const TRANSE_EPICES = 45;   // épices à avaler pour entrer en transe
+    const VIES_MAX = 3;         // jamais plus de crochets que ça
     const HORIZON = 640;        // distance à laquelle le décor de jeu est semé
 
     function alea(graine) {
@@ -3988,9 +3989,9 @@ const Moteur = (function () {
             rnd: alea(graine), t: 0, mort: false,
             x: 0, d: 0, y: sol(0, 0) + 1.5, vx: 0, vy: 0, v: 30,
             etat: 'surface', tPlonge: 0, tBond: 0, souffle: 1, basAvant: false,
-            vies: 3, invul: 0, jauge: 0, transe: 0,
+            vies: VIES_MAX, invul: 0, jauge: 0, transe: 0,
             score: 0, pts: 0, epices: 0, avales: 0, bonds: 0, chaine: 0, chaineT: 0, multMax: 1,
-            ents: [], evts: [], id: 0, prochain: 150, dernier: '', introFaite: false, bombeT: 0
+            ents: [], evts: [], id: 0, prochain: 150, dernier: '', introFaite: false, bombeT: 0, prochaineEau: 1700
         };
         semer(e);
         return e;
@@ -4115,7 +4116,9 @@ const Moteur = (function () {
             for (const k in poids) { tir -= poids[k]; if (tir <= 0) { choix = k; break; } }
             e.dernier = choix;
             const long = MOTIFS[choix](e, e.prochain, diff);
-            if (e.rnd() < .13) pose(e, 'eau', e.prochain + long + 12, (e.rnd() * 2 - 1) * 30, { alt: 5 });
+            // Eau de vie : l'écart entre deux gourdes grandit avec la distance (~2 km au début, ~6 km vers 12 km)
+            const dEau = e.prochain + long + 12;
+            if (dEau >= e.prochaineEau) { pose(e, 'eau', dEau, (e.rnd() * 2 - 1) * 30, { alt: 5 }); e.prochaineEau = dEau + (1300 + dEau * .4) * (.85 + e.rnd() * .3); }
             e.prochain += long + 62 - diff * 22;
         }
     }
@@ -4196,7 +4199,7 @@ const Moteur = (function () {
             const dy = sol(n.x, n.d) + 1.8 + n.alt - e.y, R = e.transe > 0 ? 9 : 5.4;
             if (dx * dx + dd * dd + dy * dy * .7 < R * R) {
                 n.mort = true;
-                if (n.type === 'eau') { if (e.vies < 3) e.vies++; e.evts.push({ t: 'eau', x: n.x, d: n.d, pts: gagne(e, 60, 2) }); return; }
+                if (n.type === 'eau') { const soin = e.vies < VIES_MAX; if (soin) e.vies++; e.evts.push({ t: 'eau', soin, x: n.x, d: n.d, pts: gagne(e, 60, 2) }); return; }
                 e.epices++;
                 e.evts.push({ t: 'epice', x: n.x, d: n.d, alt: n.alt, pts: gagne(e, 10, 1) });
                 if (e.transe <= 0 && (e.jauge += 1 / TRANSE_EPICES) >= .999) { e.transe = 8; e.jauge = 1; e.evts.push({ t: 'transe' }); }
@@ -4285,7 +4288,21 @@ const Moteur = (function () {
         m.dir = borne((mx - e.x) / 9 - e.vx * .012, -1, 1); m.bas = bas;
         return m;
     }
-    return { DT, LARG, RV, TRANSE_EPICES, creer, tick, pilote, sol, mult, borne, lisse, alea };
+    // ---------------- Conduite à la souris ----------------
+    // La souris déplace un cap invisible que le ver poursuit. Il glisse bien moins vite que la main : sans laisse,
+    // un grand geste lui laissait 1,5 s de route à finir, et revenir en arrière ne l'arrêtait pas.
+    const LAISSE = 14;
+    function deplaceCap(e, cap, dx) {
+        const avance = cap - e.x;
+        if (avance * dx < 0) dx *= Math.min(2, Math.max(1, Math.abs(avance / dx))); // demi-tour : le reste du geste précédent s'efface deux fois plus vite
+        return borne(borne(cap + dx, e.x - LAISSE, e.x + LAISSE), -LARG, LARG);
+    }
+    // Commande qui rejoint le cap sans le dépasser ; plus d'appui en l'air, où le ver répond deux fois moins
+    function suitCap(e, cap) {
+        const V = 25 + e.v * .14, v = borne((cap - e.x) * 6, -V, V);
+        return borne((v + (v - e.vx) * (e.etat === 'bond' ? 5 : 2)) / V, -1, 1);
+    }
+    return { DT, LARG, RV, VIES_MAX, TRANSE_EPICES, LAISSE, deplaceCap, suitCap, creer, tick, pilote, sol, mult, borne, lisse, alea };
 })();
 
 </script>
@@ -5106,9 +5123,11 @@ const Son = (() => {
         const t0 = a.currentTime + .08; for (const [k, b, v] of [['m_nappe', 'mus'], ['m_perc', 'mus'], ['m_melo', 'mus'], ['m_orage', 'mus'], ['vent', 'amb'], ['tempete', 'amb'], ['gronde', 'amb'], ['moteur', 'amb'], ['ailes', 'amb']]) boucle(k, b, t0); pret = true;
     }
     function boucle(k, b, t0) { if (!B[k]) return; const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(), p = a.createStereoPanner ? a.createStereoPanner() : null; s.buffer = B[k].b; s.loop = true; s.loopStart = .3; s.loopEnd = .3 + B[k].d; f.type = 'lowpass'; f.frequency.value = 20000; g.gain.value = 0; s.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(bus[b]); } else g.connect(bus[b]); s.start(t0, .3); L[k] = { s, g, f, p }; }
-    function init() {
-        if (a) { if (a.state === 'suspended') a.resume(); return; }
-        const C = window.AudioContext || window.webkitAudioContext; if (!C) return; a = new C(); sortie = a.createGain(); sortie.gain.value = muet ? 0 : .95;
+    function init() { prepare(); if (a && a.state === 'suspended') a.resume(); }
+    // Décode dès le menu (contexte en sommeil) : le faire au clic faisait saccader la première course.
+    function prepare(dort) {
+        if (a) return;
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return; a = new C(); if (dort) a.suspend(); sortie = a.createGain(); sortie.gain.value = muet ? 0 : .95;
         const c = a.createDynamicsCompressor(); c.threshold.value = -13; c.ratio.value = 5; c.attack.value = .003; c.release.value = .22; sortie.connect(c); c.connect(a.destination);
         for (const k in V) { bus[k] = a.createGain(); bus[k].gain.value = V[k]; } bus.efface = a.createGain(); bus.sous = a.createBiquadFilter(); bus.sous.type = 'lowpass'; bus.sous.frequency.value = 20000; // sous le sable, tout s'étouffe
         bus.mus.connect(bus.efface); bus.efface.connect(bus.sous); bus.amb.connect(bus.sous); bus.sous.connect(sortie); bus.fx.connect(sortie); charge();
@@ -5122,7 +5141,7 @@ const Son = (() => {
     }
     const va = (k, v, tc = .15) => L[k] && L[k].g.gain.setTargetAtTime(v, a.currentTime, tc);
     return {
-        init, joue,
+        init, prepare, joue,
         // v vitesse, alt altitude, sous = enterré, i intensité 0..1, tr = transe, or = force de la tempête
         regle(v, alt, sous, i, tr, or = 0) {
             if (!pret) return; const jeu = i > .02, t = a.currentTime;
@@ -5147,20 +5166,30 @@ const cmd = { dir: 0, bas: false }, touches = {}, souris = { x: 0, actif: false,
 razChemin(e);
 
 // ---- Commandes ----
+// Souris capturée pendant la course : elle ne peut plus sortir de l'écran, et la course démarre au centre
+// (le bouton du menu est à gauche : sans ça, le premier mouvement jetait le ver de ce côté).
+// Si le navigateur refuse la capture, on retombe sur la position du curseur.
+// souris.x est le cap, en mètres sur la piste.
+const ECHELLE = 1.35 * Moteur.LARG, capCurseur = p => borne((p.clientX / innerWidth * 2 - 1) * ECHELLE, -Moteur.LARG, Moteur.LARG); let tPause = 0;
+const verrouille = () => document.pointerLockElement === canvas;
+function capture() { if (tactile || verrouille() || !canvas.requestPointerLock) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+function libere() { if (verrouille()) document.exitPointerLock(); }
+document.addEventListener('pointerlockchange', () => { if (verrouille()) { if (etat !== 'jeu') libere(); } else if (etat === 'jeu') pause(); });
 const GAUCHE = ['ArrowLeft', 'KeyA', 'KeyQ'], DROITE = ['ArrowRight', 'KeyD'], BAS = ['Space', 'ArrowDown', 'KeyS'];
 addEventListener('keydown', k => {
     if (k.target.closest && k.target.closest('button,a') && (k.code === 'Enter' || k.code === 'Space')) return;
     touches[k.code] = true; if ([...GAUCHE, ...DROITE, ...BAS, 'ArrowUp'].includes(k.code)) { k.preventDefault(); if (!BAS.includes(k.code)) souris.actif = false; }
     if (k.repeat) return;
-    if (k.code === 'Escape' || k.code === 'KeyP') etat === 'jeu' ? pause() : etat === 'pause' && reprend();
+    // Échap libère aussi la souris, ce qui met déjà en pause : ne pas reprendre dans la foulée
+    if (k.code === 'Escape' || k.code === 'KeyP') etat === 'jeu' ? pause() : etat === 'pause' && performance.now() - tPause > 300 && reprend();
     if (k.code === 'KeyM') majSon(Son.bascule());
     if ((k.code === 'Enter' || k.code === 'Space') && (etat === 'menu' || (etat === 'fin' && depuis > 1.4))) { touches[k.code] = false; commence(); }
 });
 addEventListener('keyup', k => { touches[k.code] = false; });
-canvas.addEventListener('pointermove', p => { if (p.pointerType === 'mouse') { souris.x = p.clientX / innerWidth * 2 - 1; souris.actif = true; } else if (p.pointerId === doigts.j) doigts.dir = borne((p.clientX - doigts.x0) / 52, -1, 1), manette(p); });
+canvas.addEventListener('pointermove', p => { if (p.pointerType === 'mouse') { if (!verrouille()) souris.x = capCurseur(p); else if (p.movementX) souris.x = Moteur.deplaceCap(e, souris.actif ? souris.x : e.x, p.movementX / innerWidth * 2 * ECHELLE); else return; souris.actif = true; } else if (p.pointerId === doigts.j) doigts.dir = borne((p.clientX - doigts.x0) / 52, -1, 1), manette(p); });
 canvas.addEventListener('pointerdown', p => {
     p.preventDefault(); Son.init();
-    if (p.pointerType === 'mouse') { souris.actif = true; souris.x = p.clientX / innerWidth * 2 - 1; souris.bas = true; return; }
+    if (p.pointerType === 'mouse') { if (!verrouille()) { souris.actif = true; souris.x = capCurseur(p); try { canvas.setPointerCapture(p.pointerId); } catch (_) {} if (etat === 'jeu') capture(); } souris.bas = true; return; }
     if (etat !== 'jeu') return; try { canvas.setPointerCapture(p.pointerId); } catch (_) {}
     if (p.clientX > innerWidth * .58) doigts.b = p.pointerId; else { doigts.j = p.pointerId; doigts.x0 = p.clientX; doigts.y0 = p.clientY; doigts.dir = 0; manette(p); }
     $('plonger').classList.toggle('on', doigts.b !== null);
@@ -5173,7 +5202,7 @@ function lisCommandes() {
     cmd.bas = BAS.some(k => touches[k]) || souris.bas || doigts.b !== null;
     if (doigts.j !== null) cmd.dir = Math.sign(doigts.dir) * Math.pow(Math.abs(doigts.dir), 1.25);
     else if (g || d) cmd.dir = (d ? 1 : 0) - (g ? 1 : 0);
-    else if (souris.actif) cmd.dir = borne((borne(souris.x * 1.35, -1, 1) * Moteur.LARG - e.x) / 11, -1, 1);
+    else if (souris.actif) cmd.dir = Moteur.suitCap(e, souris.x);
     else cmd.dir = 0;
 }
 
@@ -5194,13 +5223,13 @@ function ecran(n) { etat = n; document.body.dataset.etat = n; }
 function commence() {
     Son.init(); parties++; ecrire('wr3d_parties', parties);
     for (const [, o] of objets) scene.remove(o); objets.clear();
-    e = Moteur.creer((Date.now() * 7919) >>> 0); razChemin(e); acc = 0; ralenti = 1; choc = 0; intro = 1; ambVue = 0; epAff = 0; debut = performance.now(); doigts.j = doigts.b = null; doigts.dir = 0; souris.bas = false; camPos.set(e.x + 26, e.y + 9, -e.d - 46);
-    ecran('jeu'); setTimeout(() => etat === 'jeu' && Son.joue('cri', 0, 0, .8), 1500); secret || chercheSecret(); if (document.activeElement) document.activeElement.blur(); majHud();
+    e = Moteur.creer((Date.now() * 7919) >>> 0); razChemin(e); acc = 0; ralenti = 1; choc = 0; intro = 1; ambVue = 0; epAff = 0; debut = performance.now(); doigts.j = doigts.b = null; doigts.dir = 0; souris.bas = souris.actif = false; souris.x = 0; mesT = mesN = lent = 0; camPos.set(e.x + 26, e.y + 9, -e.d - 46);
+    ecran('jeu'); capture(); setTimeout(() => etat === 'jeu' && Son.joue('cri', 0, 0, .8), 1500); secret || chercheSecret(); if (document.activeElement) document.activeElement.blur(); majHud();
 }
-function pause() { ecran('pause'); Son.pause(true); }
-function reprend() { Son.pause(false); avant = 0; ecran('jeu'); }
+function pause() { tPause = performance.now(); ecran('pause'); libere(); Son.pause(true); }
+function reprend() { Son.pause(false); avant = 0; ecran('jeu'); capture(); }
 function termine() {
-    ecran('fin'); depuis = 0; $('fserveur').hidden = true; Son.joue('mort'); const nv = e.score > record; $('fscore').textContent = nf(e.score); $('frecord').textContent = nv ? 'Nouveau record personnel' : 'Ton record : ' + nf(record);
+    ecran('fin'); libere(); depuis = 0; $('fserveur').hidden = true; Son.joue('mort'); const nv = e.score > record; $('fscore').textContent = nf(e.score); $('frecord').textContent = nv ? 'Nouveau record personnel' : 'Ton record : ' + nf(record);
     $('fdetail').innerHTML = [[nf(e.d) + ' m', 'parcourus'], [nf(e.epices), 'épices'], [nf(e.avales), 'machines avalées'], ['×' + e.multMax, 'meilleur multiplicateur']].map(k => `<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
     if (nv) { record = e.score; ecrire('wr3d_record', record); } envoieScore(e.score, Math.round((performance.now() - debut) / 1000));
 }
@@ -5248,7 +5277,7 @@ function evenement(v) {
     case 'jaillit': gerbe(e.x, -e.d - 2, .5 + v.vy / 28, -e.v * .45); secousse = Math.max(secousse, .35); s('jaillit', v.vy / 30); break;
     case 'impact': gerbe(e.x, -e.d - 3, .5 + v.f, -e.v * .5); secousse = Math.max(secousse, .35 + .5 * v.f); s('impact', v.f); break;
     case 'epice': { const y = Moteur.sol(v.x, v.d) + 1.8 + v.alt; eclats(v.x, y, z, 7, C_EPICE, 9, 1.1); comboSon = e.t - epAff < .5 ? comboSon + 1 : 0; epAff = e.t; s('epice', comboSon); break; }
-    case 'eau': eclats(v.x, Moteur.sol(v.x, v.d) + 6, z, 30, C_EAU, 14, 1.3); s('eau'); if (jeu) flotte('Eau de vie +1 crochet', 'eau'); break;
+    case 'eau': eclats(v.x, Moteur.sol(v.x, v.d) + 6, z, 30, C_EAU, 14, 1.3); s('eau'); if (jeu) flotte(v.soin ? 'Eau de vie : +1 crochet' : 'Eau de vie  +' + v.pts, 'eau'); break;
     case 'avale': { const y = Moteur.sol(v.x, v.d) + v.alt, gr = v.type !== 'orni'; explosion(v.x, y, z, gr ? 1.35 : .85, gr ? C_VFUMEE : null); if (gr) for (let i = 0; i < 50; i++) poussiere(v.x + R(7), y + Math.random() * 10, z + R(8), R(14), 4 + Math.random() * 18, R(14) - e.v * .4, 5 + Math.random() * 7, 2 + Math.random() * 1.4, .75, C_VSABLE, 0, 6); eclats(v.x, y, z, 30, C_EPICE, 22, 1.6); secousse = Math.max(secousse, 1.4); if (jeu) { gel = .08; flotte((gr ? 'Moissonneuse engloutie' : 'Ornithoptère gobé') + '  +' + nf(v.pts), 'gros'); } s('avale'); s('explose', 0, .7); if (gr) setTimeout(() => s('cri', 0, .7), 500); break; }
     case 'frole': s('frole'); if (jeu) flotte('Frôlé  +' + v.pts); break;
     case 'franchi': s('franchi'); if (jeu) flotte('Franchi  +' + v.pts); break;
@@ -5343,7 +5372,19 @@ function boucle(t) {
     // Si l'appareil peine, on baisse la définition plutôt que la fluidité
     if (brut > 0 && brut < .3 && etat !== 'pause') { mesT += brut; if (++mesN === 80) { const m = mesT / mesN; mesT = mesN = 0; if (m > .0235) { if (++lent >= 2) { lent = 0; if (qualite > 0) { qualite--; taille(); } else if (!dprF && (devicePixelRatio || 1) >= .75) { dprF = .7; taille(); } } } else lent = 0; } }
 }
+// Préchauffage : la carte graphique prépare chaque matière la première fois qu'elle la dessine. Sans ça,
+// la première course se figeait à chaque nouvel obstacle. On montre donc tout une fois, derrière l'écran d'attente.
+function prechauffe() {
+    const h = axeP[0], faits = [], n0 = { id: 0, d: -h.z + 30, x: h.x, g: 0, r: 5, h: 18, w: 104, alt: 8, t: 1, vx: 0, v: 0, phase: 0 };
+    const types = ['roche', 'roche', 'roche', 'roche', 'echine', 'echine', 'arche', 'faisceau', 'moissonneuse', 'orni', 'orni', 'orni', 'tornade', 'tornade', 'bombe', 'eau'];
+    types.forEach((type, i) => { const o = ombre(FAB[type](Object.assign({}, n0, { g: i % 4 }))); o.userData.type = type; o.position.set(h.x, Moteur.sol(h.x, n0.d) + 3, h.z - 30); scene.add(o); faits.push(o); });
+    const libres = []; scene.traverse(o => { libres.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; });
+    rendu.initTexture(texCorps); rendu.initTexture(texFace); dessine();
+    for (const [o, f, v] of libres) { o.frustumCulled = f; o.visible = v; }
+    for (const o of faits) { scene.remove(o); const t = o.userData.type; if (t === 'orni' || t === 'moissonneuse' || t === 'tornade') (stock[t] = stock[t] || []).push(o); }
+}
 addEventListener('resize', taille); taille(); accueil(); camPos.set(e.x + 20, e.y + 8, -e.d - 25); camera.z0 = -e.d;
+image(0); prechauffe(); setTimeout(() => Son.prepare(true), 300);
 if (window.__BANC) window.__WR3D = { cape: () => { let h = 0, m = -9, eY = cP[1]; for (let k = CX * 3; k < cN * 3; k += 3) { h += cP[k + 1] - eY; m = Math.max(m, cP[k + 1] - eY); } return [h / (cN - CX), m]; }, Son, T, scene, museau, tete, get e() { return e; }, set e(v) { e = v; }, commence, pasJeu, image, dessine, Moteur, ecran, taille, cam, rendu, cmd, get etat() { return etat; }, termine, evenement, qual(q) { qualite = q; taille(); }, sondeCam: () => [camPos.toArray(), axeP[0].toArray()] };
 else requestAnimationFrame(boucle);
 

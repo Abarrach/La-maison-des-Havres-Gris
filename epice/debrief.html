@@ -624,6 +624,7 @@
     <button class="nav-tab" data-view="joueur" onclick="switchView('joueur',event)">Retour joueur</button>
     <!-- Tournois PvP : page à part (epice/tournois.html), rattachée ici plutôt que par une tuile du menu -->
     <a class="nav-tab" href="tournois.html" style="text-decoration:none;">🏆 Tournois PvP</a>
+    <button class="nav-tab" id="tab-partage" data-view="partage" onclick="switchView('partage',event)" style="display:none">Partage</button>
     <button class="nav-tab" id="tab-admin" data-view="admin" onclick="switchView('admin',event)">Admin</button>
   </div>
 </nav>
@@ -1025,6 +1026,17 @@
   Mots-clés : <div class="kw-row"><span class="kw-tag kw-g">FAUCON</span><span class="kw-desc">Binôme A/B se pose et exécute la manœuvre</span></div>
 ============================================================ -->
 
+<!-- ===== VUE PARTAGE : le volontaire désigné par l'organisateur, rien d'autre ===== -->
+<div id="view-partage" class="view">
+  <div class="container-wide">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap">
+      <label class="assign-slot-label" for="partage-sel">Partage de :</label>
+      <select id="partage-sel" class="orga-filter" style="max-width:520px;margin-bottom:0;width:auto" onchange="chargerPartage(this.value)"></select>
+    </div>
+    <div id="partage-builder"></div>
+  </div>
+</div>
+
 <!-- ===== VUE ADMIN ===== -->
 <div id="view-admin" class="view">
   <div class="container-wide">
@@ -1212,7 +1224,15 @@ function _switch(name, tab) {
   else document.querySelector('.nav-tab[data-view="' + name + '"]')?.classList.add('active');
   if (name === 'joueur') renderJoueur();
   if (name === 'orga')   renderOrga();
-  if (name === 'admin')  renderAdmin();
+  // La grille du partage s'affiche dans deux vues : on vide l'autre, ses identifiants
+  // (#presence-note…) seraient en double.
+  if (partageSeul !== (name === 'partage')) {
+    partageSeul = name === 'partage';
+    document.getElementById(partageSeul ? 'assign-builder' : 'partage-builder').innerHTML = '';
+    currentAssignSid = null;
+  }
+  if (name === 'admin')  { renderAdmin(); if (!currentAssignSid && document.getElementById('atab-assign').classList.contains('active')) loadAssignBuilder(); }
+  if (name === 'partage') renderPartage();
   if (name === 'sop')    renderSop();
   history.replaceState(null, '', '#' + name);
 }
@@ -2028,6 +2048,13 @@ let currentParts    = null;
 // écrase l'écran : sans ce drapeau, un clic malheureux effacerait vingt corrections
 // faites à la main, en silence.
 let presenceModifiee = false;
+// Réponses au sondage Discord du partage (id → sable | melange | don), lues au serveur.
+let currentSondage = {};
+// Vrai dans la vue « Partage » du volontaire : le bloc de présence y est seul à l'écran.
+let partageSeul = false;
+// Parts égales (soirée) ou au prorata de la présence (rally) : décidé par le serveur.
+let partEgal = false;
+let mesPartages = [];
 
 // Libellés courts des postes. Défini ici et non dans rosterPop : la grille des créneaux
 // s'en sert aussi, et un catalogue en deux exemplaires finit toujours par diverger
@@ -2135,6 +2162,12 @@ async function loadAssignBuilder() {
     if (actions) actions.style.display = 'none';
     currentAssignSid = null; currentCompo = null; currentCompos = {}; currentCreneau = 0;
     currentPresence = null; currentParts = null;
+    await majOngletPartage();
+    // Un organisateur ne voit ici que SES sorties : le partage confié par un autre est ailleurs.
+    if (mesPartages.length) {
+      box.innerHTML = `<div class="empty">Tu n'as pas de sortie à toi à assigner, mais on t'a confié un partage :<br><strong>${mesPartages.map(s => esc(s.titre)).join(', ')}</strong><br><button class="btn btn-accent" style="margin-top:.8rem" onclick="switchView('partage')">🌾 Ouvrir le partage</button></div>`;
+      return;
+    }
     box.innerHTML = '<div class="empty">Aucune sortie ouverte à assigner.<br>Crée une soirée (ou attends qu\'une te soit attribuée).<br><span style="font-size:.78rem">(les compos clôturées se consultent dans l\'Historique)</span></div>';
     return;
   }
@@ -2186,6 +2219,8 @@ async function loadAssignSortie(sid) {
     currentCompo = currentCompos[0];
     currentPresence = (data.sortie.presence && typeof data.sortie.presence === 'object')
       ? JSON.parse(JSON.stringify(data.sortie.presence)) : null;
+    currentSondage = Object.assign({}, data.sortie.sondage);
+    partEgal = !!data.sortie.egal;
     // Calcul déjà enregistré : on l'affiche tel quel. Sans ça, chacun devait recliquer
     // « Enregistrer et calculer » pour voir un résultat que quelqu'un avait déjà établi.
     currentParts = data.parts || null;
@@ -2438,6 +2473,101 @@ function majVolume(v) {
   presenceModifiee = true;
 }
 
+// Le calcul n'en dépend pas : les parts affichées restent bonnes.
+function majPrecisions(v) { currentPresence.precisions = v; presenceModifiee = true; }
+
+// Images jointes aux précisions : réduites ici, envoyées une par une, enregistrées aussitôt.
+const PART_IMAGES = 2;
+function reduireImage(fichier, max = 1280) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(fichier), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      ok(cv.toDataURL('image/jpeg', .8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(); };
+    img.src = url;
+  });
+}
+async function ajouterImages(fichiers) {
+  const dit = t => { const n = document.getElementById('presence-note'); if (n) n.textContent = t; };
+  const sid = currentAssignSid, l = [...fichiers].filter(f => f.type.startsWith('image/'));
+  if (!l.length) return;
+  let msg = '';
+  for (const f of l) {
+    if ((currentPresence.images || []).length >= PART_IMAGES) { msg = `${PART_IMAGES} images au plus : les autres n'ont pas été ajoutées.`; break; }
+    dit("Envoi de l'image…");
+    let b64;
+    try { b64 = await reduireImage(f); } catch { msg = 'Image illisible : ' + (f.name || 'collée'); continue; }
+    try {
+      const r = await apiPost('partage_image', { sid, image: b64 });
+      if (sid !== currentAssignSid) return;   // on a changé de sortie pendant l'envoi
+      if (r.ok) { currentPresence.images = r.images; msg = '✓ Image enregistrée'; } else msg = 'Erreur : ' + r.error;
+    } catch { msg = "L'image n'est pas passée (connexion, ou trop lourde)."; }
+  }
+  renderAssignBuilder();
+  dit(msg);
+}
+async function retirerImage(image) {
+  let msg;
+  try {
+    const r = await apiPost('partage_image_retirer', { sid: currentAssignSid, image });
+    if (r.ok) currentPresence.images = r.images;
+    msg = r.ok ? '✓ Image retirée' : 'Erreur : ' + r.error;
+  } catch { msg = 'Erreur de connexion.'; }
+  renderAssignBuilder();
+  document.getElementById('presence-note').textContent = msg;
+}
+function collerImages(e) {
+  const l = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith('image/'));
+  if (l.length) { e.preventDefault(); ajouterImages(l); }
+}
+function renderImagesPart() {
+  const l = currentPresence.images || [];
+  return `<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.5rem">
+    ${l.map(i => `<span style="position:relative;display:inline-block"><img src="../${escAttr(i)}" alt="Image jointe au partage" style="height:84px;max-width:160px;object-fit:cover;border:1px solid var(--accent-dim);display:block">
+      <button class="btn-mini btn-mini-del" style="position:absolute;top:3px;right:3px;background:#160f0a" onclick="retirerImage('${escAttr(i)}')" aria-label="Retirer cette image" data-tip="Retirer cette image">✕</button></span>`).join('')}
+    ${l.length < PART_IMAGES ? `<button class="btn-mini btn-mini-add" onclick="document.getElementById('part-fichier').click()">📷 Ajouter une image</button>
+      <input type="file" id="part-fichier" accept="image/*" multiple hidden onchange="ajouterImages(this.files)">
+      <span class="cren-barre-txt">${PART_IMAGES} au plus, ou colle une capture dans le texte (Ctrl+V).</span>` : ''}</div>`;
+}
+
+// Forme de la part : la correction faite ici, sinon la réponse au sondage, sinon du sable.
+const PART_LIB = { sable: '🏜️ Sable', melange: '🟠 Mélange', don: '🎁 Donne' };
+function choixPart(id) { return (currentPresence.choix || {})[id] || currentSondage[id] || 'sable'; }
+// Sondage posté, mais ni réponse de ce joueur, ni choix fait ici à sa place.
+function sansReponse(id) { return Object.keys(currentSondage).length > 0 && !currentSondage[id] && !(currentPresence.choix || {})[id]; }
+function majChoix(id, c) {
+  const x = Object.assign({}, currentPresence.choix);
+  // Revenir à la réponse du sondage retire la correction : un vote ultérieur comptera.
+  // Sans réponse, choisir « Sable » reste un choix : le joueur l'a dit de vive voix, par exemple.
+  if (c === (currentSondage[id] || (Object.keys(currentSondage).length ? '' : 'sable'))) delete x[id]; else x[id] = c;
+  currentPresence.choix = x;
+  currentParts = null;
+  presenceModifiee = true;
+  renderAssignBuilder();
+}
+
+// Un inscrit que le relevé n'a pas vu (pas en vocal, autre salon) : présent partout, puis
+// on décoche. Le serveur reprend son nom dans les inscriptions.
+function ajouterPresent(id) {
+  const su = currentSignups.find(s => String(s.id) === String(id));
+  if (!su) return;
+  currentPresence.noms = Object.assign({}, currentPresence.noms, { [id]: su.name });
+  Object.keys(currentPresence.ticks).forEach(k => {
+    const t = currentPresence.ticks[k] || [];
+    if (!t.map(String).includes(String(id))) t.push(String(id));
+    currentPresence.ticks[k] = t;
+  });
+  currentParts = null;
+  presenceModifiee = true;
+  renderAssignBuilder();
+}
+
 // Relit le relevé depuis le serveur SANS recharger la page. Recharger renverrait sur la
 // sortie « vedette » — au petit matin, le rally du jour et non celle qu'on regardait.
 async function actualiserPresence() {
@@ -2445,7 +2575,7 @@ async function actualiserPresence() {
   if (presenceModifiee && !(await uiConfirm(
         'Des corrections ne sont pas enregistrées. Recharger le relevé depuis le serveur les remplacera par la version enregistrée. Continuer ?',
         { title: 'Actualiser le relevé', okLabel: 'Recharger', danger: true }))) return;
-  await loadAssignSortie(currentAssignSid);
+  await (partageSeul ? chargerPartage : loadAssignSortie)(currentAssignSid);
   const note = document.getElementById('presence-note');
   if (note) note.textContent = 'Relevé actualisé à ' + new Date().toLocaleTimeString('fr-FR');
 }
@@ -2458,28 +2588,99 @@ async function calculerParts() {
       sid: currentAssignSid,
       ticks: currentPresence.ticks,
       volume: currentPresence.volume || 0,
+      choix: currentPresence.choix || {},
+      precisions: currentPresence.precisions || '',
     });
     if (!r.ok) { note.textContent = 'Erreur : ' + r.error; return; }
     currentParts = r.parts;
+    currentSondage = Object.assign({}, r.sondage);
     presenceModifiee = false;
     const msg = currentParts.volume > 0
-      ? `✓ Enregistré — ${currentParts.total_points} points, ${currentParts.par_point} par point.`
-      : '✓ Relevé enregistré. Saisis le volume récolté pour obtenir les parts.';
+      ? (partEgal ? `✓ Enregistré — ${currentParts.total_points} parts égales.` : `✓ Enregistré — ${currentParts.total_points} points, ${currentParts.par_point} par point.`)
+      : '✓ Relevé enregistré. Saisis la récolte pour obtenir les parts.';
     renderAssignBuilder();
-    document.getElementById('presence-note').textContent = msg;
+    document.getElementById('presence-note').textContent = msg
+      + (currentPresence.post && currentParts.volume > 0 ? ' Le post Discord n\'a pas changé : clique « Mettre à jour le post Discord ».' : '');
   } catch { note.textContent = 'Erreur de connexion.'; }
 }
 
 async function publierParts() {
   if (!currentParts || !currentParts.volume) { uiAlert('Calcule les parts avant de publier.'); return; }
-  if (!(await uiConfirm('Publier la répartition dans le canal Discord de la sortie ? Le message part tel quel ; en cas d’erreur il faudra le supprimer sur Discord.',
-        { title: 'Publier la répartition', okLabel: 'Publier' }))) return;
+  const maj = !!currentPresence.post;
+  if (!(await uiConfirm(maj
+        ? 'Corriger le post déjà publié sur Discord, texte et images ? Discord ne prévient personne d’une modification : si les parts changent beaucoup, dis-le dans le salon.'
+        : 'Publier la répartition dans le canal Discord de la sortie ? Tu pourras corriger le post ensuite.',
+        { title: maj ? 'Mettre à jour le post Discord' : 'Publier la répartition', okLabel: maj ? 'Mettre à jour' : 'Publier' }))) return;
   const note = document.getElementById('presence-note');
-  note.textContent = 'Publication…';
+  note.textContent = maj ? 'Mise à jour…' : 'Publication…';
   try {
-    const r = await apiPost('publish_shares', { sid: currentAssignSid });
-    note.textContent = r.ok ? '✓ ' + r.message : 'Erreur : ' + r.error;
-    if (r.ok && currentPresence) currentPresence.publie = new Date().toISOString();
+    const r = await apiPost('publish_shares', { sid: currentAssignSid, precisions: currentPresence.precisions || '' });
+    if (r.ok && currentPresence) {
+      currentPresence.publie = new Date().toISOString(); currentPresence.post = r.post; presenceModifiee = false;
+      renderAssignBuilder();             // le bouton devient « Mettre à jour le post Discord »
+    }
+    document.getElementById('presence-note').textContent = r.ok ? '✓ ' + r.message : 'Erreur : ' + r.error;
+  } catch { note.textContent = 'Erreur de connexion.'; }
+}
+
+// ---- Vue du volontaire ----
+// L'onglet suit les désignations sans rechargement : relu au chargement, à chaque retour sur
+// la page et à l'ouverture d'Assignation.
+async function majOngletPartage() {
+  try { const r = await apiGet('partages'); if (r.ok) mesPartages = r.sorties; } catch {}
+  document.getElementById('tab-partage').style.display = mesPartages.length || partageSeul ? '' : 'none';
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) majOngletPartage(); });
+
+async function renderPartage() {
+  const sel = document.getElementById('partage-sel');
+  try { const r = await apiGet('partages'); mesPartages = r.ok ? r.sorties : []; } catch { mesPartages = []; }
+  if (!mesPartages.length) {
+    sel.innerHTML = '';
+    document.getElementById('partage-builder').innerHTML = '<div class="empty">Aucun partage ne t\'est confié.</div>';
+    return;
+  }
+  sel.innerHTML = mesPartages.map(s => `<option value="${escAttr(s.id)}">${esc(s.titre)} — ${esc(s.date)}</option>`).join('');
+  await chargerPartage(mesPartages[0].id);
+}
+
+async function chargerPartage(sid) {
+  const box = document.getElementById('partage-builder');
+  try {
+    const r = await (await fetch(`${API}?action=partage_charger&sid=${encodeURIComponent(sid)}`)).json();
+    if (!r.ok) { box.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+    currentAssignSid = sid;
+    currentPresence = r.presence;
+    currentSignups = r.signups;
+    currentSondage = Object.assign({}, r.sondage);
+    partEgal = !!r.egal;
+    currentParts = r.parts;
+    presenceModifiee = false;
+    renderAssignBuilder();
+  } catch { box.innerHTML = '<div class="empty">Erreur de connexion.</div>'; }
+}
+
+// ---- Côté organisateur : à qui confier le partage ----
+function renderPartageur() {
+  const par = currentSortie.partage_par || {}, noms = Object.assign({}, (currentPresence || {}).noms);
+  currentSignups.forEach(s => { if (s.id && s.statut !== 'absent') noms[s.id] = s.name; });
+  if (par.id) noms[par.id] = par.name;
+  const ids = Object.keys(noms).sort((a, b) => String(noms[a]).localeCompare(String(noms[b]), 'fr'));
+  if (!ids.length) return '';
+  return `<div class="assign-group"><div class="assign-group-head"><span class="assign-group-title">🤝 Qui fait le partage ?</span></div>
+    <div class="assign-hint">Un volontaire peut corriger la présence, saisir la récolte et publier les parts de cette sortie, depuis l'onglet « Partage » de cette page. Il ne voit ni la compo ni les retours. Préviens-le : le site ne lui envoie rien.</div>
+    <select class="champ-sombre" aria-label="Volontaire du partage" onchange="choisirPartageur(this.value)">
+      <option value="">Moi (organisateur)</option>${ids.map(i => `<option value="${escAttr(i)}" ${i === par.id ? 'selected' : ''}>${esc(noms[i])}</option>`).join('')}</select>
+    <span id="partageur-note" class="cren-barre-txt" style="margin-left:.6rem"></span></div>`;
+}
+
+async function choisirPartageur(id) {
+  const note = document.getElementById('partageur-note');
+  try {
+    const r = await apiPost('set_partageur', { sid: currentAssignSid, id });
+    if (r.ok) currentSortie.partage_par = r.partage_par;
+    note.textContent = !r.ok ? 'Erreur : ' + r.error : r.relie === false
+      ? '⚠ Enregistré, mais aucun compte du site n\'est relié à son Discord : il doit se connecter une fois au site avec Discord.' : '✓ Enregistré';
   } catch { note.textContent = 'Erreur de connexion.'; }
 }
 
@@ -2520,35 +2721,43 @@ function renderPresenceBlock() {
       Le premier relevé a lieu <strong>dans la demi-heure qui suit l'heure de début prévue</strong> de la sortie — et seulement si quelqu'un se trouve déjà dans le salon vocal. Avant cela, ce bloc n'existe pas : c'est normal, il n'y a rien à afficher. Rien n'est relevé non plus après l'heure de fin ; si la sortie déborde, allonge sa durée sur Discord <em>avant</em> qu'elle ne se termine.
 
       <span class="aide-titre">Pendant la sortie</span>
-      Le bot relève <strong>le salon vocal surveillé</strong> toutes les 30 minutes. Une présence relevée = <strong>1 point</strong>. Personne n'a rien à faire, mais il faut le dire au groupe :
+      Le bot relève <strong>le salon vocal surveillé</strong> toutes les 30 minutes. ${partEgal ? 'Être relevé <strong>une seule fois</strong> suffit pour avoir une part entière.' : 'Une présence relevée = <strong>1 point</strong>.'} Personne n'a rien à faire, mais il faut le dire au groupe :
       <ul>
         <li>on <strong>entre</strong> dans le salon en arrivant sur zone, on en <strong>sort</strong> en partant ;</li>
-        <li>rester connecté après avoir fini continue de marquer des points ;</li>
-        <li>à la fin, tout le monde remonte ailleurs, sinon le relevé continue.</li>
+        ${partEgal ? '' : `<li>rester connecté après avoir fini continue de marquer des points ;</li>
+        <li>à la fin, tout le monde remonte ailleurs, sinon le relevé continue.</li>`}
       </ul>
       <span class="aide-titre">Une fois la sortie terminée</span>
       <ol>
         <li><strong>Corrige la grille.</strong> Un clic sur une case ajoute ou retire la présence. La croix en fin de ligne retire quelqu'un de <em>tout</em> le relevé — le visiteur venu dire bonjour.</li>
         <li><strong>La sortie a dépassé son horaire ?</strong> « ＋ Une demi-heure de plus » en ajoute une à la fin, avec les mêmes présents que la précédente ; décoche ensuite ceux qui étaient partis. Inutile donc de déclarer une sortie à rallonge par précaution. Une colonne entièrement décochée disparaît à l'enregistrement.</li>
-        <li><strong>Saisis le volume total</strong> récolté (sable épicé).</li>
+        <li><strong>Vérifie la forme de chaque part</strong> : sable, mélange ou part donnée. Elle vient du sondage posté sur Discord 10 minutes avant la fin ; sans réponse, la case indique « ❔ Pas répondu » et la part est comptée en sable.</li>
+        <li><strong>Saisis la récolte</strong> : tout le sable épicé de la soirée, y compris celui déjà raffiné.</li>
+        <li><strong>Ajoute tes précisions</strong> si besoin : où et quand venir chercher sa part, avec deux images au plus (une carte, une capture). Elles partent avec le message.</li>
         <li><strong>Enregistrer et calculer</strong> : le partage s'affiche juste en dessous.</li>
-        <li><strong>Publier sur Discord</strong> : le tableau part dans le salon prévu. Relis avant, le message est définitif.</li>
+        <li><strong>Publier sur Discord</strong> : le partage part dans le salon prévu. Une erreur ensuite ? Corrige, « Enregistrer et calculer », puis <strong>Mettre à jour le post Discord</strong> : le même message est corrigé, sans doublon.</li>
       </ol>
       Pour suivre le remplissage en cours de journée, utilise <strong>⟳ Actualiser</strong> plutôt que de recharger la page : un rechargement revient sur la sortie du jour, pas forcément sur celle que tu regardais.
       <span class="aide-titre">Le calcul</span>
-      Récolte ÷ total des points = <strong>la valeur d'un point</strong>. Chacun touche ses points × cette valeur.
-      Elle ne dépend donc <em>pas</em> du nombre de participants : venir une heure vaut toujours deux points, que vous soyez cinq ou vingt-cinq.
-      Les parts sont arrondies à la centaine inférieure — le raffinage consomme par lots de 100, et une part de 7 437 laisserait 37 unités inutilisables. Le reliquat retourne au pot commun.
+      ${partEgal ? 'Récolte ÷ nombre de joueurs : <strong>la même part pour tous</strong>, même arrivé en cours de soirée. Seuls les rallys (6 h et plus) se partagent au temps de présence.'
+        : `Récolte ÷ total des points = <strong>la valeur d'un point</strong>. Chacun touche ses points × cette valeur.
+      Elle ne dépend donc <em>pas</em> du nombre de participants : venir une heure vaut toujours deux points, que vous soyez cinq ou vingt-cinq.`}
+      ${partEgal ? '' : 'Tout est distribué, sans reste. '}Une part donnée est répartie entre les autres.
+      Une part en mélange est raffinée par lots de 7 500 sable (bonus de 25 %) : chaque lot donne 200 mélange, plus 30 % de l'artisan, soit <strong>260</strong>. Un lot entamé compte pour un lot entier à partir d'un seuil réglé sur le serveur (0,4 par défaut) ; en dessous, il n'est pas compté.
     </div></details>
     <div class="assign-hint"><strong>Rien n'est enregistré tant que tu n'as pas cliqué « Enregistrer et calculer ».</strong></div>
     <div class="cren-wrap"><table class="cren-grid${serre ? ' cren-serre' : ''}">
     <thead><tr><th class="cren-nom">Joueur</th>`;
-  h += `<th>Points</th>`;
+  h += `${partEgal ? '' : '<th>Points</th>'}<th>Part en</th>`;
   cles.forEach((k, i) => { h += `<th title="${escAttr(heure(k))}">${esc(entete(k, cles[i - 1]))}</th>`; });
   h += `<th></th></tr></thead><tbody>`;
 
   gens.forEach(id => {
-    h += `<tr><td class="cren-nom">${esc(noms[id])}</td><td class="cren-pts"><strong>${pts[id]}</strong></td>`;
+    h += `<tr><td class="cren-nom">${esc(noms[id])}</td>${partEgal ? '' : `<td class="cren-pts"><strong>${pts[id]}</strong></td>`}
+      <td><select class="champ-sombre" style="padding:.15rem .3rem${sansReponse(id) ? ';border:1px dashed var(--accent);color:var(--accent);font-style:italic' : ''}" aria-label="Forme de la part de ${escAttr(noms[id])}" onchange="majChoix('${escAttr(id)}',this.value)"
+        data-tip="${(currentPresence.choix || {})[id] ? 'Corrigé ici' : currentSondage[id] ? 'Réponse au sondage' : 'Pas de réponse au sondage : compté en sable'}">${
+        Object.keys(currentSondage).length && !currentSondage[id] ? `<option value="" ${sansReponse(id) ? 'selected' : ''}>❔ Pas répondu (sable)</option>` : ''}${
+        Object.keys(PART_LIB).map(c => `<option value="${c}" ${c === choixPart(id) && !sansReponse(id) ? 'selected' : ''}>${PART_LIB[c]}</option>`).join('')}</select></td>`;
     cles.forEach(k => {
       const la = (currentPresence.ticks[k] || []).map(String).indexOf(String(id)) !== -1;
       h += `<td class="${la ? 'cren-on' : 'cren-off'} cren-clic" onclick="basculerPresence('${escAttr(id)}','${escAttr(k)}')"
@@ -2563,14 +2772,22 @@ function renderPresenceBlock() {
               data-tip="Ajoute une demi-heure après ${escAttr(heure(cles[cles.length - 1]))}, avec les mêmes présents">＋ Une demi-heure de plus</button>
       <span class="cren-barre-txt">La sortie a débordé ? Ajoute autant de demi-heures que nécessaire, puis décoche ceux qui étaient déjà partis. Une colonne entièrement décochée disparaît à l'enregistrement.</span>
     </div>
+    ${(() => {
+      const l = currentSignups.filter(s => s.id && !(pts[s.id] > 0));
+      return l.length ? `<div style="margin-top:.6rem"><select class="champ-sombre" aria-label="Ajouter un inscrit au partage" onchange="if (this.value) ajouterPresent(this.value)">
+        <option value="">＋ Ajouter un inscrit absent du relevé…</option>${l.map(s => `<option value="${escAttr(s.id)}">${esc(s.name)}</option>`).join('')}</select></div>` : '';
+    })()}
+    <label class="cren-barre-txt" style="display:block;margin-top:.8rem">Précisions pour récupérer les parts (facultatif, publiées avec le partage)
+      <textarea maxlength="400" rows="2" style="margin-top:.35rem;min-height:56px" placeholder="ex. Rendez-vous à ma base en E5, demain à partir de 21 h" oninput="majPrecisions(this.value)" onpaste="collerImages(event)">${esc(currentPresence.precisions || '')}</textarea></label>
+    ${renderImagesPart()}
     <div class="cren-barre">
-      <span class="cren-barre-txt">Volume récolté (sable épicé)
+      <label class="cren-barre-txt">Récolte totale (sable épicé)
         <input type="number" min="0" step="100" class="champ-sombre" style="width:150px;margin-left:.5rem"
-               value="${currentPresence.volume || ''}" placeholder="ex. 100000" oninput="majVolume(this.value)"></span>
+               value="${currentPresence.volume || ''}" placeholder="ex. 100000" oninput="majVolume(this.value)"></label>
       <span style="display:flex;gap:.5rem;flex-wrap:wrap">
         <button class="btn" onclick="actualiserPresence()" data-tip="Relire le relevé depuis le serveur, sans recharger la page">⟳ Actualiser</button>
         <button class="btn btn-outline" onclick="calculerParts()">💾 Enregistrer et calculer</button>
-        <button class="btn btn-accent" onclick="publierParts()" ${currentParts && currentParts.volume ? '' : 'disabled'}>📣 Publier sur Discord</button>
+        <button class="btn btn-accent" onclick="publierParts()" ${currentParts && currentParts.volume ? '' : 'disabled'}>${currentPresence.post ? '🔁 Mettre à jour le post Discord' : '📣 Publier sur Discord'}</button>
       </span>
     </div>
     <div id="presence-note" style="font-size:.72rem;color:var(--text-faint);margin-top:.5rem"></div>`;
@@ -2581,20 +2798,25 @@ function renderPresenceBlock() {
       return ent.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (dec ? ',' + dec : '');
     };
     h += `<div class="assign-sub-head">Parts calculées</div>
-      <div class="assign-sub-hint">Récolte de <strong>${nb(currentParts.volume)}</strong> · ${currentParts.total_points} points au total · <strong>${nb(currentParts.par_point)}</strong> par point.
-      Parts arrondies à la centaine inférieure (le raffinage consomme par lots de 100)${
-        currentParts.reliquat > 0 ? ` ; il reste <strong>${nb(currentParts.reliquat)}</strong> au pot commun` : ''}.</div>
+      <div class="assign-sub-hint">Récolte de <strong>${nb(currentParts.volume)}</strong> sable · ${partEgal ? `<strong>${currentParts.total_points}</strong> parts égales` : `${currentParts.total_points} points au total · <strong>${nb(currentParts.par_point)}</strong> par point`}.
+      <br>À distribuer : <strong>${nb(currentParts.a_sable)}</strong> sable et <strong>${nb(currentParts.a_melange)}</strong> mélange${
+        currentParts.a_raffiner > 0 ? ` (<strong>${nb(currentParts.a_raffiner)}</strong> sable à raffiner)` : ''}.</div>
       <table class="cren-grid parts-table"><thead><tr>
-        <th class="cren-nom">Joueur</th><th>Points</th><th>Part</th></tr></thead><tbody>`;
+        <th class="cren-nom">Joueur</th>${partEgal ? '' : '<th>Points</th>'}<th>Mélange</th><th>Sable</th></tr></thead><tbody>`;
     currentParts.lignes.forEach(l => {
       // Volontairement HORS de .cren-wrap : ce tableau-là doit tenir dans une capture
       // d'écran sans barre de défilement, c'est lui qu'on poste pour justifier le partage.
       // Quatre colonnes y suffisent — le détail demi-heure par demi-heure reste au-dessus,
       // dans la grille corrigeable.
-      h += `<tr><td class="cren-nom">${esc(l.nom)}</td><td>${l.points}</td>
-            <td class="cren-on">${nb(l.part)}</td></tr>`;
+      h += `<tr><td class="cren-nom">${esc(l.nom)}</td>${partEgal ? '' : `<td>${l.points}</td>`}
+            <td class="cren-on">${l.melange ? nb(l.melange) : '-'}</td><td class="cren-on">${l.choix === 'don' ? 'donnée' : nb(l.sable)}</td></tr>`;
     });
     h += `</tbody></table>`;
+    if ((currentParts.groupes || []).length) {
+      h += `<div class="assign-sub-head">Pour venir chercher sa part</div>` + currentParts.groupes.map(g =>
+        `<div class="assign-sub-hint">${g.melange ? '🟠 Part en mélange' : '🏜️ Part en sable'} : ${esc(g.transport.piles)} = <strong>${nb(g.transport.volume)}</strong> de volume.
+         <br>🚁 ${esc(g.transport.conseil)}.</div>`).join('');
+    }
   }
 
   return h + `</div>`;
@@ -2627,6 +2849,11 @@ async function recopierCreneauPrecedent() {
 }
 
 function renderAssignBuilder() {
+  if (partageSeul) {
+    document.getElementById('partage-builder').innerHTML = renderPresenceBlock()
+      || '<div class="empty">Pas encore de présence relevée.<br>La grille apparaît dans la demi-heure qui suit le début de la sortie.</div>';
+    return;
+  }
   // La durée a pu être raccourcie depuis : ne pas rester sur un créneau disparu. À faire
   // AVANT de figer `c`, sinon le builder rendrait la compo du créneau qu'on vient de
   // quitter pendant que la grille en surligne un autre.
@@ -2641,7 +2868,7 @@ function renderAssignBuilder() {
   // conditionne toutes les affectations en dessous. Vide (chaîne '') hors rally.
   h += renderCreneauxGrid();
   // Puis le relevé de présence, s'il y en a un. Chaîne vide tant que le cron n'a rien noté.
-  h += renderPresenceBlock();
+  h += renderPartageur() + renderPresenceBlock();
 
   // Commandement
   h += `<div class="assign-group">
@@ -3449,13 +3676,14 @@ function escAttr(s) { if (!s) return ''; return s.replace(/&/g,'&amp;').replace(
   } catch {}
   const at = document.getElementById('tab-admin');
   if (at && !meInfo.can_organize) at.style.display = 'none'; // onglet Admin masqué aux non-organisateurs
+  await majOngletPartage();
   const so = document.getElementById('subtab-orga');
   if (so && meInfo.role === 'admin') so.style.display = ''; // gestion des organisateurs réservée aux admins
 
   // Ouvre directement l'onglet ciblé par l'URL (ex: debrief.html#joueur), sinon Organisation par défaut
-  const validViews = ['orga', 'sop', 'joueur', 'admin'];
+  const validViews = ['orga', 'sop', 'joueur', 'admin', 'partage'];
   let target = (location.hash || '').replace('#', '');
-  if (!validViews.includes(target) || (target === 'admin' && !meInfo.can_organize)) target = 'orga';
+  if (!validViews.includes(target) || (target === 'admin' && !meInfo.can_organize) || (target === 'partage' && !mesPartages.length)) target = 'orga';
   _switch(target);
 })();
 </script>

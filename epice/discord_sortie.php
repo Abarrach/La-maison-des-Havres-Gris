@@ -580,6 +580,7 @@ if ($type === 3) {
     if (strpos($cid, 'delok:') === 0)    { handle_delete_confirm($body, substr($cid, 6)); }
     if (strpos($cid, 'del:') === 0)      { handle_delete($body, substr($cid, 4)); }
     if (strpos($cid, 'ouvrir:') === 0)   { handle_ouvrir($body, substr($cid, 7)); }
+    if (strpos($cid, 'part:') === 0)     { handle_part($body, substr($cid, 5)); }
     respond_message("Action inconnue.", true);
 }
 
@@ -1984,6 +1985,35 @@ function handle_ouvrir($body, $sid) {
     if (empty($CFG['activite_sorties'])) respond_message("L'interface des sorties n'est pas activée sur ce serveur.", true);
     if (!find_sortie($sid)) respond_message("Cette activité n'existe plus.", true);
     activite_lancer($body, 'voir', (string)$sid);
+}
+
+// Sondage du partage (cf. partage_sondage.php) : « part:<choix>:<id de sortie> ». Routé par
+// le filet « :sortie_<n> » de discord_interactions.php. La réponse redessine le message
+// (noms à jour), puis un mot privé confirme à la personne ce qui est retenu.
+function handle_part($body, $args) {
+    require_once __DIR__ . '/partage_sondage.php';
+    [$choix, $sid] = array_pad(explode(':', (string)$args, 2), 2, '');
+    $s = find_sortie($sid);
+    if (!$s || !array_key_exists($choix, PART_CHOIX)) respond_message("Cette activité n'existe plus.", true);
+    if (!empty($s['presence']['publie'])) respond_message("Le partage est déjà publié. Vois avec l'organisateur pour changer ta part.", true);
+    $tous = part_voter((string)$sid, (string)interaction_user($body)['id'], $choix, interaction_user($body)['name']);
+    if ($tous === null) { dlog('handle_part : partage_choix.json inaccessible (droits ?)'); respond_message("Réponse non enregistrée. Réessaie dans quelques secondes.", true); }
+    echo json_encode(['type' => 7, 'data' => part_message($s, $tous)], JSON_UNESCAPED_UNICODE);
+    while (ob_get_level() > 0) ob_end_flush();
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    $app = (string)($body['application_id'] ?? ''); $jeton = (string)($body['token'] ?? '');
+    if ($app === '' || $jeton === '' || !function_exists('curl_init')) exit;
+    $ch = curl_init("https://discord.com/api/v10/webhooks/{$app}/{$jeton}");
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode(['flags' => 64, 'content' => '✅ Noté : ' . PART_CHOIX[$choix][0] . ' **' . PART_CHOIX[$choix][1] . '**.'], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT        => 5,
+    ]);
+    curl_exec($ch); curl_close($ch);
+    exit;
 }
 
 // Réécrit l'encart d'une sortie hors interaction (changement venu de l'Activité).

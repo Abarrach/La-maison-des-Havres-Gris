@@ -1293,7 +1293,7 @@ Une journée de 8 h n'a pas une composition, elle en a quatre : c'est le sens m�
 >
 > **Ce que la journée a appris** : une panne qui ne se signale que dans un fichier journal n'est pas signalée. L'alerte Discord en cas d'échec du relevé reste à faire, et elle aurait fait gagner huit heures.
 
-Sur une sortie longue, la récolte ne se partage plus à parts égales : **un relevé toutes les 30 minutes dans le salon vocal, présent = 1 point**, et la récolte se divise par le total des points. La valeur d'un point est donc indifférente au nombre de participants — propriété nécessaire quand l'effectif change à chaque demi-heure, et c'est elle qu'on a promise à la guilde.
+Sur une sortie longue (**6 h et plus** ; une soirée ordinaire reste à parts égales, cf. « Partage de la soirée épice »), la récolte ne se partage plus à parts égales : **un relevé toutes les 30 minutes dans le salon vocal, présent = 1 point**, et la récolte se divise par le total des points. La valeur d'un point est donc indifférente au nombre de participants — propriété nécessaire quand l'effectif change à chaque demi-heure, et c'est elle qu'on a promise à la guilde.
 
 - **`epice/rally_presence.php`** — cron toutes les 30 min. Pour chaque sortie **ouverte dont la fenêtre horaire couvre l'instant**, il note qui est dans le salon vocal et enregistre un tick (`presence.ticks["2026-09-26T08:30"] = [ids]`).
 - ⚠ **Pourquoi c'est si contourné** : notre bot est un endpoint HTTP d'interactions, **pas** un bot connecté à la gateway — aucun événement temps réel, donc impossible d'« écouter » les entrées/sorties du salon. Et Discord n'expose en REST que l'état vocal d'**un** utilisateur (`GET /guilds/{g}/voice-states/{u}`), jamais la liste des occupants d'un salon. Il faut donc une liste de candidats et les interroger un par un.
@@ -1301,7 +1301,7 @@ Sur une sortie longue, la récolte ne se partage plus à parts égales : **un re
 - **Le fichier est relu SOUS VERROU** avant écriture : `debriefs.json` est partagé avec le site et le bot, réécrire la copie chargée trente secondes plus tôt effacerait une inscription arrivée entre-temps.
 - **Écran d'admin** (onglet Assignation, sous la grille des créneaux) : grille joueurs × demi-heures, **cliquable pour corriger**, bouton ✕ pour retirer un visiteur, saisie du volume, calcul, puis publication Discord. Colonne Points en 2ᵉ position et colonne Joueur en `position:sticky` — avec 16 demi-heures le tableau défile, et ce sont les deux colonnes qu'on ne doit jamais perdre.
 - ⚠ **Le navigateur ne calcule JAMAIS les parts.** Il envoie la grille corrigée, le serveur renvoie les parts (`parts_presence()` dans `data-api.php`). C'est le seul chiffre du portail qui se traduit en ressources dans une poche : il n'existe qu'à un endroit, et l'écran comme le message Discord le lisent de là. Un miroir JS aurait été le troisième du lot, après celui des créneaux.
-- **Parts arrondies à la centaine inférieure** (le raffinage consomme par lots de 100 ; une part de 7 437 laisse 37 unités mortes). Le reliquat retourne au pot commun, et il est affiché.
+- **Aucun reste** (2026-12-24) : la récolte est distribuée à l'unité près. L'ancien arrondi à la centaine, avec reliquat au pot commun, est supprimé.
 - **Aucun prélèvement** : ornis, roquettes et buggys restent à la charge de la guilde, par dons ou sorties dédiées. Décision de l'organisateur.
 
 **Vérifié sur banc** — `php epice/parts_presence.test.php`, 25 assertions. Deux défauts trouvés là et invisibles à la relecture :
@@ -1424,6 +1424,88 @@ Créer une sortie épice **directement depuis Discord** et gérer les inscriptio
 - **Mise en place** : `discord_register.php` (déclare la commande `/sortie` et ses sous-commandes `creer` / `panneau`, à lancer à chaque changement de commande — gardé sur le serveur volontairement, pratique en cas de future modification). ⚠ **Le passage aux catégories exige un re-`register`** : c'est un changement de définition de commande (retrait de l'option `type`, ajout de la sous-commande `panneau`). Sans lui, les clients continuent d'afficher le champ `type` et `/sortie panneau` n'existe pas. Par tolérance, le handler accepte encore un `type` valide envoyé par un client resté sur l'ancienne définition pendant la propagation. ⚠ **Les deux scripts d'enregistrement doivent POSTer, jamais PUTer** : `PUT /applications/{id}/commands` **remplace la totalité** des commandes de l'application. Chaque script ne déclarant que la sienne, un PUT efface silencieusement l'autre — c'est arrivé, `/commande` a disparu du serveur après une simple mise à jour du libellé d'un type de sortie. `POST` crée ou met à jour uniquement la commande nommée. Corollaire : **rien ne supprime plus une commande devenue obsolète**, il faut la retirer à la main via l'API (`DELETE .../commands/{command_id}`). `discord_probe.php` (sonde de diagnostic ponctuelle) a été retiré du serveur après usage. Nécessite **HTTPS** sur le domaine (Let's Encrypt) car Discord refuse les URL `http`. URL d'interactions à déclarer dans le portail Discord (General Information → Interactions Endpoint URL) → **`https://.../discord_interactions.php`** (dispatcher racine). Journal du dispatcher : `epice/data/discord_interactions.log` (niveau routage) ; celui du handler sortie reste `epice/data/discord_sortie.log`.
 
 ---
+
+### Situation de la soirée épice, postée 1 heure avant (2026-12-23)
+
+Demande : éviter de chercher « qui fait quoi » en début de soirée. Le bot poste dans un salon l'image de la
+vue « Sortie » de l'Activité (chefs, dispositif, couleurs de groupe), puis la retire à la fin.
+**`epice/situation_sortie.php`** (cron, 5 min) décide et envoie ; **`epice/situation_image.php`** lit la compo et dessine (GD).
+
+- **Quand** : de 1 h avant le départ (`SIT_AVANCE`) jusqu'à la fin, pour les sorties épice ouvertes. **Compo vide = rien n'est
+  posté** ; le message part au passage qui suit son enregistrement, même en retard (un chef seul ne fait pas une compo).
+- **Retrait** : clôture sur le site, 🗑️ de l'encart, sortie supprimée ou déplacée, sinon **heure de fin prévue, sans
+  marge** (départ + durée, 4 h si la durée manque). Choix de l'utilisateur.
+- **Changement** (compo, couleurs, consignes, titre, heure, zone) : un message neuf, puis l'ancien est supprimé. Jamais
+  d'édition : changer l'image d'un message la faisait disparaître chez Discord (carte Deep Desert). Une simple
+  inscription ne change rien. Rally : la compo du créneau en cours.
+- **Rien de privé** : ni absents, ni « peut-être », ni mention, ni MP aux joueurs. Seul MP : `alerte_user_id`, une fois par panne.
+- **Texte de repli** si GD, la police ou le dossier d'images manquent, ou si un pseudo sort de l'alphabet latin.
+
+Règles à ne pas casser :
+- `debriefs.json` est lu **sous verrou** : le site le vide avant de le réécrire. Lu à ce moment-là, il ferait croire
+  toutes les sorties supprimées, et le bot retirerait les messages. Illisible = on ne touche à rien.
+- Un seul message par sortie : état dans `epice/data/situations.json` (testé inscriptible **avant** l'envoi), verrou
+  entre deux crons, `nonce` Discord si la réponse se perd. Ce fichier abîmé, le script s'arrête au lieu de reposter.
+- **Le schéma existe deux fois** : SVG dans `activite/fiche.js` (`dispositif()`), GD dans `situation_image.php`. À changer ensemble.
+- GD ne lit pas le woff2 et n'écrit pas les emojis : polices dans `epice/fonts/*.ttf` (Inter, licence OFL, tirées de
+  `activite/fonts/inter-latin.woff2` avec fonttools), pictogrammes dessinés.
+
+**Mise en route** (en `/v2` d'abord) : déposer `epice/situation_sortie.php`, `epice/situation_image.php` et `epice/fonts/` ;
+ajouter `situation_channel_id` à `epice/discord_sortie_config.php` ; droits du bot dans ce salon : voir, envoyer, intégrer des
+liens. `epice/situations/` (images, publiques, nom au hasard) est créé par le script et vidé avec les messages. Crontab de `dune` :
+
+```
+*/5 * * * * /usr/bin/php /srv/dune-map/epice/situation_sortie.php >> /home/dune/data/situation_sortie.log 2>&1
+```
+
+Options : `--fenetres` (ce qu'il voit), `--dry`, `--apercu=x.png` (image dans un fichier), `--essai` (poste tout de suite la
+prochaine sortie composée ; le passage suivant la retire). **Vérifié** : `php tools/test_situation_sortie.php` (41, faux Discord local).
+
+---
+
+### Partage de la soirée épice : sable, mélange ou don (2026-12-23)
+
+Dix minutes avant la fin prévue, le cron `epice/situation_sortie.php` poste dans `situation_channel_id`
+un sondage à trois boutons : **sable épicé**, **mélange**, **je donne ma part**. Il faut au moins un
+relevé de présence (`rally_presence.php`). Sous chaque choix, le message liste **les noms** (demande de l'utilisateur, 2026-12-24) : Discord n'a pas
+d'infobulle sur les boutons, et rien au survol sur téléphone. Le cron remet le message à jour s'il a changé.
+Il est retiré une fois le partage publié, au plus tard 24 h après la fin.
+
+- **Boutons et non sondage Discord** : un sondage natif dure au moins 1 h et oblige à relire ses votants.
+  Le bouton `part:<choix>:sortie_<n>` passe par le filet `:sortie_<n>` de `discord_interactions.php`.
+- **Réponses** : `epice/data/partage_choix.json` (`partage_sondage.php`), sous verrou de lecture et
+  d'écriture. Pas dans `debriefs.json` : des clics simultanés s'y effaceraient entre eux.
+- **Correction** : page Activité Guilde, Admin, Assignation. La grille de présence du rally gagne la
+  colonne « Part en », l'ajout d'un inscrit absent du relevé, et la saisie du sable total, même déjà raffiné.
+  Les corrections vont dans `presence.choix` et l'emportent sur le sondage. Un joueur qui n'a pas voté affiche
+  « ❔ Pas répondu (sable) » en pointillés, tant qu'on ne choisit pas pour lui.
+- **Calcul** (`parts_presence()`, toujours le seul endroit) : **parts égales** (2026-12-24, choix de
+  l'utilisateur : arriver en cours de soirée compte autant). Seul un rally (6 h et plus, `part_egal()`) se partage aux points, sans reste. À parts égales, les quelques sables de l'arrondi sont ignorés, sans en parler. Part en mélange, par **lots de 7 500 sable** (10 000 avec 25 % de bonus) : 200 mélange
+  + 30 % de l'artisan = **260 par lot**. **Lot entamé** (2026-12-26, `part_lots()`) : compté entier à partir de **0,4**,
+  sinon abandonné, sans sable rendu. Exemple : 81 262 sable = 10,8 lots → 11 → 2 860 mélange. Réglage
+  `partage_seuil_melange` de `discord_sortie_config.php` (point décimal ; 0 = toujours au-dessus ; **1 = lots entiers
+  seulement, le surplus rendu en sable**, à remettre si personne ne complète). Une part sous le premier seuil reste en sable. Sans réponse : sable. Une part donnée est répartie entre les autres.
+- **Message publié** (`part_annonce()`) : un paragraphe par forme de part, avec les noms, les piles, le volume et le
+  véhicule conseillé ; ni points, ni détail du calcul. Un rally garde son tableau à points.
+- **Transport** (`part_transport()`, chiffres du jeu : `CDT_BaseItems`, `DT_*_Modules`) : sable par piles de 2 500
+  à 0,15 de volume l'unité, mélange par 500 à 0,2. Orni éclaireur avec soute Mk 4 : 500 ; orni d'assaut avec soute
+  Mk 5 ou 6 : 2 000 ; conteneur d'orni de transport : 15 000. Les constantes `PART_*` sont à revoir après un patch.
+- **Précisions** : champ libre de 400 caractères (`presence.precisions`), joint au message, sans mention possible. **Deux images** au plus
+  (`presence.images`, bouton ou Ctrl+V) : réduites à 1 280 px par le navigateur, écrites dans `uploads/partage_*`, passées
+  à Discord par leur adresse publique (`site_url`). Le bot doit avoir « Intégrer des liens » dans le salon du partage.
+- **Corriger après publication** (2026-12-24) : le message publié est retenu (`presence.post`, salon et identifiant) et le
+  bouton devient « Mettre à jour le post Discord ». `part_publier()` corrige ce message, texte et images ; s'il a été
+  supprimé sur Discord, un nouveau part. « Enregistrer et calculer » seul ne touche pas à Discord.
+- **Volontaire du partage** : l'organisateur désigne un inscrit ou un présent (« Qui fait le partage ? »,
+  dans Assignation, champ `partage_par`, identifiant Discord). Ce joueur voit un onglet « Partage » sur la
+  même page : présence, récolte, publication, pour cette sortie seulement. Le serveur vérifie le droit
+  (`partage_droit()`) ; ni compo, ni retours, ni absents, ni clôture. Être organisateur n'y change rien : Admin → Assignation
+  ne montre que ses propres sorties (un bouton y renvoie vers le partage confié). L'onglet se met à jour au retour sur la page ;
+  une connexion par mot de passe est reconnue par le `discord_id` du compte, et la désignation prévient si aucun compte n'est relié.
+- **Ne pas clôturer la sortie avant d'avoir publié** : une sortie clôturée n'est plus dans Assignation.
+  Le volontaire, lui, la garde dans son onglet tant que le partage n'est pas publié, puis 7 jours pour corriger.
+- **À la main** : `php epice/situation_sortie.php --sondage` poste le sondage sans attendre l'heure.
+- **Tests** : `php epice/parts_presence.test.php` et `php tools/test_situation_sortie.php` (faux Discord).
 
 ### Tournois PvP (`epice/tournois.html`) — ✅ EN PROD (2026-10-04)
 

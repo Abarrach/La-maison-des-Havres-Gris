@@ -46,6 +46,17 @@ return [
     'decret_role_id'       => '',  // rôle mentionné au lancement du sondage — vide = pas de mention
     'decret_poll_heures'   => 8,   // durée du sondage, en heures (1 à 768)
 
+    // Situation de la soirée épice (image du dispositif), postée 1 h avant et retirée à la fin
+    // par le cron epice/situation_sortie.php — vide = rien n'est posté.
+    'situation_channel_id' => '',
+
+    // Partage de l'épice, part prise en mélange (lots de 7 500 sable = 260 mélange) : à partir de
+    // quelle fraction un lot entamé compte pour un lot entier. Avec un POINT, pas une virgule.
+    //   0.4 : 10,4 lots -> 11 ; 10,3 lots -> 10, sans sable rendu.
+    //   0   : toujours au lot supérieur.
+    //   1   : jamais ; lots entiers seulement, et le sable en trop est rendu au joueur.
+    'partage_seuil_melange' => 0.4,
+
     // ---- 4. Relevé de présence des rallys (cron epice/rally_presence.php) ----
     'rally_voice_channel_id' => '',  // salon VOCAL où l'on compte les présents — vide = pas de relevé
     'rally_guild_id'         => '',  // serveur de ce salon, seulement s'il diffère de guild_id

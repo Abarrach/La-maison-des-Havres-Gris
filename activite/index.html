@@ -161,6 +161,8 @@ span[data-tip], div[data-tip] { cursor: help; }
 <link rel="stylesheet" href="commandes.css?v=20">
 <link rel="stylesheet" href="objets.css?v=20">
 <link rel="stylesheet" href="decrets.css?v=20">
+<link rel="stylesheet" href="farm.css?v=14">
+<link rel="stylesheet" href="farm_guide.css?v=3">
 </head>
 <body>
 <header class="barre">
@@ -172,6 +174,7 @@ span[data-tip], div[data-tip] { cursor: help; }
     <button type="button" data-vue="commandes" aria-label="Commandes">🛠️<span> Commandes</span></button>
     <button type="button" data-vue="objets" aria-label="Fiches objets">🔎<span> Objets</span></button>
     <button type="button" data-vue="decrets" aria-label="Décrets">🏛️<span> Décrets</span></button>
+    <button type="button" data-vue="farm" aria-label="Partage de farm">⚖️<span> Farm</span></button>
     <button type="button" data-vue="fiche" aria-label="Sortie" hidden>📋<span> Sortie</span></button>
   </nav>
   <div class="etat" id="etat" hidden></div>
@@ -216,6 +219,7 @@ span[data-tip], div[data-tip] { cursor: help; }
 <section class="vue-page" id="vue-commandes" hidden></section>
 <section class="vue-page" id="vue-objets" hidden></section>
 <section class="vue-page" id="vue-decrets" hidden></section>
+<section class="vue-page" id="vue-farm" hidden></section>
 
 <script type="module">
 // ?v=N : Discord garde ces fichiers en mémoire ; augmenter N à chaque déploiement qui les
@@ -225,11 +229,19 @@ import { connecter, dansDiscord, api } from './discord.js?v=20';
 import { demarrerCarte, montrerCarte, bandeau } from './carte.js?v=20';
 import { demarrerSortie, majContexte } from './sortie.js?v=20';
 import { demarrerFiche } from './fiche.js?v=20';
-import { demarrerAccueil } from './accueil.js?v=20';
+import { demarrerAccueil } from './accueil.js?v=25';
 import { demarrerCommandes } from './commandes.js?v=20';
 import { demarrerObjets } from './objets.js?v=22';
 import { demarrerDecrets } from './decrets.js?v=20';
 import './infobulle.js?v=20';
+
+// Partage de farm : 'guide' = parcours par étapes ; 'classique' = tout sur une page, comme avant.
+// Pour revenir en arrière, écrire 'classique' ici et redéposer ce fichier. Mêmes partages des deux côtés.
+const FARM_PAGE = 'guide';
+const FARM_PAGES = { guide: './farm_guide.js?v=5', classique: './farm.js?v=15' };
+const ouvrirFarm = (id) => import(FARM_PAGES[new URLSearchParams(location.search).get('farm')] || FARM_PAGES[FARM_PAGE])
+  .then(m => m.demarrerFarm($('vue-farm'), ctx, id))
+  .catch(e => { console.error(e); $('vue-farm').textContent = 'Le partage de farm n\'a pas pu s\'ouvrir. Recharge avec Ctrl+R.'; });
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -238,12 +250,13 @@ let ctx = null;                 // contexte Discord (null = aperçu hors Discord
 let sortieMontee = false;
 let ficheId = '';               // sortie ouverte par le bouton « Ouvrir » d'un encart
 let ficheMontee = false;
+let farmId = '';                // partage ouvert par le bouton « Voir le partage » d'un sondage (une fois)
 
 // id : pour « fiche », la sortie à ouvrir (une tuile de l'accueil). Une autre sortie que
 // celle déjà montée la remonte ; l'onglet « Sortie » apparaît dès qu'une sortie est ouverte.
-const VUES = ['accueil', 'carte', 'sortie', 'fiche', 'commandes', 'objets', 'decrets'];
+const VUES = ['accueil', 'carte', 'sortie', 'fiche', 'commandes', 'objets', 'decrets', 'farm'];
 // Vues qu'un lancement depuis Discord peut demander (activite_lancer() côté bot).
-const LANCEES = ['sortie', 'commandes', 'objets', 'decrets', 'carte'];
+const LANCEES = ['sortie', 'commandes', 'objets', 'decrets', 'carte', 'farm'];
 
 // Onglets réduits à leur icône (écran étroit) : leur nom passe en infobulle.
 function bullesOnglets() {
@@ -267,6 +280,7 @@ function montrer(vue, id) {
   if (vue === 'commandes') demarrerCommandes($('vue-commandes'), ctx);
   if (vue === 'objets') demarrerObjets($('vue-objets'), ctx);      // gardée montée : recherche et fiche restent
   if (vue === 'decrets') demarrerDecrets($('vue-decrets'), ctx);  // rechargée : les votes bougent
+  if (vue === 'farm') { ouvrirFarm(farmId); farmId = ''; }
   bullesOnglets();
   if (vue === 'sortie' && !sortieMontee) { sortieMontee = true; demarrerSortie($('vue-sortie'), ctx); }
   if (vue === 'fiche') {
@@ -317,6 +331,7 @@ function dessinerPresents(liste) {
       else {
         ctx.salon = c.salon;
         if (LANCEES.includes(c.mode)) vue = c.mode;
+        if (c.mode === 'farm') farmId = c.sortie_id || '';
         if (c.mode === 'voir' && c.sortie_id) { vue = 'fiche'; ficheId = c.sortie_id; document.querySelector('[data-vue="fiche"]').hidden = false; }
       }
     }

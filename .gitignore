@@ -62,6 +62,8 @@ deep_desert.jpg.tmp
 dd_fonds/
 # Sorties Discord non-épice (Labo/Farm/Landsraad) — runtime, recréé par discord_sortie.php
 epice/data/discord_sorties.json
+# Farms ponctuels (page Farm de l'interface Discord) — runtime, créé par activite/farm_api.php
+epice/data/farm_partages.json
 # Tournois PvP (arbres, scores, podiums) — runtime, recréé par tournois-api.php
 epice/data/tournois.json
 epice/data/tournois_membres_cache.json

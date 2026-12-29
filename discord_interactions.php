@@ -164,6 +164,8 @@ function detect_route(array $body): ?string {
         // invisible. C'est exactement ce qui est arrivé au menu de créneaux le
         // 2026-09-19 : une liste de plus, tenue à distance du code qui la remplit.
         if (preg_match('/:sortie_\d+$/', $cid)) return 'sortie';
+        // Sondage d'un farm ponctuel (cf. discord_farm.php).
+        if (strpos($cid, 'farm:') === 0) return 'farm';
         // Commande : namespace réservé pour le lot 3+ (pas encore de handler).
         if (strpos($cid, 'cmd_') === 0) return 'commande';
         return null;
@@ -219,6 +221,7 @@ $DISPATCH_FICHIERS = [
     'aide'     => '/discord_aide.php',
     'paris'    => '/epice/discord_paris.php',
     'havres'   => '/discord_havres.php',
+    'farm'     => '/discord_farm.php',
 ];
 
 if ($route !== null && isset($DISPATCH_FICHIERS[$route])) {

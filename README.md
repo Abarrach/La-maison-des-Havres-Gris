@@ -2885,7 +2885,7 @@ l'Activité montre la précédente avec un bandeau d'avertissement.
 - `token.php` : échange du code Discord contre un jeton (lit `discord_oauth_config.php`, le client_secret reste serveur) ;
 - `discord-sdk.js` : le SDK officiel `@discord/embedded-app-sdk` 2.5.0 (MIT), empaqueté en un seul fichier ESM ;
 - `fonts/` : Syncopate et Inter, copies de `fonts/`.
-- `img/accueil-carte.webp`, `accueil-commandes.webp`, `accueil-objets.webp`, `accueil-decrets.webp` : images des tuiles de l'accueil, **facultatives** (absente = dégradé de couleur seul ; 800 × 450 px, webp, moins de 150 Ko conseillés ; un voile sombre est posé dessus pour le texte). La tuile « Nouvelle activité » garde la bannière du bot (`epice/img/sortie.jpg`).
+- `img/accueil-carte.webp`, `accueil-commandes.webp`, `accueil-objets.webp`, `accueil-decrets.webp`, `accueil-farm.webp` : images des tuiles de l'accueil, **facultatives** (absente = dégradé de couleur seul ; 800 × 450 px, webp, moins de 150 Ko conseillés ; un voile sombre est posé dessus pour le texte). La tuile « Nouvelle activité » garde la bannière du bot (`epice/img/sortie.jpg`).
 
 **Pourquoi tout est dans `activite/`** : Discord sert la page par son proxy
 (`https://<app_id>.discordsays.com/`) avec ce dossier pour racine ; la page ne voit rien au-dessus
@@ -3248,6 +3248,92 @@ décret inventé ignoré, droits de remplacement auteur/admin/autre, sondage d'u
 ignoré) ; `tools/test_havres.php` (31 : chaque bouton ouvre sa vue, `/decret` aussi, et Activité
 coupée = réponses du bot) ; `tools/test_discord_objet.php` (75, inchangé). Banc local : recherche,
 fiche, icônes relayées depuis le vrai CDN, aperçu et sélection des décrets, bureau et téléphone.
+
+### Partage de farm dans l'Activité (2026-12-27)
+
+✅ En prod depuis le 2026-12-29 (racine), sans les énigmes. Idée de Sazarin.
+
+Pour les farms **ponctuels** : épice, stravidium et titane, ou les deux dans la même sortie. Le partage des soirées
+épice de guilde ne change pas. Onglet « ⚖️ Farm » et tuile de l'accueil, ouverts à tout membre.
+
+- **Deux affichages, mêmes partages** (2026-12-29) : le **parcours guidé** (`farm_guide.js` + `farm_guide.css`, images
+  du jeu dans `activite/img/farm/`) et la **page classique** tout en un (`farm.js`). `FARM_PAGE` dans
+  `activite/index.html` choisit : `'guide'` ou `'classique'`. **Revenir en arrière = changer ce mot et redéposer
+  `index.html`** ; rien à convertir, le serveur est le même. À l'essai, `&farm=classique` force l'un ou l'autre.
+  Tant que les deux existent, une correction d'affichage est à faire dans les deux ; une fois le choix arrêté, supprimer l'autre
+  (`farm.css` sert aux deux).
+- **Parcours guidé** : Présents, Récolte, Raffinage, Parts, Publier, une question par écran. On revient sur toute étape
+  déjà vue. Publié, on arrive sur le suivi des parts récupérées, avec un accès direct à chaque étape pour corriger et un
+  rappel tant que le message Discord n'est pas mis à jour (le temps de la session). Un joueur voit sa part, sans parcours.
+  Deux rappels avant d'avancer (`RAPPELS`) : la cuve en quittant la récolte (s'il y a une moissonneuse), les raffineries et bonus avant
+  les parts. « Ne plus afficher » est gardé par appareil, un rappel à la fois. Rien pendant une correction après publication.
+- **Déroulé** : on crée un partage, on ajoute les présents (membres du Discord, ou un nom libre),
+  on saisit la récolte (brute). Tout s'enregistre au fil de la saisie.
+- **Aide « Comment faire »** (2026-12-29, page classique) : les étapes du partage ouvert, dans `etapes()` de `farm.js`. Elles changent
+  selon la récolte, la production cochée, l'avancement et la personne (créateur ou délégué, participant). Ouverte la première fois,
+  puis comme on l'a laissée. **Un changement du déroulé se répercute là.**
+- **Récolte en contenants** (2026-12-28) : nombre de moissonneuses et de conteneurs d'orni de transport pleins, plus le
+  vrac. `farm_plein()` en donne la contenance (sable : 50 000 et 100 000 ; 75 000 pour la moissonneuse avec la
+  grande cuve de Regis, choisie par partage : `FARM_CUVES`, `cuve`, prise aussi en compte dans le transport), le serveur fait le total (`stock`) et garde
+  le détail (`contenants`), repris dans le message et l'archive.
+- **Production à partager** (2026-12-28) : si tout a été raffiné avant le partage, une case ouvre la saisie du
+  mélange, des fibres et des lingots obtenus. `farm_produire()` les **sort** de la récolte (recette et cases cochées) :
+  tout le monde reçoit la même part de production et de ce qui reste ; on peut seulement la donner. Si la récolte ne permet
+  pas d'en faire autant, la page le signale sans bloquer (le bonus des artisans est une chance). Sans récolte saisie, la
+  production est partagée telle quelle.
+- **Note « Comment c'est calculé »** (2026-12-29) : règles et recettes, visibles par tous sur l'accueil et sous chaque
+  partage. Écrite par `farm_note()` d'après les constantes ; seule la date des données est à changer après un patch.
+- **Choix du minerai** : avec stravidium ET titane, les libellés nomment les deux (« Tout brut », « Fibres et titane »). **« Tout raffiné »** (`tout`) fait le plus de lingots possible et passe
+  le stravidium restant en fibres ; « Lingots de plastanium » laisse ce restant brut. Le titane en trop reste brut dans les deux cas.
+- **Part récupérée** (2026-12-29) : bouton « J'ai récupéré ma part » sous le message publié (`farm:recup:<id>`), ou case
+  « Récupéré » de la page ; l'un met l'autre à jour (la page relit toutes les 15 s). Le message est refait depuis la version
+  figée (`farm_message_publie()`) : une correction pas encore republiée n'y passe pas. Seul le responsable décoche.
+- **Sortie mixte** (2026-12-28) : épice et minerai sont deux filières calculées à part. Chacun choisit pour
+  l'une et pour l'autre (donner l'épice et garder son minerai, par exemple) ; le sondage a une rangée de boutons
+  par filière. Une filière sans rien de saisi ne s'affiche pas. Choix rangés par personne puis par filière.
+- **Règle** : une part égale par présent, quel que soit le temps passé. Une part donnée va aux autres.
+- **Choix de chacun** : épice = sable, mélange ou don ; stravidium et titane = brut, fibres (titane
+  laissé brut), lingots de plastanium ou don. Seuls les choix possibles avec la récolte sont proposés ;
+  sans choix, brut. La page montre côte à côte ce que donne une part dans chaque cas, avec son eau. Le responsable les règle lui-même ou
+  poste un sondage. Un vote reçu après sa correction la remplace.
+- **Eau** : une seule ligne à la fin (page et message), en litres et en cadavres pour un distille de mort
+  (masculin, comme dans le jeu) : élaboré 45 L, simple 25 L.
+- **Message** : parts, puis transport à part (volume, puis voyages en orni
+  d'assaut 2 000, moissonneuse Mk 6 7 500, orni de transport 15 000), eau, précisions et deux images (bouton ou Ctrl+V). Une correction ne
+  touche Discord que si l'on clique sur la mise à jour, qui modifie le même message.
+- **Droits** : modifient, publient et archivent le créateur et ses délégués (5 au plus, que lui seul choisit).
+  Un admin consulte et supprime, sans modifier. Un partage non publié est supprimable par son créateur, un partage
+  publié seulement par un admin. Un participant consulte ; les autres ne voient que les archives, ouvertes à tous.
+- **Archives** (2026-12-28), en cas de réclamation : chaque publication fige sa version (`fige` : chiffres,
+  précisions, images, auteur), qu'un changement de recette ne touche pas. Le partage s'archive au clic du responsable
+  ou d'office après 30 jours (`FARM_ARCHIVE_JOURS`), en lecture seule. Recherche par titre, participant ou date.
+  « Récupéré » garde la date et le nom de qui l'a noté. On peut rouvrir pour corriger, puis republier.
+
+**Fichiers** : `epice/farm_partage.php` (recettes, calcul, textes, données ; le seul endroit qui
+calcule), `activite/farm_api.php`, `activite/farm_guide.js`, `activite/farm.js` et leurs CSS, `discord_farm.php`
+(boutons `farm:`). Données : `epice/data/farm_partages.json`, créé au premier partage. La liste des
+membres reprend le cache des tournois (`tournois_membres_cache.json`, une heure) et la même
+configuration (`membres_guild_id` sur /v2, intent « Server Members »).
+
+**Salon** : `farm_channel_id` s'il est renseigné, sinon celui où l'interface est ouverte, sinon
+`partage_channel_id`.
+
+**Chiffres du jeu** (export du 2026-12-01, à revérifier après un patch) : 1 lingot = 4 titane +
+1 fibre + 1,25 L d'eau en grande raffinerie (6 titane en moyenne) ; 1 fibre = 3 stravidium + 0,1 L ;
+10 000 sable = 200 mélange + 1 000 résidu, 75 L. Lots de 7 500 pendant la semaine à −25 % :
+constaté par la guilde. Le décret multiplie chaque ingrédient par 0,75 (`m_CraftingCostMultiplier`)
+et arrondit au-dessus : 3 titane par lingot au lieu de 4, mais toujours 3 stravidium par fibre.
+
+**Ce qui change le raffinage** (`FARM_CASES`, une case à cocher chacun) : décret −25 %,
+artisan épice, chimie ou minerai (+30 %, talents « Toujours plus de… » de `metiers.json` ; le
+jeu parle d'une chance, on compte +30 % comme aux soirées de guilde). La raffinerie se choisit à part.
+
+**Arrondis** : stravidium et titane se raffinent part par part, à l'unité près, et ce qui ne sert pas
+revient brut. L'épice se raffine par gros lots, parts en commun. Le reste (quelques unités) va à
+l'organisation, chiffre donné sur la page et dans le message.
+
+**Vérifié** : `php -d extension=sodium tools/test_farm_partage.php` (142 vérifications, faux
+Discord local). Avec `--garder`, le site d'essai reste ouvert pour le navigateur.
 
 ## Stack Technique
 

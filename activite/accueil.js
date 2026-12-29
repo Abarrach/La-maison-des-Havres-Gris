@@ -90,6 +90,9 @@ function dessiner() {
             desc: 'Armes, tenues, outils, augments : stats, classement, où les trouver, recette.',
             action: () => aller('objets') }),
     tuileDecrets(),
+    tuile({ ico: '⚖️', nom: 'Partage de farm', classe: 'a-farm',
+            desc: 'Épice, stravidium, titane, plastanium : qui était là, et à chacun sa part.',
+            action: () => aller('farm') }),
   );
 
   const bloc = el('section', 'a-bloc');

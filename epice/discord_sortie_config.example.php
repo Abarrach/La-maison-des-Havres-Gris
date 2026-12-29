@@ -38,6 +38,7 @@ return [
     'sortie_channel_id'    => '',  // annonces de sortie (/sortie creer) — vide = salon où la commande est tapée
     'commandes_channel_id' => '',  // demandes de fabrication (page Commandes) — vide = ancien webhook, sans boutons
     'partage_channel_id'   => '',  // partage de la récolte d'une sortie + repli des tournois et de la BD
+    'farm_channel_id'      => '',  // farms ponctuels (page Farm de l'interface) : sondage et partage — vide = salon où l'on est
     'tournoi_channel_id'   => '',  // tournois PvP : lancement et vainqueurs — vide = partage_channel_id
     'stories_channel_id'   => '',  // Havres Gris Stories : chaque BD / flash publiée — vide = partage_channel_id
     'dd_channel_id'        => '',  // carte Deep Desert de la semaine (bouton de la carte, /carte) — pas de repli

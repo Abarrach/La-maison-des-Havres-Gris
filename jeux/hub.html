@@ -61,7 +61,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 .game-info h3 { font-family: var(--hg-font-display); color: var(--hg-text); font-size: .9rem; margin: 0; text-transform: uppercase; letter-spacing: .08em; }
 .game-info p { color: var(--hg-text-2); font-size: .82rem; margin: 0; line-height: 1.45; }
 .game-info .record-line { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--hg-line); color: var(--hg-accent); font-size: .8rem; }
-/* Tuile à deux versions (Worm Rider) */
+/* Tuile à deux versions (Spice Runner, Worm Rider) */
 .game-main { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
 .game-main:hover { color: inherit; }
 .game-classic { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 10px 16px; border-top: 1px solid var(--hg-line); color: var(--hg-text-2); font-size: .78rem; text-decoration: none; }
@@ -147,14 +147,19 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
                 <div class="record-line" id="record-orni_flap">—</div>
             </div>
         </a>
-        <a href="spice_runner.html" class="game-card">
-            <div class="game-thumb">🏃<img src="img/thumb_spice_runner.jpg" alt="" onerror="this.remove()"></div>
-            <div class="game-info">
-                <h3>Spice Runner</h3>
-                <p>Cours dans le désert d'Arrakis — esquive les rochers, collecte l'épice, survie au ver !</p>
-                <div class="record-line" id="record-spice_runner">—</div>
-            </div>
-        </a>
+        <!-- Une tuile, deux jeux : la version 3D, et l'ancienne en lien discret (idem Worm Rider).
+             Un lien ne peut pas en contenir un autre, d'où le <div> autour. -->
+        <div class="game-card">
+            <a href="spice_runner_3d.html" class="game-main">
+                <div class="game-thumb">🏃<img src="img/thumb_spice_runner_3d.jpg" alt="" onerror="this.remove()"></div>
+                <div class="game-info">
+                    <h3>Spice Runner</h3>
+                    <p>En 3D : cours dans le canyon, tranche les Harkonnens au krys, file sur les parois et sème le ver !</p>
+                    <div class="record-line" id="record-spice_runner_3d">—</div>
+                </div>
+            </a>
+            <a href="spice_runner.html" class="game-classic">Version classique <span class="record-line" id="record-spice_runner"></span></a>
+        </div>
         <a href="sandstorm_memory.html" class="game-card">
             <div class="game-thumb">🌪️<img src="img/thumb_sandstorm_memory.jpg" alt="" onerror="this.remove()"></div>
             <div class="game-info">
@@ -227,7 +232,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 <script>
 (function () {
     const me = localStorage.getItem('user') || '';
-    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner: 'Spice Runner', sandstorm_memory: 'Sandstorm Memory', worm_rider_3d: 'Worm Rider', worm_rider: 'Worm Rider classique', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart', brise_glace: 'Brise-Glace' };
+    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner_3d: 'Spice Runner', spice_runner: 'Spice Runner classique', sandstorm_memory: 'Sandstorm Memory', worm_rider_3d: 'Worm Rider', worm_rider: 'Worm Rider classique', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart', brise_glace: 'Brise-Glace' };
     let currentFilter = '';
     let currentScope = 'weekly'; // 'weekly' = classement de la semaine (remis à zéro chaque mardi 05:00 UTC) · 'alltime' = Hall of Fame
 
@@ -311,7 +316,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
     // Tabs
     function renderTabs() {
         const tabs = document.getElementById('lb-tabs');
-        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner', name: 'Spice Runner' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider_3d', name: 'Worm Rider' }, { id: 'worm_rider', name: 'Worm Rider classique' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }, { id: 'brise_glace', name: 'Brise-Glace' }];
+        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner_3d', name: 'Spice Runner' }, { id: 'spice_runner', name: 'Spice Runner classique' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider_3d', name: 'Worm Rider' }, { id: 'worm_rider', name: 'Worm Rider classique' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }, { id: 'brise_glace', name: 'Brise-Glace' }];
         tabs.innerHTML = all.map(g =>
             `<button class="lb-tab ${g.id === currentFilter ? 'active' : ''}" data-game="${g.id}">${esc(g.name)}</button>`
         ).join('');

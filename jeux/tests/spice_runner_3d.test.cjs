@@ -1,0 +1,22 @@
+// Spice Runner 3D : banc d'essai du moteur (sans affichage).
+//   node jeux/tests/spice_runner_3d.test.cjs
+// Le moteur vit dans jeux/spice_runner_3d.html (`const Moteur = …`).
+'use strict';
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const html = fs.readFileSync(path.join(__dirname, '..', 'spice_runner_3d.html'), 'utf8');
+const src = html.match(/<script>\n(?:\/\/[^\n]*\n)*const Moteur = [\s\S]*?<\/script>/); assert(src, 'moteur introuvable');
+const M = new Function(src[0].replace(/<\/?script>/g, '') + ';return Moteur;')();
+const joue = (g, s) => { const e = M.creer(g); for (let i = 0; i < 60 * s && !e.mort; i++) { M.pilote(e, 1); M.tick(e); e.ev = []; } return e; };
+{ const a = joue(42, 90), b = joue(42, 90); assert.deepStrictEqual([a.score, a.d, a.epice], [b.score, b.d, b.epice]); console.log('OK  même graine, même partie'); }
+{ let v = 0; for (let g = 1; g <= 20; g++) if (!joue(g, 120).mort) v++; assert(v >= 17, 'robot vivant à 2 min : ' + v + '/20'); console.log('OK  parcours jouable :', v + '/20 à 2 min'); }
+{ const max = +fs.readFileSync(path.join(__dirname, '..', 'games_catalog.php'), 'utf8').match(/'spice_runner_3d'[\s\S]*?'max_score' => (\d+)/)[1]; let h = 0; for (let g = 1; g <= 10; g++) h = Math.max(h, joue(g * 77, 1200).score); assert(h < max); console.log('OK  meilleur score du robot', h, 'sous le plafond', max); }
+{ const s = html.slice(html.indexOf('<body')); assert(!/essai — aucun score/i.test(s) && !s.includes('URLSearchParams(location.search)')); console.log('OK  pas de raccourci d\'essai dans la page livrée'); }
+// une règle du jeu par ligne
+{const nu=(L,G,n=200)=>{const e=M.creer(5);e.ents=L.map((o,i)=>Object.assign({id:900+i,g:1,voie:0,u:0,d:20},o));e.suite=[];e.seme=e.prochV=e.prochS=1e9;const r=[];for(let i=0;i<n&&!e.mort;i++){for(const g of G)if(!g.f&&e.d>g[1]){g.f=1;M.agir(e,g[0]);}M.tick(e);for(const v of e.ev)if(!['sol','epice','voie'].includes(v.n))r.push(v.nom||v.n);e.ev=[];}return r.join(',')+' | mort '+e.mort;};
+const T=[['bouclier + ruée',nu([{type:'bouclier'}],[['ruee',16]]),/repousse,heurt/],['bouclier + lame lente',nu([{type:'bouclier'}],[['lente',15]]),/Bouclier percé \| mort null/],['tireur, rien',nu([{type:'tireur',d:30,voie:1,u:2.15}],[]),/vise,tir,heurt/],['tireur, glissade',nu([{type:'tireur',d:30,voie:1,u:2.15}],[['glisse',19.5]]),/Balle esquivée/],['tireur, couloir',nu([{type:'tireur',d:30,voie:1,u:2.15}],[['gauche',17]]),/Balle esquivée/],['passerelle manquée',nu([{type:'passerelle',l:12,voie:1,u:2.15}],[]),/mort crevasse/],['passerelle prise',nu([{type:'passerelle',l:12,voie:0}],[]),/mort null/],['gouffre sans ceinture',nu([{type:'gouffre',l:10,d:30}],[['saut',24]]),/mort crevasse/],['gouffre en planant',nu([{type:'ceinture',d:10},{type:'gouffre',l:10,d:30}],[['saut',24]]),/ceinture,saut.*mort null/],['lame relâchée trop tôt',nu([{type:'bouclier'}],[['lente',15],['finlente',16.5]]),/heurt/],['bouclier : vibre puis cède',nu([{type:'bouclier'}],[['lente',15]]),/fremit,brise/],
+['impulsion en vol',nu([{type:'ceinture',d:10}],[['saut',14],['saut',18],['saut',22],['saut',27]]),/ceinture,saut,impulsion,impulsion,impulsion/],['sans ceinture, pas d\'impulsion',nu([],[['saut',4],['saut',7]]),/^saut \|/],
+['onde subie',nu([{type:'onde',d:50}],[]),/onde,heurt/],['onde sautée',nu([{type:'onde',d:50}],[['saut',27.3]],260),/Onde franchie/],['sillage subi',nu([{type:'sillage',d:50,vise:1}],[]),/sillage,heurt/],['sillage esquivé',nu([{type:'sillage',d:50,vise:1}],[['droite',16]]),/Sillage esquivé/],['sillage qui revise',nu([{type:'sillage',d:50,vise:2}],[['droite',12]]),/devie,heurt/],
+['feinte crue',nu([{type:'gueule',d:40,c:1,u:1.2,feinte:true}],[['droite',19]],260),/gronde,feinte,perce,mort/],['feinte lue',nu([{type:'gueule',d:40,c:1,u:1.2,feinte:true}],[['gauche',27]],260),/feinte,perce.*mort null/],
+['final au sol',nu([{type:'gueule',d:40,c:0,plein:true}],[],260),/mort gueule/],['final sur la paroi',nu([{type:'gueule',d:40,c:0,plein:true},{type:'dalle',d:40,l:28,s:1,voie:1,u:2.15}],[['droite',22],['droite',28]],260),/Sous sa gueule.*mort null/],
+['deux chocs en chasse',nu([{type:'chasse',d:3,l:20,N:1},{type:'bloc',d:20},{type:'bloc',d:60}],[],500),/mort ver/],['ceinture rattrape',nu([{type:'ceinture',d:10},{type:'crevasse',l:5,d:24}],[],260),/rebond.*mort null/]];
+let ko=0;for(const[n,r,a]of T){const ok=a.test(r);if(!ok)ko++;console.log(ok?'OK ':'RATÉ',n,ok?'':':: '+r);}console.log('règles ratées :',ko);assert.strictEqual(ko, 0, 'règles ratées');}

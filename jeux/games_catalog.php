@@ -24,8 +24,17 @@ return [
         'max_score' => 9999,
         'cooldown'  => 2,
     ],
-    'spice_runner' => [
+    // Spice Runner, version 3D (2026-12-28) : a pris la place ET le nom de l'ancien, comme Worm Rider.
+    // Identifiants distincts, scores non comparables : NE PAS les fusionner.
+    // Le robot du banc d'essai atteint ~370 000 en 20 min ; plancher large, puis score_ceiling() suit le record.
+    'spice_runner_3d' => [
         'name'      => 'Spice Runner',
+        'max_score' => 1000000,
+        'cooldown'  => 3,
+    ],
+    // Version classique (2D). Doit rester au catalogue tant qu'on garde ses records.
+    'spice_runner' => [
+        'name'      => 'Spice Runner classique',
         'max_score' => 99999,
         'cooldown'  => 3,
     ],

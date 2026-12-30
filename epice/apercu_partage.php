@@ -34,8 +34,10 @@ foreach (['parts_presence', 'message_parts'] as $fn) {
     eval($m[0]);
 }
 
+require_once __DIR__ . '/partage_sondage.php';
 $d = json_decode(file_get_contents($DATA), true);
 if (!is_array($d)) { fwrite(STDERR, "debriefs.json illisible\n"); exit(1); }
+$d['sorties'] = array_map('part_joindre', $d['sorties'] ?? []);
 
 $sid = $argv[1] ?? '';
 
@@ -46,8 +48,8 @@ if ($sid === '') {
         $n++;
         $r = parts_presence($s);
         printf("%-26s %s  « %s »%s", $s['id'], ($s['date'] ?? ''), ($s['titre'] ?? ''), PHP_EOL);
-        printf("   %d demi-heure(s), %d point(s), volume %s%s%s",
-            $r['nb_ticks'], $r['total_points'],
+        printf("   %d demi-heure(s), %d %s, volume %s%s%s",
+            $r['nb_ticks'], $r['total_points'], $r['egal'] ? 'part(s) égale(s)' : 'point(s)',
             $r['volume'] > 0 ? number_format($r['volume'], 0, ',', ' ') : 'NON SAISI',
             !empty($s['presence']['publie']) ? '   [déjà publié]' : '', PHP_EOL);
     }
@@ -69,10 +71,10 @@ echo str_repeat('─', 60), PHP_EOL, $msg, PHP_EOL, str_repeat('─', 60), PHP_E
 
 // Un message Discord est rejeté EN ENTIER au-delà de 2000 caractères : autant le savoir
 // ici plutôt qu'au clic.
-$n = strlen($msg);
+foreach (part_images($cible) as $i) echo 'Image jointe : ', $i, file_exists(dirname(__DIR__) . '/' . $i) ? '' : '  ⚠ fichier absent', PHP_EOL;
+$n = part_long($msg);
 printf("%d caractères sur 2000%s%s", $n,
     $n > 2000 ? '  ⚠ TROP LONG, Discord refusera le message' : '', PHP_EOL);
-printf("Somme des parts : %s + %s de reliquat = %s (récolte %s)%s",
-    number_format($r['distribue'], 0, ',', ' '), $r['reliquat'],
-    number_format($r['distribue'] + $r['reliquat'], 0, ',', ' '),
+printf("Somme des parts : %s (récolte %s)%s",
+    number_format($r['distribue'], 0, ',', ' '),
     number_format($r['volume'], 0, ',', ' '), PHP_EOL);

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth_epice.php'; // session + helpers de droits
+require_once __DIR__ . '/partage_sondage.php'; // réponses « sable / mélange / don »
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
@@ -12,8 +13,9 @@ $raw   = file_get_contents('php://input');
 $input = json_decode($raw, true) ?? [];
 
 // --- Contrôle d'accès serveur (basé sur la session du site, plus de token en dur) ---
-$organize_actions = ['list', 'open_sorties', 'new_soiree', 'close_soiree', 'reopen_sortie', 'save_assign', 'save_analyse', 'history', 'sortie_detail', 'delete_sortie', 'save_sop_content', 'role_stats', 'save_presence', 'publish_shares'];
-$member_actions   = ['init', 'get_assign', 'my_debrief', 'save_debrief', 'public_history', 'public_sortie', 'me', 'my_activity', 'get_sop_content', 'agenda'];
+$organize_actions = ['list', 'open_sorties', 'new_soiree', 'close_soiree', 'reopen_sortie', 'save_assign', 'save_analyse', 'history', 'sortie_detail', 'delete_sortie', 'save_sop_content', 'role_stats', 'set_partageur'];
+$member_actions   = ['init', 'get_assign', 'my_debrief', 'save_debrief', 'public_history', 'public_sortie', 'me', 'my_activity', 'get_sop_content', 'agenda',
+    'partages', 'partage_charger', 'save_presence', 'publish_shares', 'partage_image', 'partage_image_retirer'];   // droit vérifié sortie par sortie : partage_droit()
 $admin_only       = ['get_orga', 'set_orga', 'activity_report'];
 if      (in_array($action, $admin_only, true))       epice_require_admin();
 elseif  (in_array($action, $organize_actions, true)) epice_require_organize();
@@ -91,11 +93,39 @@ function active_sortie_id(array $d): string {
     return '';
 }
 
+// Comptes du site ayant ce champ à cette valeur.
+function partage_compte(string $champ, string $valeur): ?array {
+    static $u = null;
+    if ($u === null) $u = json_decode((string)@file_get_contents(dirname(__DIR__) . '/users_SECURE_9x.json'), true) ?: [];
+    foreach ($u as $x) if ($valeur !== '' && is_array($x) && (string)($x[$champ] ?? '') === $valeur) return $x;
+    return null;
+}
+
+// Mon identifiant Discord. Une connexion par mot de passe ne le met pas en session : on le
+// prend alors sur le compte, sinon le volontaire ne serait jamais reconnu.
+function partage_moi(): string {
+    $id = (string)($_SESSION['discord_id'] ?? '');
+    return $id !== '' ? $id : (string)(partage_compte('user', (string)epice_user())['discord_id'] ?? '');
+}
+
+// Le volontaire désigné pour cette sortie (`partage_par`, posé par set_partageur). Il est
+// reconnu par son identifiant Discord, jamais par son pseudo : un pseudo se change.
+function partage_volontaire(array $s): bool {
+    $moi = partage_moi();
+    return $moi !== '' && (string)($s['partage_par']['id'] ?? '') === $moi;
+}
+
+// Qui peut corriger la présence et publier les parts : l'organisateur de la sortie, un
+// admin, ou le volontaire. Ce dernier n'a que ça : ni compo, ni retours, ni clôture.
+function partage_droit(array $s): bool {
+    return partage_volontaire($s) || (epice_can_organize() && epice_owns_sortie($s));
+}
+
 // ---- Partage de la récolte au prorata de la présence -------------------------
 // Un relevé toutes les 30 min dans le salon vocal ; présent = 1 point. La valeur d'un
 // point est le volume divisé par le total des points — ce qui rend la répartition
 // indifférente au nombre de participants, celui-ci pouvant varier d'une demi-heure à
-// l'autre sur une journée en relève.
+// l'autre sur une journée en relève. Cela ne vaut que pour un rally : voir $egal.
 //
 // Cette fonction est le SEUL endroit où les parts sont calculées : l'écran d'admin et
 // le message Discord la partagent. Deux calculs séparés finiraient par se contredire,
@@ -104,7 +134,23 @@ function parts_presence(array $s): array {
     $p      = $s['presence'] ?? [];
     $ticks  = is_array($p['ticks'] ?? null) ? $p['ticks'] : [];
     $noms   = is_array($p['noms']  ?? null) ? $p['noms']  : [];
-    $volume = max(0, (int)($p['volume'] ?? 0));
+    $volume = max(0, (int)($p['volume'] ?? 0));   // tout le sable épicé récolté, même déjà raffiné
+
+    // Part en mélange : par lots de 7 500 sable (10 000 avec le bonus de 25 %), 200 mélange par
+    // lot, + 30 % de l'artisan au bonus de production. Lot entamé : arrondi selon le seuil
+    // (part_lots, réglage `partage_seuil_melange`).
+    $lot     = 7500;
+    $parLot  = 260;
+    $seuil   = (float)($s['seuil'] ?? 0.4);   // posé par part_joindre()
+
+    // Choix de chacun : la correction de l'organisateur, sinon sa réponse au sondage, sinon
+    // du sable. Une part donnée sort du calcul : elle grossit celle des autres.
+    $votes = is_array($s['sondage'] ?? null) ? $s['sondage'] : [];
+    $corr  = is_array($p['choix'] ?? null) ? $p['choix'] : [];
+    $choix = function ($id) use ($votes, $corr) {
+        foreach ([$corr[$id] ?? '', $votes[$id] ?? ''] as $c) if (in_array($c, ['sable', 'melange', 'don'], true)) return $c;
+        return 'sable';
+    };
 
     $points = [];
     foreach ($ticks as $ids) {
@@ -117,7 +163,12 @@ function parts_presence(array $s): array {
             $points[$id] = ($points[$id] ?? 0) + 1;
         }
     }
-    $total = array_sum($points);
+    // Soirée ordinaire : parts ÉGALES, être venu suffit (choix de l'utilisateur, 2026-12-24 :
+    // plus simple et plus convivial). Seul un rally se partage au prorata des points.
+    $egal  = part_egal($s);
+    $poids = $egal ? array_fill_keys(array_keys($points), 1) : $points;
+    $total = 0;
+    foreach ($poids as $id => $pts) if ($choix($id) !== 'don') $total += $pts;
 
     // Les plages de présence (« 10:00–19:30 ») ont été calculées ici un temps, pour une
     // colonne du message Discord puis du tableau des parts. Les deux ont été retirées :
@@ -126,30 +177,52 @@ function parts_presence(array $s): array {
     // plus rien coûte plus cher qu'il ne rapporte, même bien testé.
     $lignes = [];
     foreach ($points as $id => $pts) {
-        // Arrondi à la centaine INFÉRIEURE : la petite raffinerie consomme par lots de
-        // 100, une part de 7 437 laisserait 37 unités inutilisables chez son
-        // propriétaire. Le reliquat retourne au pot commun.
-        $brut = $total > 0 ? ($volume * $pts / $total) : 0;
+        // Part entière d'abord ; les unités perdues par l'arrondi sont rendues juste après.
+        $c = $choix($id);
+        $donne = $c === 'don' || $total <= 0;
         $lignes[] = [
             'id'     => $id,
             'nom'    => (string)($noms[$id] ?? $id),
             'points' => $pts,
-            'part'   => (int)(floor($brut / 100) * 100),
+            'part'   => $donne ? 0 : intdiv($volume * $poids[$id], $total),
+            'choix'  => $c,
+            'perdu'  => $donne ? -1 : ($volume * $poids[$id]) % $total,
         ];
     }
-    usort($lignes, function ($a, $b) {
-        return ($b['points'] <=> $a['points']) ?: strcasecmp($a['nom'], $b['nom']);
+    // Rally, aucun reste : les quelques unités perdues vont, une par une, aux parts que l'arrondi
+    // a le plus rognées (à égalité, dans l'ordre des points puis du nom).
+    usort($lignes, function ($a, $b) use ($egal) {
+        return ($b['perdu'] <=> $a['perdu']) ?: ($egal ? 0 : $b['points'] <=> $a['points']) ?: strcasecmp($a['nom'], $b['nom']) ?: strcmp($a['id'], $b['id']);
+    });
+    // Parts égales : la même pour tous, les quelques unités de l'arrondi sont ignorées, sans en
+    // parler (choix de l'utilisateur, 2026-12-24).
+    $reste = $total > 0 && !$egal ? $volume - array_sum(array_column($lignes, 'part')) : 0;
+    $aSable = 0; $aMelange = 0; $distribue = 0; $raffine = 0;
+    foreach ($lignes as $i => &$l) {
+        if ($i < $reste) $l['part']++;
+        [$lots, $l['sable']] = $l['choix'] === 'melange' ? part_lots($l['part'], $lot, $seuil) : [0, $l['part']];
+        $l['melange'] = $lots * $parLot;
+        $raffine += $lots * $lot;
+        unset($l['perdu']);
+        $distribue += $l['part']; $aSable += $l['sable']; $aMelange += $l['melange'];
+    }
+    unset($l);
+    usort($lignes, function ($a, $b) use ($egal) {
+        return ($egal ? $b['part'] <=> $a['part'] : $b['points'] <=> $a['points']) ?: strcasecmp($a['nom'], $b['nom']);
     });
 
-    $distribue = 0;
-    foreach ($lignes as $l) $distribue += $l['part'];
     return [
+        'a_sable'      => $aSable,       // à distribuer sous cette forme
+        'a_melange'    => $aMelange,
+        'a_raffiner'   => $raffine,   // sable qui part à la raffinerie
+        'avec_choix'   => $votes || $corr,
         'lignes'       => $lignes,
-        'total_points' => $total,
+        'egal'         => $egal,
+        'groupes'      => $egal && $volume > 0 ? part_groupes($lignes) : [],   // parts et transport, par forme
+        'total_points' => $total,   // à parts égales : le nombre de parts
         'volume'       => $volume,
         'par_point'    => $total > 0 ? round($volume / $total, 1) : 0,
         'distribue'    => $distribue,
-        'reliquat'     => max(0, $volume - $distribue),
         'nb_ticks'     => count($ticks),
     ];
 }
@@ -158,6 +231,7 @@ function parts_presence(array $s): array {
 // un message Discord plafonne à 2000 caractères, d'où la troncature au-delà de 40 noms
 // (un message rejeté le serait EN ENTIER, cf. le tableau de couverture des rallys).
 function message_parts(array $s, array $r): string {
+    if (!empty($r['egal'])) return part_annonce($s, $r);
     $nl    = chr(10);
     $titre = trim((string)($s['titre'] ?? 'Sortie'));
     $fmt   = function ($n) { return number_format($n, 0, ',', ' '); };
@@ -165,17 +239,16 @@ function message_parts(array $s, array $r): string {
     $t  = '🌾 **Partage de l’épice — ' . $titre . '**' . $nl;
     $t .= trim(($s['date'] ?? '') . ' · ' . ($s['heure'] ?? ''), ' ·') . $nl . $nl;
     $t .= 'Relevé automatique toutes les 30 minutes dans le salon vocal. Présent = 1 point.' . $nl . $nl;
-    $t .= 'Récolte : **' . $fmt($r['volume']) . '** · **' . $fmt($r['total_points']) . ' points** au total · '
+    $choix = !empty($r['avec_choix']);
+    $t .= 'Récolte : **' . $fmt($r['volume']) . '** sable · **' . $fmt($r['total_points']) . ' points** au total · '
         . '**' . $fmt($r['par_point']) . '** par point' . $nl . $nl;
 
     // Le pied est construit AVANT le tableau : son poids doit être retranché du budget.
-    // Les deux phrases qui expliquaient l'arrondi et l'absence de prélèvement ont été
-    // retirées : la règle est annoncée une fois à la guilde, la répéter sous chaque
-    // partage n'apprend rien à personne. Le RELIQUAT, lui, reste — c'est un chiffre,
-    // pas un rappel, et son absence ferait croire à une erreur de calcul quand la somme
-    // des parts ne retombe pas sur la récolte.
+    // Pas de rappel de la règle : elle est annoncée une fois à la guilde.
     $pied = '```';
-    if ($r['reliquat'] > 0) $pied .= $nl . '*Reliquat de ' . $fmt($r['reliquat']) . ' au pot commun.*';
+    if ($choix) $pied .= $nl . 'À distribuer : **' . $fmt($r['a_sable']) . '** sable · **' . $fmt($r['a_melange']) . '** mélange.';
+    $prec = part_precisions($s['presence']['precisions'] ?? '');
+    if ($prec !== '') $pied .= $nl . '📍 ' . $prec;
 
     // ⚠ str_pad() compte des OCTETS. « Lorhelyne✨ » pèse trois octets de plus qu'il
     // n'occupe de colonnes, et sa ligne se décalait. Sans mbstring (absente de ce
@@ -191,7 +264,10 @@ function message_parts(array $s, array $r): string {
     // il défile horizontalement. Sur téléphone, 43 caractères obligeaient déjà à
     // faire glisser le tableau pour lire la colonne des parts.
     $t .= '```' . $nl;
-    $t .= $padd('Joueur', 18) . $padg('Points', 7) . $padg('Part', 10) . $nl;
+    // Avec le choix de la forme : mêmes 35 caractères, une colonne par ressource, car une
+    // part en mélange rend aussi le sable qui ne fait pas un lot.
+    $lj = $choix ? 14 : 18;
+    $t .= $padd('Joueur', $lj) . ($choix ? $padg('Pts', 4) . $padg('Mélange', 8) . $padg('Sable', 9) : $padg('Points', 7) . $padg('Part', 10)) . $nl;
     $t .= str_repeat('-', 35) . $nl;
 
     // Troncature sur le BUDGET RÉEL, en octets, et non sur un nombre de lignes : un
@@ -209,10 +285,11 @@ function message_parts(array $s, array $r): string {
         // Troncature sur les points de code, pas sur les octets : couper « Lorhelyne✨ »
         // au milieu de son emoji produirait des octets invalides dans le message.
         $nom = $l['nom'];
-        while ($larg($nom) > 17) $nom = preg_replace('/.$/us', '', $nom);
+        while ($larg($nom) > $lj - 1) $nom = preg_replace('/.$/us', '', $nom);
         if ($nom !== $l['nom']) $nom .= '…';
-        $ligne = $padd($nom, 18) . $padg((string)$l['points'], 7)
-               . $padg($fmt($l['part']), 10) . $nl;
+        $ligne = $padd($nom, $lj) . ($choix
+            ? $padg((string)$l['points'], 4) . $padg($l['melange'] ? $fmt($l['melange']) : '-', 8) . $padg($l['choix'] === 'don' ? 'donnée' : ($l['sable'] ? $fmt($l['sable']) : '-'), 9)
+            : $padg((string)$l['points'], 7) . $padg($fmt($l['part']), 10)) . $nl;
         $queue = '… et ' . (count($r['lignes']) - $n) . ' autres, détail sur le site' . $nl;
         if (strlen($ligne) + strlen($queue) > $budget) { $t .= $queue; break; }
         $t .= $ligne;
@@ -463,6 +540,7 @@ switch ($action) {
         // chez lui pour lire le même résultat. Le volume étant enregistré, le calcul est
         // déterministe — on le refait ici plutôt que de stocker un résultat qui pourrait
         // diverger de la grille.
+        $sortie = part_joindre($sortie);
         $parts = !empty($sortie['presence']['volume']) ? parts_presence($sortie) : null;
         out(true, ['sortie' => $sortie, 'parts' => $parts]);
 
@@ -546,6 +624,51 @@ switch ($action) {
         write_data($d);
         out(true, ['message' => 'Assignation enregistrée']);
 
+    // Désigner (ou retirer, id vide) le volontaire du partage, parmi les inscrits et les présents.
+    case 'set_partageur':
+        $d   = read_data();
+        $sid = trim($input['sid'] ?? '');
+        $uid = trim((string)($input['id'] ?? ''));
+        foreach ($d['sorties'] as &$s) {
+            if (($s['id'] ?? '') !== $sid) continue;
+            if (!epice_owns_sortie($s)) out(false, [], 'Réservé au créateur de la sortie.');
+            $noms = $s['presence']['noms'] ?? [];
+            foreach ($s['signups'] ?? [] as $su) if (!empty($su['id'])) $noms[(string)$su['id']] = (string)($su['name'] ?? '');
+            if ($uid === '') unset($s['partage_par']);
+            elseif (isset($noms[$uid])) $s['partage_par'] = ['id' => $uid, 'name' => $noms[$uid]];
+            else out(false, [], 'Cette personne n\'est ni inscrite ni présente.');
+            $par = $s['partage_par'] ?? null;
+            write_data($d);
+            // Sans compte relié à cet identifiant, il ne verra rien : l'organisateur doit le savoir.
+            out(true, ['partage_par' => $par, 'relie' => !$par || partage_compte('discord_id', $uid) !== null]);
+        }
+        unset($s);
+        out(false, [], 'Sortie introuvable');
+
+    // Les sorties dont je suis le volontaire. Une sortie clôturée y reste tant que le partage
+    // n'est pas publié, puis 7 jours : l'organisateur peut clôturer sans couper l'herbe sous
+    // le pied, et le volontaire peut encore corriger le post Discord.
+    case 'partages':
+        $l = [];
+        foreach (read_data()['sorties'] as $s) {
+            if (!partage_volontaire($s) || (($s['statut'] ?? '') !== 'ouverte' && !empty($s['presence']['publie']) && strtotime($s['presence']['publie']) < time() - 7 * 86400)) continue;
+            $l[] = ['id' => $s['id'] ?? '', 'titre' => $s['titre'] ?? '', 'date' => $s['date'] ?? ''];
+        }
+        out(true, ['sorties' => array_reverse($l)]);
+
+    // Ce qu'il faut pour partager, et rien d'autre : ni compo, ni retours, ni absents.
+    case 'partage_charger':
+        $sid = trim($_GET['sid'] ?? '');
+        foreach (read_data()['sorties'] as $s) {
+            if (($s['id'] ?? '') !== $sid) continue;
+            if (!partage_droit($s)) out(false, [], 'Réservé à l\'organisateur et au volontaire du partage.');
+            $s = part_joindre($s); $su = [];
+            foreach ($s['signups'] ?? [] as $x) if (($x['statut'] ?? 'present') !== 'absent') $su[] = ['id' => (string)($x['id'] ?? ''), 'name' => (string)($x['name'] ?? '')];
+            out(true, ['presence' => $s['presence'] ?? null, 'signups' => $su, 'sondage' => (object)$s['sondage'], 'egal' => $s['egal'],
+                       'parts' => !empty($s['presence']['volume']) ? parts_presence($s) : null]);
+        }
+        out(false, [], 'Sortie introuvable');
+
     // Corriger le relevé de présence et saisir le volume récolté.
     // Le relevé automatique n'est qu'un point de départ : un visiteur de passage, un
     // joueur resté en vocal sans jouer, une coupure — l'organisateur tranche. On écrase
@@ -556,7 +679,7 @@ switch ($action) {
         $trouve = false;
         foreach ($d['sorties'] as &$s) {
             if (($s['id'] ?? '') !== $sid) continue;
-            if (!epice_owns_sortie($s)) out(false, [], 'Réservé au créateur de la sortie.');
+            if (!partage_droit($s)) out(false, [], 'Réservé à l\'organisateur et au volontaire du partage.');
             $p = is_array($s['presence'] ?? null) ? $s['presence'] : ['ticks' => [], 'noms' => []];
             if (isset($input['ticks']) && is_array($input['ticks'])) {
                 $propre = [];
@@ -568,7 +691,22 @@ switch ($action) {
                 ksort($propre);
                 $p['ticks'] = $propre;
             }
+            // Inscrit ajouté à la main (jamais vu en vocal) : son nom vient des inscriptions.
+            foreach ($s['signups'] ?? [] as $su) {
+                $uid = (string)($su['id'] ?? '');
+                if ($uid !== '' && !isset($p['noms'][$uid])) foreach ($p['ticks'] as $ids) if (in_array($uid, array_map('strval', (array)$ids), true)) { $p['noms'][$uid] = (string)($su['name'] ?? $uid); break; }
+            }
+            // Corrections de l'organisateur seulement : les réponses au sondage restent dans leur
+            // fichier, pour qu'un vote arrivé après l'ouverture de la page ne soit pas écrasé.
+            if (isset($input['choix']) && is_array($input['choix'])) {
+                $p['choix'] = array_filter($input['choix'], function ($c) { return in_array($c, ['sable', 'melange', 'don'], true); });
+                if (!$p['choix']) unset($p['choix']);
+            }
+            // Page ouverte avant le 2026-12-24 : elle envoie deux quantités, dont une sans objet.
+            if (isset($input['melange'])) out(false, [], 'La règle du partage a changé : recharge la page (Ctrl+F5).');
+            if (isset($input['precisions'])) $p['precisions'] = part_precisions($input['precisions']);
             if (isset($input['volume'])) $p['volume'] = max(0, (int)$input['volume']);
+            unset($p['sable'], $p['melange']);
             $s['presence'] = $p;
             $trouve = true;
             break;
@@ -581,7 +719,37 @@ switch ($action) {
         write_data($d);
         $cible = null;
         foreach ($d['sorties'] as $s2) if (($s2['id'] ?? '') === $sid) $cible = $s2;
-        out(true, ['parts' => parts_presence($cible ?: [])]);
+        $cible = part_joindre($cible ?: []);
+        out(true, ['parts' => parts_presence($cible), 'sondage' => (object)$cible['sondage']]);
+
+    // Joindre ou retirer une image des précisions. Enregistré aussitôt : une image par requête,
+    // pour rester sous la taille qu'accepte le serveur web.
+    case 'partage_image':
+    case 'partage_image_retirer':
+        $sid = trim($input['sid'] ?? '');
+        $d   = read_data();
+        foreach ($d['sorties'] as &$s) {
+            if (($s['id'] ?? '') !== $sid) continue;
+            if (!partage_droit($s)) out(false, [], 'Réservé à l\'organisateur et au volontaire du partage.');
+            if (empty($s['presence']['ticks'])) out(false, [], 'Aucune présence relevée pour cette sortie.');
+            $l = part_images($s);
+            if ($action === 'partage_image') {
+                if (count($l) >= PART_IMAGES) out(false, [], PART_IMAGES . ' images au plus.');
+                [$f, $err] = part_image_ecrire($input['image'] ?? null);
+                if ($err !== '') out(false, [], $err);
+                $l[] = $f;
+            } else {
+                $f = (string)($input['image'] ?? '');
+                // Une image déjà publiée reste sur le disque : le message Discord l'affiche.
+                if (in_array($f, $l, true) && empty($s['presence']['publie'])) @unlink(dirname(__DIR__) . '/' . $f);
+                $l = array_values(array_diff($l, [$f]));
+            }
+            $s['presence']['images'] = $l;
+            write_data($d);
+            out(true, ['images' => $l]);
+        }
+        unset($s);
+        out(false, [], 'Sortie introuvable');
 
     // Publier la répartition sur Discord, dans le canal de la sortie.
     case 'publish_shares':
@@ -590,12 +758,15 @@ switch ($action) {
         $cible = null;
         foreach ($d['sorties'] as $s2) if (($s2['id'] ?? '') === $sid) $cible = $s2;
         if (!$cible) out(false, [], 'Sortie introuvable');
-        if (!epice_owns_sortie($cible)) out(false, [], 'Réservé au créateur de la sortie.');
+        if (!partage_droit($cible)) out(false, [], 'Réservé à l\'organisateur et au volontaire du partage.');
 
+        // Précisions tapées après le calcul : elles partent avec, sans recalculer.
+        if (isset($input['precisions'])) $cible['presence']['precisions'] = part_precisions($input['precisions']);
+        $cible = part_joindre($cible);
         $r = parts_presence($cible);
         // Garde-fous : publier une répartition fausse est bien pire que ne rien publier.
         if ($r['volume'] <= 0)       out(false, [], 'Saisis le volume récolté avant de publier.');
-        if ($r['total_points'] <= 0) out(false, [], 'Aucune présence relevée : rien à répartir.');
+        if ($r['total_points'] <= 0) out(false, [], 'Rien à répartir : aucune présence relevée, ou tout le monde donne sa part.');
 
         $cfgPath = __DIR__ . '/discord_sortie_config.php';
         if (!file_exists($cfgPath)) out(false, [], 'Configuration du bot absente sur le serveur.');
@@ -609,18 +780,25 @@ switch ($action) {
         if (empty($CFG['bot_token']))     out(false, [], 'Le bot n a pas de token configuré.');
         if (!function_exists('curl_init')) out(false, [], 'cURL indisponible sur le serveur.');
 
-        $ch = curl_init('https://discord.com/api/v10/channels/' . $chan . '/messages');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode(['content' => message_parts($cible, $r)], JSON_UNESCAPED_UNICODE),
-            CURLOPT_HTTPHEADER     => ['Authorization: Bot ' . $CFG['bot_token'], 'Content-Type: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT        => 10,
-        ]);
-        $resp = curl_exec($ch);
-        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $msg  = ['content' => message_parts($cible, $r), 'allowed_mentions' => ['parse' => []]];
+        $emb  = part_embeds($cible, rtrim(trim((string)($CFG['site_url'] ?? '')) ?: 'https://havresgris.ddns.net', '/'));
+        if ($emb) $msg['embeds'] = $emb;
+        // Déjà publié : le même message est corrigé en place (part_publier).
+        [$code, $resp, $post, $corrige] = part_publier(function ($methode, $chemin, $corps) use ($CFG) {
+            $ch = curl_init('https://discord.com/api/v10' . $chemin);
+            curl_setopt_array($ch, [
+                CURLOPT_CUSTOMREQUEST  => $methode,
+                CURLOPT_POSTFIELDS     => json_encode($corps, JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER     => ['Authorization: Bot ' . $CFG['bot_token'], 'Content-Type: application/json'],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 4,
+                CURLOPT_TIMEOUT        => 10,
+            ]);
+            $r = curl_exec($ch);
+            $c = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            return [$c, $r];
+        }, $chan, $cible['presence']['post'] ?? null, $msg);
         if ($resp === false || $code < 200 || $code >= 300) {
             // Discord DIT ce qui manque (« Missing Access » = le bot ne voit pas le salon,
             // « Missing Permissions » = il le voit mais ne peut pas y écrire). Jeter ce
@@ -638,11 +816,14 @@ switch ($action) {
         }
 
         foreach ($d['sorties'] as &$s3) {
-            if (($s3['id'] ?? '') === $sid) { $s3['presence']['publie'] = date('c'); break; }
+            if (($s3['id'] ?? '') === $sid) { $s3['presence']['publie'] = date('c'); $s3['presence']['precisions'] = $cible['presence']['precisions'] ?? ''; $s3['presence']['post'] = $post; break; }
         }
         unset($s3);
         write_data($d);
-        out(true, ['message' => 'Répartition publiée sur Discord.']);
+        // Sans le droit « Intégrer des liens », Discord publie le texte et jette les images, sans erreur.
+        $j = json_decode((string)$resp, true);
+        $sansImage = $emb && isset($j['embeds']) && !$j['embeds'];
+        out(true, ['post' => $post, 'message' => ($corrige ? 'Post Discord mis à jour.' : 'Répartition publiée sur Discord.') . ($sansImage ? ' ⚠ Sans les images : accorde au bot « Intégrer des liens » dans ce salon.' : '')]);
 
     // Sauvegarder l'analyse IA de la soirée active (admin)
     case 'save_analyse':

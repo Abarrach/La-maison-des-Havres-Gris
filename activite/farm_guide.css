@@ -1,0 +1,151 @@
+/* Activité Discord — vue « Farm », parcours guidé (farm_guide.js). S'ajoute à farm.css, commun aux deux affichages. */
+
+.g-reglages { max-width: 760px; margin: 0 auto; }
+.g-scene { max-width: 980px; margin: 0 auto; }
+.g-question { margin: 6px 0 4px; font-size: clamp(20px, 2.6vw, 26px); font-weight: 700; color: var(--accent-hi); text-align: center; outline: none; }
+.g-aide { max-width: 62ch; margin: 0 auto 18px; color: var(--text-2); text-align: center; }
+.g-sous-titre { margin: 22px 0 10px; font-size: 15px; color: var(--accent-hi); }
+.g-note { margin: 12px 0 0; color: var(--text-2); font-size: 13.5px; text-align: center; }
+.g-note.p-alerte { color: var(--accent-hi); }
+
+/* Le contenu arrive du côté où l'on va. */
+.g-avance { animation: g-droite .28s ease-out; }
+.g-recule { animation: g-gauche .28s ease-out; }
+@keyframes g-droite { from { opacity: 0; transform: translateX(36px); } }
+@keyframes g-gauche { from { opacity: 0; transform: translateX(-36px); } }
+
+/* Frise */
+.g-rail { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.g-rail li { position: relative; flex: 1; min-width: 0; }
+.g-rail li + li::before { content: ''; position: absolute; top: 21px; right: calc(50% + 26px); left: calc(-50% + 26px); height: 2px; background: var(--line-strong); }
+.g-rail li.passee + li.passee::before, .g-rail li.passee + li.ici::before, .g-rail li.ici + li.passee::before { background: var(--accent); }
+.g-pas { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 0 2px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 13px; cursor: pointer; }
+.g-pas:disabled { color: var(--text-3); cursor: default; }
+.g-pas:disabled .g-rond { filter: grayscale(1); opacity: .6; }
+.g-rond { display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--bg-1); font-size: 18px; transition: transform .2s, background .2s; }
+.passee .g-rond { border-color: var(--accent); color: var(--accent-hi); }
+.ici .g-rond { border-color: var(--accent); background: var(--accent); transform: scale(1.1); }
+.ici .g-pas { color: var(--accent-hi); font-weight: 700; }
+.g-pas:not(:disabled):hover .g-rond { border-color: var(--accent-hi); }
+
+/* Navigation : elle reste en haut quand on descend, et ne recouvre rien tant qu'on n'a pas défilé. */
+.g-barre { position: sticky; top: -18px; z-index: 5; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 560px) minmax(max-content, 1fr); align-items: center; gap: 12px; max-width: 980px; margin: 0 auto; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--bg-1); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+.g-barre button { white-space: nowrap; }
+.g-apres { justify-self: end; }
+.g-apres .s-publier { width: auto; padding: 11px 20px; }
+.g-resume { max-width: 980px; margin: 10px auto 16px; color: var(--text-2); font-size: 13.5px; text-align: center; }
+.p-page:has(.g-barre) { scroll-padding-top: 120px; }
+
+/* Grosses cartes */
+.g-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.g-cartes.deux { max-width: 720px; margin: 0 auto 14px; }
+.g-carte { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(20, 12, 6, .82); color: var(--text); font: inherit; text-align: center; cursor: pointer; transition: transform .15s, border-color .15s; }
+.g-carte:hover { transform: translateY(-2px); border-color: var(--accent); }
+.g-carte[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: rgba(64, 40, 16, .7); }
+.g-carte small { color: var(--text-2); font-size: 13px; }
+.g-images { display: flex; justify-content: center; min-height: 64px; align-items: center; }
+.g-images img { width: 64px; height: 64px; object-fit: contain; }
+.g-images img + img { margin-left: -12px; }
+.g-images .g-emoji { font-size: 36px; }
+
+/* 2. Récolte */
+.g-ressources { display: grid; gap: 12px; }
+.g-ressource, .g-tuile, .g-manque, .g-mapart { padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(20, 12, 6, .82); }
+.g-ressource-nom { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; }
+.g-ressource-nom img { width: 52px; height: 52px; }
+.g-ressource-nom b { margin-left: auto; font-size: 24px; color: var(--accent-hi); font-variant-numeric: tabular-nums; }
+.g-compteurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.g-compteur-nom { margin-bottom: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.g-plusmoins { display: flex; gap: 6px; }
+.g-plusmoins .s-input { min-width: 0; text-align: center; font-size: 17px; font-weight: 700; }
+.g-pm { flex: none; width: 42px; height: 42px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg-1); color: var(--accent-hi); font-size: 20px; line-height: 1; cursor: pointer; }
+.g-pm:hover { border-color: var(--accent); background: var(--bg-2); }
+.g-compteur .s-input { height: 42px; }
+.g-pile { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 28px; margin-top: 6px; color: var(--text-2); font-size: 13px; }
+.g-pile img { width: 26px; height: 26px; }
+.g-cuve { margin-top: 14px; }
+.g-cuve .s-label, .g-cuve .p-types { justify-content: center; text-align: center; }
+
+/* 1. Présents */
+.g-cherche { display: block; max-width: 480px; margin: 0 auto; }
+.g-etape .p-trouves { max-width: 480px; margin: 6px auto 0; }
+.g-gens { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 16px; }
+.g-personne { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(20, 12, 6, .82); font-weight: 600; }
+.g-personne > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.g-personne button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .35); color: var(--text-2); cursor: pointer; }
+.g-personne button:hover { background: #c2452d; color: #fff; }
+.g-initiale { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--accent); color: var(--accent-hi); font-weight: 700; }
+
+/* 3. Raffinage */
+.g-production { display: grid; gap: 8px; max-width: 720px; margin: 0 auto 14px; }
+.g-obtenu { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(100px, 200px); align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(20, 12, 6, .82); font-weight: 600; }
+.g-obtenu img { width: 48px; height: 48px; }
+.g-etape > .p-replie { max-width: 720px; margin: 14px auto 0; }
+
+/* 4. Parts */
+.g-filiere { margin-bottom: 16px; }
+.g-filiere h4 { margin: 0 0 8px; font-size: 15px; color: var(--accent-hi); }
+.g-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.g-option { display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(20, 12, 6, .82); }
+.g-option.prise { border-color: var(--accent); }
+.g-option-nom { margin-bottom: 8px; font-weight: 700; }
+.g-option-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; }
+.g-quantites > div { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.g-quantites img { width: 40px; height: 40px; }
+.g-quantites .g-emoji { width: 40px; text-align: center; font-size: 22px; }
+.g-quantites b { font-size: 21px; color: var(--accent-hi); font-variant-numeric: tabular-nums; }
+.g-ligne { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(130px, 230px); align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.g-ligne .s-input { padding: 8px; }
+.g-ligne .s-input option { background: var(--bg-1); }
+.g-vote { color: var(--text-2); font-size: 12.5px; }
+.g-manque { margin-bottom: 14px; text-align: center; }
+.g-manque .s-publier { width: auto; padding: 11px 22px; }
+.g-manque p { margin: 0 0 12px; }
+
+/* 5. Publier */
+.g-recap { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.g-tuile-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.g-tuile-haut b { color: var(--accent-hi); }
+.g-tuile p { margin: 0 0 6px; font-size: 14px; overflow-wrap: anywhere; }
+.g-tuile p.p-sous { font-size: 13px; }
+
+/* Suivi et page d'un joueur */
+.g-avancement { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(20, 12, 6, .82); }
+.g-cercle { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(closest-side, var(--bg-1) 78%, transparent 80%), conic-gradient(var(--accent) calc(var(--p) * 1turn), var(--line-strong) 0); font-size: 17px; font-variant-numeric: tabular-nums; }
+.g-suivi { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.g-servi { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(20, 12, 6, .82); }
+label.g-servi { cursor: pointer; }
+label.g-servi:hover, .g-servi.oui { border-color: var(--accent); }
+.g-servi .p-nom { flex: 1; min-width: 0; }
+.g-servi input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
+.g-mapart { margin-bottom: 14px; padding: 20px; text-align: center; }
+.g-mapart .g-quantites { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin-top: 12px; }
+.g-mapart .g-quantites img { width: 60px; height: 60px; }
+.g-mapart .g-quantites b { font-size: 28px; }
+.g-etatpart { margin: 14px 0 0; }
+
+.g-rappel p { margin: 0 0 6px; }
+.g-rappel .g-rappel-titre { margin-bottom: 12px; font-size: 17px; font-weight: 700; color: var(--accent-hi); }
+.g-rappel .p-case { margin: 16px 0; color: var(--text-2); font-size: 13.5px; }
+.g-rappel .p-case input { width: 17px; height: 17px; accent-color: var(--accent); }
+
+@media (max-width: 860px) {
+  /* Une seule ligne : le nom de l'étape est repris par la question. Un bouton long passe dessous. */
+  .g-barre { top: -14px; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+  .g-rail { flex: 1 1 145px; }
+  .g-rail .g-nom, .g-avant span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .g-rail .g-rond { width: 28px; height: 28px; font-size: 13px; }
+  .g-rail li + li::before { top: 13px; right: calc(50% + 16px); left: calc(-50% + 16px); }
+  .g-apres { margin-left: auto; }
+  .g-apres .s-publier { padding: 10px 14px; }
+}
+@media (max-width: 560px) {
+  .g-compteurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-compteurs > :last-child { grid-column: 1 / -1; }
+  .g-ligne { grid-template-columns: 34px minmax(0, 1fr); }
+  .g-ligne > :last-child { grid-column: 2; }
+  .g-cartes { grid-template-columns: minmax(0, 1fr); }
+  .g-carte { padding: 12px; }
+  .g-images, .g-images img { min-height: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .g-avance, .g-recule { animation: none; } .g-rond, .g-carte { transition: none; } }

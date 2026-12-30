@@ -18,7 +18,7 @@ html, body {
     user-select: none; -webkit-user-select: none;
 }
 body {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
     background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif;
     color: var(--text);
 }
@@ -39,13 +39,6 @@ canvas {
     background: rgba(0,0,0,0.4); border: 1px solid #3d2b16; border-radius: 8px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.35);
 }
-.game-header .back-link {
-    color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.78em;
-    border: 1px solid #7c5e2a; border-radius: 4px; padding: 5px 10px;
-    background: linear-gradient(180deg, #2a1a0b, #1a0f05);
-    transition: all 0.2s; white-space: nowrap;
-}
-.game-header .back-link:hover { background: var(--gold); color: #000; border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.4); }
 .game-header .game-title {
     font-size: 1em; font-weight: bold; color: var(--gold);
     text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 0 10px rgba(205,164,52,0.3);
@@ -84,9 +77,10 @@ canvas {
 </head>
 <body>
 <script src="../auth-guard.js"></script>
+<script src="retour_hub.js?v=1"></script>
 <div id="game-wrapper">
     <div class="game-header">
-        <a href="hub.html" class="back-link">&larr; Hub Jeux</a>
+        <a href="hub.html" class="hub-lien">&larr; Hub Jeux</a>
         <span class="game-title">🪶 Ornithopter Flap</span>
         <span class="score-live" id="score-display">0</span>
     </div>

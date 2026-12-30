@@ -18,7 +18,7 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
 .pan button,.pan .lien{pointer-events:auto}
 [data-etat=menu] #menu,[data-etat=pause] #pause,[data-etat=fin] #fin,[data-etat=jeu] #hud,[data-etat=pause] #hud{display:flex}
 #menu{justify-content:space-between;background:linear-gradient(180deg,rgba(10,4,2,.55),rgba(10,4,2,0) 34%,rgba(10,4,2,0) 52%,rgba(10,4,2,.82))}
-.haut{display:flex;justify-content:space-between;gap:10px}
+.haut{display:flex;justify-content:space-between;gap:10px}.haut.fin{justify-content:flex-end}#pause .rang,#fin .rang{justify-content:center}[data-etat=pause] #hud{padding-top:calc(max(14px,env(safe-area-inset-top)) + 58px)}
 #menu h1{margin:auto 0 0;font-size:clamp(46px,11vw,112px);line-height:.92;font-weight:700;color:#ffe9bd;text-shadow:0 4px 40px rgba(0,0,0,.6);letter-spacing:-.01em}
 #menu p{margin:12px 0 20px;max-width:34em;font-size:clamp(16px,2.2vw,19px);text-shadow:0 1px 10px #000}
 .rang{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}#mrecord{color:#ffd98a;text-shadow:0 1px 8px #000}
@@ -50,6 +50,7 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
 </head>
 <body data-etat="charge">
 <script src="../auth-guard.js"></script>
+<script src="retour_hub.js?v=1"></script>
 <canvas id="jeu"></canvas>
 <section id="hud" class="pan">
   <div class="haut">
@@ -60,8 +61,9 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
   <div class="jauges"><div id="bsouffle"><span>Souffle</span><i><b id="souffle"></b></i></div><div><span>Transe</span><i><b id="jauge"></b></i></div></div>
   <div id="manette"><i></i></div><div id="plonger">Plonger</div>
 </section>
+<a class="hub-lien hub-lien--coin" href="hub.html">&larr; Hub Jeux</a>
 <section id="menu" class="pan">
-  <div class="haut"><a class="lien" href="hub.html">Retour au hub</a><button class="bson">Son</button></div>
+  <div class="haut fin"><button class="bson">Son</button></div>
   <div>
     <h1>Worm<br>Rider</h1>
     <p>Plante tes crochets et ne lâche plus. Plonge sous le sable, bondis au-dessus des roches, avale tout ce qui brille.</p>
@@ -70,8 +72,8 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
   </div>
   <div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div>
 </section>
-<section id="pause" class="pan"><h2>Le désert attend</h2><button id="reprendre" class="grand">Reprendre</button><div class="rang"><button class="bson">Son</button><button id="quitter">Quitter la course</button></div></section>
-<section id="fin" class="pan"><h2>Le désert te reprend</h2><div id="fscore">0</div><div id="frecord"></div><div id="fserveur" role="status" hidden></div><div id="fdetail"></div><button id="rejouer" class="grand">Remonter en selle</button><div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div></section>
+<section id="pause" class="pan"><h2>Le désert attend</h2><button id="reprendre" class="grand">Reprendre</button><div class="rang"><button class="bson">Son</button><button id="quitter">Revenir au menu</button><a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a></div><div>En quittant, la partie en cours n’est pas enregistrée.</div></section>
+<section id="fin" class="pan"><h2>Le désert te reprend</h2><div id="fscore">0</div><div id="frecord"></div><div id="fserveur" role="status" hidden></div><div id="fdetail"></div><div class="rang"><button id="rejouer" class="grand">Remonter en selle</button><a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a></div><div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div></section>
 <div id="attente"><b>Worm Rider</b><p id="amsg">Le sable frémit…</p><i><span id="abar"></span></i></div>
 <script>
 // Écran d'attente : le message suit ce qui se charge vraiment, et reste assez longtemps pour être lu

@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b1620">
 <title>Brise-Glace · Havres Gris</title>
 <script src="../auth-guard.js"></script>
+<script src="retour_hub.js?v=1"></script>
 <style>
 /* Palette commune aux mini-jeux du hub (cadre or et sable) ; le bleu glace est la couleur du JEU,
    pas de l'interface : il n'apparaît que dans la scène et dans les indicateurs qui en parlent. */
@@ -19,7 +20,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 header{max-width:1200px;margin:auto;padding:24px 22px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #2a1c0c;margin-bottom:20px}
-header a{color:var(--muted);text-decoration:none;font-size:13px}
+header .tag{margin-left:auto}
 .eyebrow{font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
 h1{font-family:'Cinzel',Georgia,serif;letter-spacing:.22em;font-size:29px;font-weight:500;color:var(--gold);text-transform:uppercase;margin:4px 0}
 header .tag{color:var(--muted);font-size:12px}
@@ -92,7 +93,7 @@ footer{font-size:10px;color:#7c8f9b;line-height:1.6;margin-top:14px}
 </style>
 </head>
 <body>
-<header><div><div class="eyebrow">Havres Gris · Fosse Polaire</div><h1>Brise-Glace</h1></div><span class="tag">Le glacier avance. Votre buggy ne recule pas.</span><a href="hub.html">← Hub de jeux</a></header>
+<header><a class="hub-lien" href="hub.html">&larr; Hub Jeux</a><div><div class="eyebrow">Havres Gris · Fosse Polaire</div><h1>Brise-Glace</h1></div><span class="tag">Le glacier avance. Votre buggy ne recule pas.</span></header>
 <main>
 <div class="layout">
 <section aria-label="Jeu de casse-glace">
@@ -119,8 +120,8 @@ footer{font-size:10px;color:#7c8f9b;line-height:1.6;margin-top:14px}
   <button class="primary" id="start">Lancer le forage</button>
   <p class="hint">Souris, doigt ou <kbd>←</kbd> <kbd>→</kbd> · <kbd>Espace</kbd> lancer · <kbd>Échap</kbd> libère la souris · <span id="intro-best">Aucun record</span></p>
 </div></div>
-<div class="overlay" id="paused" hidden><div class="panel"><div class="eyebrow">Forage suspendu</div><h2>Pause</h2><p>Le glacier vous attend. Reprenez quand vous êtes prêt.</p><button class="primary" id="resume">Reprendre</button></div></div>
-<div class="overlay" id="ending" hidden><div class="panel"><div class="eyebrow">Fin du forage</div><h2 id="end-title">Le froid a gagné…</h2><div class="cause" id="end-cause"></div><div class="big-score" id="end-score">0</div><div class="result-grid" id="stats"></div><p id="advice"></p><button class="primary" id="restart">Relancer le forage</button><p class="hint">Chaque essai repart à armes égales. Seule votre maîtrise progresse.</p></div></div>
+<div class="overlay" id="paused" hidden><div class="panel"><div class="eyebrow">Forage suspendu</div><h2>Pause</h2><p>Le glacier vous attend. Reprenez quand vous êtes prêt.</p><button class="primary" id="resume">Reprendre</button> <a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a><p class="hint">En quittant, la partie en cours n’est pas enregistrée.</p></div></div>
+<div class="overlay" id="ending" hidden><div class="panel"><div class="eyebrow">Fin du forage</div><h2 id="end-title">Le froid a gagné…</h2><div class="cause" id="end-cause"></div><div class="big-score" id="end-score">0</div><div class="result-grid" id="stats"></div><p id="advice"></p><button class="primary" id="restart">Relancer le forage</button> <a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a><p class="hint">Chaque essai repart à armes égales. Seule votre maîtrise progresse.</p></div></div>
 </div>
 <div class="controls"><button id="pause" disabled>Pause · P</button><button id="sound" aria-pressed="true">Son activé</button><span class="help">Le bord du buggy renvoie en biais · une charge derrière le glacier = <b>Percée</b> · <kbd>P</kbd> pause</span></div>
 <div class="save" id="save" role="status" aria-live="polite"></div><button id="retry-save" hidden>Réessayer l'enregistrement</button>

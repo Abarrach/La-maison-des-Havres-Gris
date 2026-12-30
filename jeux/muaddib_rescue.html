@@ -19,7 +19,7 @@ html, body {
     user-select: none; -webkit-user-select: none;
 }
 body {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
     background:
         radial-gradient(circle at 50% 30%, rgba(124,62,18,.18), transparent 38%),
         linear-gradient(145deg, #120704, var(--bg) 62%);
@@ -42,13 +42,6 @@ canvas {
     border: 1px solid #6f4821; border-radius: 10px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.7);
 }
-.game-header .back-link {
-    color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.82em;
-    border: 1px solid #7c5e2a; border-radius: 4px; padding: 6px 14px;
-    background: linear-gradient(180deg, #2a1a0b, #1a0f05);
-    transition: all 0.2s; white-space: nowrap;
-}
-.game-header .back-link:hover { background: var(--gold); color: #000; border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.4); }
 .game-header .game-title {
     font-size: 1.15em; font-weight: bold; color: var(--gold);
     text-transform: uppercase; letter-spacing: 1.6px; text-shadow: 0 0 14px rgba(225,173,69,.32);
@@ -87,9 +80,10 @@ canvas {
 </head>
 <body>
 <script src="../auth-guard.js"></script>
+<script src="retour_hub.js?v=1"></script>
 <div id="game-wrapper">
     <div class="game-header">
-        <a href="hub.html" class="back-link">&larr; Hub Jeux</a>
+        <a href="hub.html" class="hub-lien">&larr; Hub Jeux</a>
         <span class="game-title">🐭 Muad'Dib Rescue</span>
         <span class="score-live" id="score-display">0</span>
     </div>

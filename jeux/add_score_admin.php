@@ -53,6 +53,10 @@ if (!isset(GAMES[$gameId])) {
     exit("Jeu inconnu : {$gameId}\nJeux connus : " . implode(', ', array_keys(GAMES)) . "\n");
 }
 $g = GAMES[$gameId];
+if (!empty($g['hebdo'])) {
+    fwrite(STDERR, "« {$g['name']} » n'a pas de Hall of Fame : ce script ne s'y applique pas.\n");
+    exit(1);
+}
 
 if ($score <= 0) exit("Score invalide : {$score}\n");
 

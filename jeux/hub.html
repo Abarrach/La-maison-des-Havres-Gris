@@ -66,6 +66,8 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 .game-main:hover { color: inherit; }
 .game-classic { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 10px 16px; border-top: 1px solid var(--hg-line); color: var(--hg-text-2); font-size: .78rem; text-decoration: none; }
 .game-classic:hover { color: var(--hg-accent); }
+.game-semaine { color: var(--hg-text); font-weight: 600; }
+.game-semaine span { color: var(--hg-accent); font-weight: 400; }
 .game-main:focus-visible, .game-classic:focus-visible { outline: 2px solid var(--hg-accent); outline-offset: -2px; }
 
 /* ---- Classement global ---- */
@@ -101,6 +103,9 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 #lb-table th.pts { color: var(--hg-text-3); font-family: inherit; }
 #lb-table tr.me td { background: color-mix(in srgb, var(--hg-accent) 8%, transparent); }
 #lb-table tr.me .name { color: var(--hg-accent); }
+#lb-table .lb-defi { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--hg-accent); border-radius: 999px; color: var(--hg-accent); font-size: .78rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+#lb-table .lb-defi:hover, #lb-table .lb-defi:focus-visible { background: color-mix(in srgb, var(--hg-accent) 18%, transparent); color: var(--hg-text); }
+.lb-defi-note { text-align: center; color: var(--hg-text-3); font-size: .8rem; margin: 14px 0 0; }
 #lb-table .lb-empty { color: var(--hg-text-3); text-align: center; padding: 18px 8px; }
 
 .hub-foot { text-align: center; }
@@ -179,6 +184,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
                     <div class="record-line" id="record-worm_rider_3d">—</div>
                 </div>
             </a>
+            <a href="worm_rider_3d.html?semaine" class="game-classic game-semaine">Course de la semaine <span id="meneur-semaine">un parcours, toute la guilde</span></a>
             <a href="worm_rider.html" class="game-classic">Version classique <span class="record-line" id="record-worm_rider"></span></a>
         </div>
         <a href="muaddib_rescue.html" class="game-card">
@@ -222,6 +228,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
             <thead><tr><th class="rank">#</th><th class="name">Joueur</th><th class="game-col">Jeu</th><th class="pts">Score</th></tr></thead>
             <tbody id="lb-body"><tr><td colspan="4" class="lb-empty">Chargement…</td></tr></tbody>
         </table>
+        <p class="lb-defi-note" id="lb-defi-note" hidden>« Défier » te fait courir le même parcours qu'un joueur, à côté de son fantôme. Pas de bouton ? Ce joueur n'a pas encore couru depuis l'arrivée des fantômes.</p>
     </div>
 
     <div class="hub-foot">
@@ -232,7 +239,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
 <script>
 (function () {
     const me = localStorage.getItem('user') || '';
-    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner_3d: 'Spice Runner', spice_runner: 'Spice Runner classique', sandstorm_memory: 'Sandstorm Memory', worm_rider_3d: 'Worm Rider', worm_rider: 'Worm Rider classique', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart', brise_glace: 'Brise-Glace' };
+    const GAME_NAMES = { orni_flap: 'Ornithopter Flap', spice_runner_3d: 'Spice Runner', spice_runner: 'Spice Runner classique', sandstorm_memory: 'Sandstorm Memory', worm_rider_3d: 'Worm Rider', worm_rider_3d_semaine: 'Worm Rider, course de la semaine', worm_rider: 'Worm Rider classique', muaddib_rescue: "Muad'Dib Rescue", sandwalk: 'La Marche du Désert' /* jeu retiré le 2026-10-24, nom gardé pour d'éventuels scores de test */, dernier_rempart: 'Dernier Rempart', brise_glace: 'Brise-Glace' };
     let currentFilter = '';
     let currentScope = 'weekly'; // 'weekly' = classement de la semaine (remis à zéro chaque mardi 05:00 UTC) · 'alltime' = Hall of Fame
 
@@ -273,18 +280,42 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
         }
     }
 
+    // ---- Fantômes à défier : jeu → page. Un jeu s'ajoute ici quand il sait lire ?defi= ----
+    const JEUX_DEFI = { worm_rider_3d: 'worm_rider_3d.html' };
+    const defis = {}; // jeu → promesse de la liste (une seule demande par visite)
+    function fantomesDe(jeu) {
+        return defis[jeu] = defis[jeu] || fetch('scores_api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'defis', game: jeu }) })
+            .then(r => r.json()).then(j => j.ok ? j.defis : []).catch(() => []);
+    }
+    function boutonDefi(e, liste) {
+        const l = (liste[e.game] || []).filter(d => d.player === e.player), d = l.find(x => x.scope === currentScope) || l[0];
+        if (!d) return '';
+        // Son fantôme peut être une course plus modeste que le score affiché : on l'annonce.
+        const pts = d.score.toLocaleString('fr-FR');
+        return `<a class="lb-defi" href="${JEUX_DEFI[e.game]}?defi=${encodeURIComponent(d.player)}&amp;periode=${d.scope}" aria-label="Défier ${esc(d.player)}, course à ${pts} points">Défier${d.score !== e.score ? ' · ' + pts : ''}</a>`;
+    }
+
+    let demande = 0; // un onglet cliqué pendant le chargement ne doit pas être écrasé par la réponse d'avant
     async function loadLeaderboard(gameFilter) {
+        const n = ++demande;
         currentFilter = gameFilter !== undefined ? (gameFilter || '') : currentFilter;
         const url = 'scores_api.php?action=leaderboard&limit=20&scope=' + currentScope + (currentFilter ? '&game=' + currentFilter : '');
         try {
             const r = await fetch(url, { credentials: 'same-origin' });
             const j = await r.json();
-            if (!j.ok) return;
+            const liste = {};
+            if (j.ok) for (const g of Object.keys(JEUX_DEFI)) if (j.leaderboard.some(e => e.game === g)) liste[g] = await fantomesDe(g);
+            if (!j.ok || n !== demande) return;
+            document.getElementById('lb-defi-note').hidden = !JEUX_DEFI[currentFilter] || !j.leaderboard.length;
+            const sem = currentFilter === 'worm_rider_3d_semaine', note = document.getElementById('lb-defi-note');
+            if (!note.dataset.defi) note.dataset.defi = note.textContent;
+            note.innerHTML = sem ? 'Même parcours pour toute la guilde, essais illimités. <a href="worm_rider_3d.html?semaine">Courir</a>' : esc(note.dataset.defi);
+            if (sem) note.hidden = false;
             const medals = ['🥇','🥈','🥉'];
             const tbody = document.getElementById('lb-body');
             if (!j.leaderboard.length) {
                 tbody.innerHTML = '<tr><td colspan="4" class="lb-empty">'
-                    + (currentScope === 'weekly' ? 'Aucun score cette semaine — sois le premier !' : 'Aucun score encore !')
+                    + (currentFilter === 'worm_rider_3d_semaine' ? (currentScope === 'weekly' ? 'Personne ne l\'a encore courue — sois le premier !' : 'Pas de Hall of Fame ici : le parcours change chaque mardi.') : currentScope === 'weekly' ? 'Aucun score cette semaine — sois le premier !' : 'Aucun score encore !')
                     + '</td></tr>';
                 return;
             }
@@ -292,7 +323,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
                 const isMe = e.player === me;
                 return `<tr class="${isMe ? 'me' : ''}">
                     <td class="rank">${medals[i] || (i+1)}</td>
-                    <td class="name">${esc(e.player)}</td>
+                    <td class="name">${esc(e.player)}${boutonDefi(e, liste)}</td>
                     <td class="game-col">${esc(GAME_NAMES[e.game] || e.game)}</td>
                     <td class="pts">${e.score}</td>
                 </tr>`;
@@ -316,7 +347,7 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
     // Tabs
     function renderTabs() {
         const tabs = document.getElementById('lb-tabs');
-        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner_3d', name: 'Spice Runner' }, { id: 'spice_runner', name: 'Spice Runner classique' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider_3d', name: 'Worm Rider' }, { id: 'worm_rider', name: 'Worm Rider classique' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }, { id: 'brise_glace', name: 'Brise-Glace' }];
+        const all = [{ id: '', name: 'Tous' }, { id: 'orni_flap', name: 'Ornithopter Flap' }, { id: 'spice_runner_3d', name: 'Spice Runner' }, { id: 'spice_runner', name: 'Spice Runner classique' }, { id: 'sandstorm_memory', name: 'Sandstorm Memory' }, { id: 'worm_rider_3d', name: 'Worm Rider' }, { id: 'worm_rider_3d_semaine', name: 'Course de la semaine' }, { id: 'worm_rider', name: 'Worm Rider classique' }, { id: 'muaddib_rescue', name: "Muad'Dib Rescue" }, { id: 'dernier_rempart', name: 'Dernier Rempart' }, { id: 'brise_glace', name: 'Brise-Glace' }];
         tabs.innerHTML = all.map(g =>
             `<button class="lb-tab ${g.id === currentFilter ? 'active' : ''}" data-game="${g.id}">${esc(g.name)}</button>`
         ).join('');
@@ -347,6 +378,12 @@ body.hg-page { min-height: 100vh; margin: 0; overflow-y: auto; }
             } catch (e) {}
         }
     }
+
+    // Meneur de la course de la semaine, sur la tuile de Worm Rider
+    fetch('scores_api.php?action=leaderboard&game=worm_rider_3d_semaine&scope=weekly', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
+        const e = j.ok && j.leaderboard[0];
+        if (e) document.getElementById('meneur-semaine').textContent = e.player + ' en tête : ' + e.score;
+    }).catch(() => {});
 
     renderScopeButtons();
     renderScopeNote();

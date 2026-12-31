@@ -7,6 +7,10 @@
 //    leaderboard — top N d'un jeu (ou global), scope=weekly|alltime
 //    my_scores — scores du joueur connecté
 //    games    — liste des jeux connus
+//    trace    — garde la trajectoire de la course qui vient d'être acceptée (fantôme)
+//    defis    — liste des fantômes que l'on peut défier
+//    defi     — un fantôme : graine du parcours + trajectoire
+//    semaine  — course de la semaine : parcours commun, date de fin, classement
 //
 //  Stockage : jeux/data/scores.json (Hall of Fame, all-time, jamais remis à
 //  zéro) + jeux/data/scores_weekly.json (semaine en cours, remis à zéro par
@@ -174,6 +178,48 @@ function score_ceiling(string $gameId): int {
     $base   = (int)(GAMES[$gameId]['max_score'] ?? 0);
     $record = (int)(podium_top3(read_scores('alltime'), $gameId)[0]['score'] ?? 0);
     return max($base, $record * SCORE_CEILING_FACTOR);
+}
+
+// ---- Fantômes (défis) ----
+// Un fichier par joueur, par jeu et par période, dans data/fantomes/ : `weekly` = sa
+// meilleure course de la semaine, `alltime` = sa meilleure course tout court, PARMI
+// CELLES QUI ONT UNE TRAJECTOIRE. Pas « celle du classement » : un joueur dont le record
+// date d'avant les fantômes n'en aurait jamais laissé (vécu le 2026-12-30).
+// Le score est dans le nom : lister n'ouvre aucun fichier.
+const TRACE_POINTS_MAX = 18000; // 30 min à 10 points par seconde (MAX_TRACE côté page)
+
+function debut_semaine(): int { // dernier mardi 05:00 UTC, comme weekly_reset.php
+    $n = time() - 5 * 3600;
+    $j = intdiv($n, 86400);                    // jour 0 = jeudi 1er janvier 1970
+    return ($j - ($j + 2) % 7) * 86400 + 5 * 3600;
+}
+// Parcours commun de la semaine, tiré de la date : rien à stocker, rien à lancer le mardi.
+function graine_semaine(string $gameId): int {
+    return (int)hexdec(substr(hash('sha256', 'parcours|' . $gameId . '|' . debut_semaine()), 0, 8));
+}
+function fantome_prefixe(string $gameId, string $scope, string $player): string {
+    return __DIR__ . '/data/fantomes/' . $gameId . '.' . $scope . '.' . sha1($player) . '.';
+}
+// Meilleur fantôme encore valable d'un joueur : [score, fichier], ou null.
+function fantome_de(string $gameId, string $scope, string $player): ?array {
+    $best = null;
+    foreach (glob(fantome_prefixe($gameId, $scope, $player) . '*.json') ?: [] as $f) {
+        if (!preg_match('/\.(\d+)\.v(\d+)\.json$/', $f, $m) || (int)$m[2] !== (int)GAMES[$gameId]['parcours']) continue;
+        if ($scope === 'weekly' && (int)@filemtime($f) < debut_semaine()) continue;
+        if ($best === null || (int)$m[1] > $best[0]) $best = [(int)$m[1], $f];
+    }
+    return $best;
+}
+// La trajectoire doit être complète et mener exactement au score annoncé.
+function trace_valide(string $b64, int $score): bool {
+    if (strlen($b64) > TRACE_POINTS_MAX * 7) return false;
+    $o = base64_decode($b64, true);
+    if ($o === false) return false;
+    $l = strlen($o);
+    if ($l < 10 || $l % 5 !== 0 || $l > TRACE_POINTS_MAX * 5) return false;
+    $p = 0;
+    for ($i = 3; $i < $l; $i += 5) $p += ord($o[$i]) + 256 * ord($o[$i + 1]);
+    return $p === $score;
 }
 
 // ---- Webhook Discord (podium) ----
@@ -439,6 +485,13 @@ if ($action === 'submit') {
         echo json_encode(['ok' => false, 'error' => 'invalid_hash']); exit;
     }
 
+    // Course de la semaine : elle doit avoir été courue sur LE parcours de la semaine en cours
+    // (une course commencée avant le mardi 05:00 UTC et finie après n'est plus comparable).
+    if (!empty($g['hebdo']) && ($input['graine'] ?? null) !== graine_semaine($gameId)) {
+        log_rejected_score($gameId, $user, $score, 'semaine_finie');
+        echo json_encode(['ok' => false, 'error' => 'semaine_finie']); exit;
+    }
+
     // Remplace l'entrée (player, game) existante par le nouveau score UNIQUEMENT
     // s'il bat le meilleur score déjà connu dans ce store — jamais on n'efface
     // un meilleur score par un moins bon. Utilisé identiquement pour le store
@@ -451,6 +504,25 @@ if ($action === 'submit') {
         $all[] = ['player' => $user, 'game' => $gameId, 'score' => $score, 'duration' => $dur, 'ts' => $now];
         return $all;
     };
+
+    // Course de la semaine : classement hebdomadaire uniquement, et aucune notification.
+    // Le vainqueur est nommé dans l'annonce propre à cette course, le mardi (weekly_reset.php).
+    if (!empty($g['hebdo'])) {
+        $now = time(); $avant = 0; $tropVite = false;
+        $fait = with_scores_lock('weekly', function (array $w) use ($user, $gameId, $g, $score, $dur, $now, $upsert_best, &$avant, &$tropVite) {
+            foreach ($w as $e) {
+                if (($e['player'] ?? '') !== $user || ($e['game'] ?? '') !== $gameId) continue;
+                $avant = max($avant, (int)($e['score'] ?? 0));
+                if ($now - ($e['ts'] ?? 0) < $g['cooldown']) $tropVite = true;
+            }
+            return ['data' => $tropVite ? $w : $upsert_best($w, $user, $gameId, $score, $dur, $now, $avant)];
+        });
+        if ($fait === null) { echo json_encode(['ok' => false, 'error' => 'storage_error']); exit; }
+        if ($tropVite) { echo json_encode(['ok' => false, 'error' => 'cooldown']); exit; }
+        $_SESSION['fantome'][$gameId] = $score;
+        echo json_encode(['ok' => true, 'new_personal' => $score > $avant, 'score' => $score]);
+        exit;
+    }
 
     // Tout le cycle lecture → vérif cooldown → fusion → écriture se fait
     // sous un seul verrou exclusif, pour ne jamais écraser un score soumis
@@ -501,6 +573,9 @@ if ($action === 'submit') {
 
     if ($result === null) { echo json_encode(['ok' => false, 'error' => 'storage_error']); exit; }
     if ($cooldownHit) { echo json_encode(['ok' => false, 'error' => 'cooldown']); exit; }
+
+    // Autorise le dépôt de la trajectoire de CETTE course (action `trace`), et d'elle seule.
+    if (isset($g['parcours'])) $_SESSION['fantome'][$gameId] = $score;
 
     // Score accepté (anti-triche OK) : alimente aussi le classement hebdomadaire
     // (remis à zéro le mardi par weekly_reset.php), indépendamment du all-time.
@@ -580,6 +655,81 @@ if ($action === 'submit') {
     } else {
         echo json_encode($payload);
     }
+    exit;
+}
+
+// ---- Fantômes ----
+if (in_array($action, ['trace', 'defis', 'defi', 'semaine'], true)) {
+    $user = $_SESSION['user'] ?? '';
+    if ($user === '') { echo json_encode(['ok' => false, 'error' => 'no_session']); exit; }
+    $gameId = $input['game'] ?? '';
+    if (!is_string($gameId) || !isset(GAMES[$gameId]['parcours'])) { echo json_encode(['ok' => false, 'error' => 'unknown_game']); exit; }
+
+    $hebdo = !empty(GAMES[$gameId]['hebdo']);
+
+    if ($action === 'semaine') {
+        if (!$hebdo) { echo json_encode(['ok' => false, 'error' => 'unknown_game']); exit; }
+        $l = array_values(array_filter(read_scores('weekly'), fn($e) => ($e['game'] ?? '') === $gameId));
+        usort($l, fn($a, $b) => ($b['score'] ?? 0) - ($a['score'] ?? 0));
+        echo json_encode(['ok' => true, 'moi' => $user, 'graine' => graine_semaine($gameId), 'fin' => debut_semaine() + 7 * 86400,
+            'classement' => array_map(fn($e) => ['player' => $e['player'], 'score' => (int)$e['score']], $l)]);
+        exit;
+    }
+
+    if ($action === 'trace') {
+        $score  = (int)($input['score'] ?? 0);
+        $graine = $input['graine'] ?? null;
+        $trace  = $input['trace'] ?? '';
+        if ((int)($input['parcours'] ?? 0) !== GAMES[$gameId]['parcours']) { echo json_encode(['ok' => false, 'error' => 'parcours']); exit; }
+        if (!is_int($graine) || $graine < 0 || $graine > 0xFFFFFFFF || !is_string($trace) || !trace_valide($trace, $score)) {
+            echo json_encode(['ok' => false, 'error' => 'invalid_trace']); exit;
+        }
+        if ($hebdo && $graine !== graine_semaine($gameId)) { echo json_encode(['ok' => false, 'error' => 'semaine_finie']); exit; }
+        // La course doit être celle que `submit` vient d'accepter pour cette session.
+        if (($_SESSION['fantome'][$gameId] ?? null) !== $score) { echo json_encode(['ok' => false, 'error' => 'score_non_valide']); exit; }
+        unset($_SESSION['fantome'][$gameId]);
+        $garde = []; $echec = false;
+        foreach ($hebdo ? ['weekly'] : ['weekly', 'alltime'] as $scope) {
+            $deja = fantome_de($gameId, $scope, $user);
+            if ($deja !== null && $deja[0] >= $score) continue;
+            $f = fantome_prefixe($gameId, $scope, $user) . $score . '.v' . (int)GAMES[$gameId]['parcours'] . '.json';
+            if (!is_dir(dirname($f))) { @mkdir(dirname($f), 0775, true); @chmod(dirname($f), 0775); }
+            $tmp = $f . '.tmp';
+            if (@file_put_contents($tmp, json_encode(['graine' => $graine, 'trace' => $trace, 'ts' => time()]), LOCK_EX) === false) { $echec = true; continue; }
+            @chmod($tmp, 0664);
+            if (!@rename($tmp, $f)) { @unlink($tmp); $echec = true; continue; }
+            foreach (glob(fantome_prefixe($gameId, $scope, $user) . '*.json') ?: [] as $vieux) if ($vieux !== $f) @unlink($vieux);
+            $garde[] = $scope;
+        }
+        echo json_encode($echec ? ['ok' => false, 'error' => 'storage_error'] : ['ok' => true, 'garde' => $garde]);
+        exit;
+    }
+
+    // Un fantôme au-dessus du score affiché = score retiré par un admin : on ne le propose plus.
+    $joueurs = [];
+    foreach (read_scores($hebdo ? 'weekly' : 'alltime') as $e) if (($e['game'] ?? '') === $gameId) $joueurs[(string)($e['player'] ?? '')] = (int)($e['score'] ?? 0);
+
+    if ($action === 'defis') {
+        $record = $joueurs ? max($joueurs) : 0;
+        $out = [];
+        foreach ($joueurs as $p => $max) {
+            $p = (string)$p; // un pseudo tout en chiffres devient un entier comme clé
+            $t = fantome_de($gameId, 'alltime', $p);
+            $w = fantome_de($gameId, 'weekly', $p);
+            if ($t !== null && $t[0] <= $max && ($w === null || $w[0] !== $t[0])) $out[] = ['player' => $p, 'score' => $t[0], 'scope' => 'alltime', 'record' => $t[0] === $record];
+            if ($w !== null && $w[0] <= $max) $out[] = ['player' => $p, 'score' => $w[0], 'scope' => 'weekly', 'record' => $w[0] === $record];
+        }
+        usort($out, fn($a, $b) => $b['score'] - $a['score']);
+        echo json_encode(['ok' => true, 'defis' => array_slice($out, 0, 30)]);
+        exit;
+    }
+
+    $player = $input['player'] ?? '';
+    $scope  = ($input['scope'] ?? '') === 'alltime' ? 'alltime' : 'weekly';
+    $t      = is_string($player) && isset($joueurs[$player]) ? fantome_de($gameId, $scope, $player) : null;
+    $d      = $t !== null && $t[0] <= $joueurs[$player] ? json_decode((string)file_get_contents($t[1]), true) : null;
+    if (!is_array($d)) { echo json_encode(['ok' => false, 'error' => 'introuvable']); exit; }
+    echo json_encode(['ok' => true, 'player' => $player, 'score' => $t[0], 'graine' => $d['graine'], 'trace' => $d['trace']]);
     exit;
 }
 

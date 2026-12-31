@@ -51,6 +51,21 @@ return [
         'name'      => 'Worm Rider',
         'max_score' => 1000000,
         'cooldown'  => 3,
+        // Version du semis du parcours. Présente = le jeu garde des fantômes (défis).
+        // À augmenter en même temps que PARCOURS dans la page : les anciens fantômes sont alors ignorés.
+        'parcours'  => 1,
+    ],
+    // Course de la semaine (2026-12-30) : même jeu, mais UN parcours commun à toute la guilde, qui
+    // change le mardi 05:00 UTC. `hebdo` = classement de la semaine seulement : ni Hall of Fame,
+    // ni notification de record, mais sa propre annonce le mardi (comparer deux parcours différents n'aurait pas de sens).
+    // Plafond plus haut que la course libre : le parcours s'apprend par cœur.
+    'worm_rider_3d_semaine' => [
+        'name'      => 'Worm Rider, course de la semaine',
+        'max_score' => 3000000,
+        'cooldown'  => 3,
+        'parcours'  => 1,
+        'hebdo'     => true,
+        'page'      => 'worm_rider_3d.html?semaine', // lien de son annonce Discord
     ],
     // Version classique (2D). Doit rester au catalogue tant qu'on garde ses records :
     // l'en retirer les ferait disparaître des annonces du mardi.

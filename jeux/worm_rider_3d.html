@@ -36,6 +36,13 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
 @keyframes mo{0%{opacity:0;transform:translateY(16px) scale(.8)}14%{opacity:1;transform:scale(1.06)}25%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 .zone{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(28px,6vw,60px);color:#ffeccb;text-shadow:0 2px 30px #000;opacity:0}.zone.vu{animation:zo 3.6s ease both}@keyframes zo{0%{opacity:0;letter-spacing:.12em}20%,65%{opacity:1}100%{opacity:0;letter-spacing:.02em}}
 #conseil{position:absolute;left:50%;top:17%;transform:translate(-50%,10px);width:max-content;max-width:min(88vw,560px);text-align:center;padding:10px 20px;background:rgba(10,4,2,.72);border-radius:4px;font-size:18px;opacity:0;transition:.35s}#conseil.vu{opacity:1;transform:translate(-50%,0)}
+#cible{margin-top:9px;max-width:min(46vw,300px);font-size:15px;font-weight:600;text-shadow:0 1px 8px #000;color:#ffe2a8}#cible i{display:block;width:150px;height:4px;margin-top:5px;background:rgba(10,4,2,.6);border-radius:3px;overflow:hidden}#cible i b{display:block;height:100%;background:var(--or);transform-origin:0 50%}#cible.pres{color:#fff}#cible.pres i b{background:#ffd34a;box-shadow:0 0 12px #ffd34a}#cible.fant{color:#a9e6ff}#cible.fant i{display:none}
+#nomf{position:absolute;left:0;top:0;padding:3px 9px;font-size:14px;font-weight:600;color:#c9f1ff;background:rgba(8,30,44,.55);border:1px solid rgba(140,220,255,.45);border-radius:4px;white-space:nowrap;opacity:0;transition:opacity .25s}
+.flot.double{font-size:clamp(22px,4.4vw,36px);color:#ffe07a;text-align:center}.flot.fant{font-size:clamp(20px,3.6vw,30px);color:#a9e6ff;text-align:center}
+#msem{margin-top:10px;font-size:16px;color:#a9e6ff;text-shadow:0 1px 8px #000}#msem:empty{display:none}#bsemaine{border-color:rgba(140,220,255,.6)}
+#fcible{color:#f3d8a4;font-size:16px;max-width:36em}#fcible:empty{display:none}
+[hidden]{display:none!important}#defis{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:70px 20px 24px;text-align:center;background:rgba(10,4,2,.86)}#defis h2{margin:0;font-size:clamp(28px,5vw,44px);color:#ffe9bd}#defis p{margin:0;max-width:34em;color:#e2c493}
+#dliste{list-style:none;margin:0;padding:0;width:min(460px,100%);overflow-y:auto;touch-action:pan-y}#dliste li{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid rgba(245,222,179,.18);text-align:left}#dliste div{flex:1;min-width:0}#dliste span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#dliste small{color:#dcbf8c}#dliste b{color:#ffd98a;font-variant-numeric:tabular-nums}
 #plonger,#manette{display:none}
 @media(pointer:coarse){#plonger{display:flex;position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 46px);width:104px;height:104px;border-radius:50%;align-items:center;justify-content:center;border:2px solid rgba(255,220,160,.6);background:rgba(20,9,4,.35);font-weight:700;font-size:16px}#plonger.on{background:rgba(255,138,42,.55);transform:scale(.93)}#manette{display:block;position:fixed;left:0;top:0;width:120px;height:56px;border-radius:28px;border:2px solid rgba(255,220,160,.45);opacity:0;transition:opacity .2s}#manette i{position:absolute;left:36px;top:4px;width:44px;height:44px;border-radius:50%;background:rgba(255,220,160,.6)}.clav{display:none}}
 @media(pointer:fine){.tact{display:none}}
@@ -54,10 +61,10 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
 <canvas id="jeu"></canvas>
 <section id="hud" class="pan">
   <div class="haut">
-    <div><div id="score">0</div><div class="sous"><span id="mult">×1</span><span id="dist">0 m</span></div></div>
+    <div><div id="score">0</div><div class="sous"><span id="mult">×1</span><span id="dist">0 m</span></div><div id="cible" hidden><span id="cnom"></span><i><b id="cjauge"></b></i></div></div>
     <div class="cdr"><button id="bpause">Pause</button><div id="vies" aria-label="Crochets restants"><svg viewBox="0 0 24 30"><path d="M12 29V13C12 4 21 3 21 10c0 4-5 4-5 1" fill="none" stroke="#ffd98a" stroke-width="3" stroke-linecap="round"/></svg><svg viewBox="0 0 24 30"><path d="M12 29V13C12 4 21 3 21 10c0 4-5 4-5 1" fill="none" stroke="#ffd98a" stroke-width="3" stroke-linecap="round"/></svg><svg viewBox="0 0 24 30"><path d="M12 29V13C12 4 21 3 21 10c0 4-5 4-5 1" fill="none" stroke="#ffd98a" stroke-width="3" stroke-linecap="round"/></svg></div></div>
   </div>
-  <div id="flots"></div><div id="zone" class="zone"></div><div id="conseil"></div>
+  <div id="nomf"></div><div id="flots"></div><div id="zone" class="zone"></div><div id="conseil"></div>
   <div class="jauges"><div id="bsouffle"><span>Souffle</span><i><b id="souffle"></b></i></div><div><span>Transe</span><i><b id="jauge"></b></i></div></div>
   <div id="manette"><i></i></div><div id="plonger">Plonger</div>
 </section>
@@ -67,13 +74,15 @@ button:hover,.lien:hover{border-color:var(--or);color:#fff}button:focus-visible,
   <div>
     <h1>Worm<br>Rider</h1>
     <p>Plante tes crochets et ne lâche plus. Plonge sous le sable, bondis au-dessus des roches, avale tout ce qui brille.</p>
-    <div class="rang"><button id="jouer" class="grand">Chevaucher</button><span id="mrecord"></span></div>
+    <div class="rang"><button id="jouer" class="grand">Chevaucher</button><button id="bsemaine">Course de la semaine</button><button class="bdefis">Défier un fantôme</button><span id="mrecord"></span></div>
+    <div id="msem" role="status"></div>
     <div class="aide"><span class="clav">Souris ou ← → pour diriger. Maintenir clic ou Espace pour plonger, relâcher pour bondir. P ou Échap : pause, M : son.</span><span class="tact">Pouce gauche pour diriger. Pouce droit : maintenir pour plonger, relâcher pour bondir.</span></div>
   </div>
   <div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div>
 </section>
 <section id="pause" class="pan"><h2>Le désert attend</h2><button id="reprendre" class="grand">Reprendre</button><div class="rang"><button class="bson">Son</button><button id="quitter">Revenir au menu</button><a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a></div><div>En quittant, la partie en cours n’est pas enregistrée.</div></section>
-<section id="fin" class="pan"><h2>Le désert te reprend</h2><div id="fscore">0</div><div id="frecord"></div><div id="fserveur" role="status" hidden></div><div id="fdetail"></div><div class="rang"><button id="rejouer" class="grand">Remonter en selle</button><a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a></div><div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div></section>
+<section id="fin" class="pan"><h2>Le désert te reprend</h2><div id="fscore">0</div><div id="frecord"></div><div id="fcible"></div><div id="fserveur" role="status" hidden></div><div id="fdetail"></div><div class="rang"><button id="rejouer" class="grand">Remonter en selle</button><button id="libre" hidden>Course libre</button><button class="bdefis">Défier un fantôme</button><a class="hub-lien hub-lien--bouton" href="hub.html">Retour au hub</a></div><div class="lb" hidden><h2>Cette semaine</h2><ol></ol></div></section>
+<div id="defis" role="dialog" aria-labelledby="dtitre" hidden><h2 id="dtitre">Défier un fantôme</h2><p id="dtexte"></p><ul id="dliste"></ul><button id="dferme">Fermer</button></div>
 <div id="attente"><b>Worm Rider</b><p id="amsg">Le sable frémit…</p><i><span id="abar"></span></i></div>
 <script>
 // Écran d'attente : le message suit ce qui se charge vraiment, et reste assez longtemps pour être lu
@@ -4009,7 +4018,7 @@ const Moteur = (function () {
 
     function creer(graine) {
         const e = {
-            rnd: alea(graine), t: 0, mort: false,
+            rnd: alea(graine), rndB: alea(graine ^ 0x5bd1e995), t: 0, // les bombes ont leur propre hasard : le parcours ne dépend que de la graine, jamais du joueur mort: false,
             x: 0, d: 0, y: sol(0, 0) + 1.5, vx: 0, vy: 0, v: 30,
             etat: 'surface', tPlonge: 0, tBond: 0, souffle: 1, basAvant: false,
             vies: VIES_MAX, invul: 0, jauge: 0, transe: 0,
@@ -4267,7 +4276,7 @@ const Moteur = (function () {
             if (n.prochaine <= 0) {
                 if (n.reste-- <= 0) { n.mort = true; e.evts.push({ t: 'repart', x: n.x, d: n.d, alt: n.alt }); return; }
                 n.prochaine = .95;
-                pose(e, 'bombe', e.d + e.v * 1.65, borne(e.x + e.vx * .7 + (e.rnd() - .5) * 8, -LARG, LARG), { t: 1.6, r: 8.5 });
+                pose(e, 'bombe', e.d + e.v * 1.65, borne(e.x + e.vx * .7 + (e.rndB() - .5) * 8, -LARG, LARG), { t: 1.6, r: 8.5 });
             }
             return;
         case 'bombe':
@@ -4325,7 +4334,28 @@ const Moteur = (function () {
         const V = 25 + e.v * .14, v = borne((cap - e.x) * 6, -V, V);
         return borne((v + (v - e.vx) * (e.etat === 'bond' ? 5 : 2)) / V, -1, 1);
     }
-    return { DT, LARG, RV, VIES_MAX, TRANSE_EPICES, LAISSE, deplaceCap, suitCap, creer, tick, pilote, sol, mult, borne, lisse, alea };
+    // ---------------- Trace d'une course (fantômes) ----------------
+    // Un point tous les 6 pas (0,1 s), 5 octets : avance (5 cm), travers, altitude (25 cm), points gagnés (16 bits).
+    // On garde la trajectoire et non les commandes : rejouer les commandes dériverait d'un navigateur à l'autre (Math.sin n'y est pas identique au bit près).
+    const PAS_TRACE = 6, MAX_TRACE = 18000; // 30 min
+    function trace() { return { o: [], k: 0, d: 0, p: 0, plein: false }; }
+    function point(tr, e) {
+        if (tr.o.length >= MAX_TRACE * 5) { tr.plein = true; return; }
+        const dd = borne(Math.round(e.d / .05) - tr.d, 0, 255), dp = borne(e.score - tr.p, 0, 65535); tr.d += dd; tr.p += dp;
+        tr.o.push(dd, Math.round(e.x / LARG * 127) & 255, borne(Math.round((e.y - sol(e.x, e.d)) * 4), -127, 127) & 255, dp & 255, dp >> 8);
+    }
+    function note(tr, e) { if (tr.k++ % PAS_TRACE === 0) point(tr, e); }              // à appeler AVANT chaque pas
+    function finTrace(tr, e) { point(tr, e); if (tr.plein) return null; let t = ''; for (const o of tr.o) t += String.fromCharCode(o); return btoa(t); }
+    function lisTrace(b64) {
+        const t = atob(b64), n = Math.floor(t.length / 5), r = { n, d: new Float32Array(n), x: new Float32Array(n), a: new Float32Array(n), p: new Float64Array(n) }, sg = v => v > 127 ? v - 256 : v; let d = 0, p = 0;
+        for (let i = 0; i < n; i++) { const k = i * 5; d += t.charCodeAt(k); p += t.charCodeAt(k + 3) + t.charCodeAt(k + 4) * 256; r.d[i] = d * .05; r.x[i] = sg(t.charCodeAt(k + 1)) / 127 * LARG; r.a[i] = sg(t.charCodeAt(k + 2)) / 4; r.p[i] = p; }
+        return r;
+    }
+    function fantome(r, t) {
+        const q = borne(t / (DT * PAS_TRACE), 0, r.n - 1), i = Math.min(r.n - 2, Math.floor(q)), f = q - i, m = k => r[k][i] + (r[k][i + 1] - r[k][i]) * f;
+        return { i, d: m('d'), x: m('x'), a: m('a'), p: Math.floor(m('p')), fini: q >= r.n - 1 };
+    }
+    return { trace, note, finTrace, lisTrace, fantome, DT, LARG, RV, VIES_MAX, TRANSE_EPICES, LAISSE, deplaceCap, suitCap, creer, tick, pilote, sol, mult, borne, lisse, alea };
 })();
 
 </script>
@@ -5181,8 +5211,10 @@ const Son = (() => {
 // ============================================================
 //  PARTIE — commandes, caméra, interface, scores, boucle
 // ============================================================
-const $ = id => document.getElementById(id), ID_JEU = 'worm_rider_3d';
+const $ = id => document.getElementById(id), ID_JEU = 'worm_rider_3d', ID_SEM = 'worm_rider_3d_semaine';
 let etat = 'menu', e = Moteur.creer(Date.now() & 0xffffff), acc = 0, avant = 0, temps = 0, ralenti = 1, gel = 0, secousse = 0, depuis = 0, debut = 0, record = +(lire('wr3d_record') || 0), parties = +(lire('wr3d_parties') || 0), secret = null;
+// defi : course contre un joueur, hors classement. semaine : parcours commun de la guilde, classement à part. fant : le fantôme affiché, dans les deux cas
+let trace = null, defi = null, semaine = null, fant = null, infoSem = null, dernierEnvoi = null, cibles = [], doubles = [], fileD = [], tDouble = 0, gagneDit = false, finDite = false, moi = null; const tabl = { semaine: [], tout: [] };
 let choc = 0, transeV = 0, eclairT = 4, fovV = 62, epAff = 0, comboSon = 0, intro = 0, fumee = 0;
 const cmd = { dir: 0, bas: false }, touches = {}, souris = { x: 0, actif: false, bas: false }, doigts = { j: null, b: null, x0: 0, dir: 0 };
 razChemin(e);
@@ -5199,13 +5231,14 @@ function libere() { if (verrouille()) document.exitPointerLock(); }
 document.addEventListener('pointerlockchange', () => { if (verrouille()) { if (etat !== 'jeu') libere(); } else if (etat === 'jeu') pause(); });
 const GAUCHE = ['ArrowLeft', 'KeyA', 'KeyQ'], DROITE = ['ArrowRight', 'KeyD'], BAS = ['Space', 'ArrowDown', 'KeyS'];
 addEventListener('keydown', k => {
+    if (!$('defis').hidden) { if (k.code === 'Escape') fermeDefis(); return; }
     if (k.target.closest && k.target.closest('button,a') && (k.code === 'Enter' || k.code === 'Space')) return;
     touches[k.code] = true; if ([...GAUCHE, ...DROITE, ...BAS, 'ArrowUp'].includes(k.code)) { k.preventDefault(); if (!BAS.includes(k.code)) souris.actif = false; }
     if (k.repeat) return;
     // Échap libère aussi la souris, ce qui met déjà en pause : ne pas reprendre dans la foulée
     if (k.code === 'Escape' || k.code === 'KeyP') etat === 'jeu' ? pause() : etat === 'pause' && performance.now() - tPause > 300 && reprend();
     if (k.code === 'KeyM') majSon(Son.bascule());
-    if ((k.code === 'Enter' || k.code === 'Space') && (etat === 'menu' || (etat === 'fin' && depuis > 1.4))) { touches[k.code] = false; commence(); }
+    if ((k.code === 'Enter' || k.code === 'Space') && (etat === 'menu' || (etat === 'fin' && depuis > 1.4))) { touches[k.code] = false; if (etat === 'fin') relance(); else commence(); }
 });
 addEventListener('keyup', k => { touches[k.code] = false; });
 canvas.addEventListener('pointermove', p => { if (p.pointerType === 'mouse') { if (!verrouille()) souris.x = capCurseur(p); else if (p.movementX) souris.x = Moteur.deplaceCap(e, souris.actif ? souris.x : e.x, p.movementX / innerWidth * 2 * ECHELLE); else return; souris.actif = true; } else if (p.pointerId === doigts.j) doigts.dir = borne((p.clientX - doigts.x0) / 52, -1, 1), manette(p); });
@@ -5245,42 +5278,177 @@ function ecran(n) { etat = n; document.body.dataset.etat = n; }
 function commence() {
     Son.init(); parties++; ecrire('wr3d_parties', parties);
     for (const [, o] of objets) scene.remove(o); objets.clear();
-    e = Moteur.creer((Date.now() * 7919) >>> 0); razChemin(e); acc = 0; ralenti = 1; choc = 0; intro = 1; ambVue = 0; epAff = 0; debut = performance.now(); doigts.j = doigts.b = null; doigts.dir = 0; souris.bas = souris.actif = false; souris.x = 0; mesT = mesN = lent = 0; camPos.set(e.x + 26, e.y + 9, -e.d - 46);
+    const graine = semaine ? semaine.graine : defi ? defi.graine : (Date.now() * 7919) >>> 0; fant = defi || (semaine && semaine.fant); e = Moteur.creer(graine); e.graine = graine; trace = Moteur.trace(); prepareCibles(); Fantome.montre(!!fant); razChemin(e); acc = 0; ralenti = 1; choc = 0; intro = 1; ambVue = 0; epAff = 0; debut = performance.now(); doigts.j = doigts.b = null; doigts.dir = 0; souris.bas = souris.actif = false; souris.x = 0; mesT = mesN = lent = 0; camPos.set(e.x + 26, e.y + 9, -e.d - 46);
     ecran('jeu'); capture(); setTimeout(() => etat === 'jeu' && Son.joue('cri', 0, 0, .8), 1500); secret || chercheSecret(); if (document.activeElement) document.activeElement.blur(); majHud();
 }
 function pause() { tPause = performance.now(); ecran('pause'); libere(); Son.pause(true); }
 function reprend() { Son.pause(false); avant = 0; ecran('jeu'); capture(); }
 function termine() {
-    ecran('fin'); libere(); depuis = 0; $('fserveur').hidden = true; Son.joue('mort'); const nv = e.score > record; $('fscore').textContent = nf(e.score); $('frecord').textContent = nv ? 'Nouveau record personnel' : 'Ton record : ' + nf(record);
+    ecran('fin'); libere(); depuis = 0; $('fserveur').hidden = true; Son.joue('mort'); const mien = semaine ? semaine.mien : record, nv = e.score > mien; $('fscore').textContent = nf(e.score); $('frecord').textContent = semaine ? (nv ? 'Ton meilleur essai de la semaine' : 'Ton meilleur essai : ' + nf(mien)) : nv ? 'Nouveau record personnel' : 'Ton record : ' + nf(record); $('fcible').textContent = bilanCibles(); $('libre').hidden = !defi && !semaine; $('rejouer').textContent = defi ? 'Retenter le défi' : semaine ? 'Retenter la course' : 'Remonter en selle'; remplitLb();
     $('fdetail').innerHTML = [[nf(e.d) + ' m', 'parcourus'], [nf(e.epices), 'épices'], [nf(e.avales), 'machines avalées'], ['×' + e.multMax, 'meilleur multiplicateur']].map(k => `<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
-    if (nv) { record = e.score; ecrire('wr3d_record', record); } envoieScore(e.score, Math.round((performance.now() - debut) / 1000));
+    if (defi) { const m = defi.score - e.score; $('frecord').textContent = m < 0 ? 'Défi gagné contre ' + defi.player + ' !' : m ? defi.player + ' garde l\'avantage : il te manquait ' + nf(m) + (m > 1 ? ' points' : ' point') : 'Égalité parfaite avec ' + defi.player; return; } // un défi se rejoue à volonté : il ne compte ni au classement, ni dans les records
+    if (semaine) semaine.mien = Math.max(mien, e.score); else if (nv) { record = e.score; ecrire('wr3d_record', record); } dernierEnvoi = envoieScore(e.score, Math.round((performance.now() - debut) / 1000));
 }
 function majSon(m) { document.querySelectorAll('.bson').forEach(b => { b.textContent = m ? 'Son coupé' : 'Son'; b.setAttribute('aria-pressed', !m); }); }
-$('jouer').onclick = $('rejouer').onclick = commence; $('bpause').onclick = pause; $('reprendre').onclick = reprend; $('quitter').onclick = () => { Son.pause(false); accueil(); }; document.querySelectorAll('.bson').forEach(b => b.onclick = () => { Son.init(); majSon(Son.bascule()); b.blur(); }); majSon(Son.muet);
+$('jouer').onclick = commence; $('rejouer').onclick = relance; $('bpause').onclick = pause; $('reprendre').onclick = reprend; $('quitter').onclick = () => { Son.pause(false); accueil(); }; document.querySelectorAll('.bson').forEach(b => b.onclick = () => { Son.init(); majSon(Son.bascule()); b.blur(); }); majSon(Son.muet);
 addEventListener('visibilitychange', () => { if (document.hidden && etat === 'jeu') pause(); }); addEventListener('blur', () => { for (const k in touches) touches[k] = false; souris.bas = false; });
-function accueil() { for (const [, o] of objets) scene.remove(o); objets.clear(); e = Moteur.creer(Date.now() & 0xffffff); e.demo = true; razChemin(e); for (let i = 0; i < 60 * 14; i++) pasJeu(true); $('mrecord').textContent = record ? 'Ton record : ' + nf(record) : ''; ralenti = 1; ecran('menu'); classement(); }
+function relance() { if (semaine) lanceSemaine($('rejouer')); else commence(); }
+function accueil() { defi = semaine = fant = null; trace = null; Fantome.montre(false); for (const [, o] of objets) scene.remove(o); objets.clear(); e = Moteur.creer(Date.now() & 0xffffff); e.demo = true; razChemin(e); for (let i = 0; i < 60 * 14; i++) pasJeu(true); $('mrecord').textContent = record ? 'Ton record : ' + nf(record) : ''; ralenti = 1; ecran('menu'); classement(); }
 
 // ---- Scores : même API et même signature que les autres jeux du hub ----
 const api = c => fetch('scores_api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) }).then(r => r.json());
 async function chercheSecret() { try { const j = await api({ action: 'token', game: ID_JEU }); if (j.ok) secret = j.secret; } catch (_) {} }
 // Un score perdu doit se VOIR (deux vrais records ont disparu en silence en septembre 2026).
-const REFUS = { no_session: 'ta session a expiré, reconnecte-toi au portail', invalid_score: 'il dépasse le plafond autorisé, préviens un admin', cooldown: 'deux courses trop rapprochées', storage_error: 'le serveur ne peut pas écrire, préviens un admin' };
+const REFUS = { no_session: 'ta session a expiré, reconnecte-toi au portail', invalid_score: 'il dépasse le plafond autorisé, préviens un admin', cooldown: 'deux courses trop rapprochées', semaine_finie: 'un nouveau parcours vient d\'arriver, cette course était sur l\'ancien', storage_error: 'le serveur ne peut pas écrire, préviens un admin' };
 let envoi = 0;
 async function envoieScore(s, dur) {
     if (s <= 0) return;
-    const n = ++envoi, refuse = m => { if (n === envoi && etat === 'fin') { $('fserveur').textContent = 'Score non enregistré au classement : ' + m + '.'; $('fserveur').hidden = false; } };
+    const id = semaine ? ID_SEM : ID_JEU, graine = e.graine, tr = trace && Moteur.finTrace(trace, e), n = ++envoi, refuse = m => { if (n === envoi && etat === 'fin') { $('fserveur').textContent = 'Score non enregistré au classement : ' + m + '.'; $('fserveur').hidden = false; } };
     try {
         if (!secret) await chercheSecret(); if (!secret) return refuse('le serveur ne répond pas');
-        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ID_JEU + s + dur + secret)), hash = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
-        const j = await api({ action: 'submit', game: ID_JEU, score: s, duration: dur, hash }); if (!j.ok) { console.warn('Score refusé :', j.error); refuse(REFUS[j.error] || 'refus du serveur (' + j.error + ')'); } classement();
+        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + s + dur + secret)), hash = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const j = await api({ action: 'submit', game: id, score: s, duration: dur, hash, graine }); if (!j.ok) { console.warn('Score refusé :', j.error); refuse(REFUS[j.error] || 'refus du serveur (' + j.error + ')'); } classement(); if (!j.ok || !tr) return;
+        const k = await api({ action: 'trace', game: id, score: s, graine, parcours: PARCOURS, trace: tr }).catch(() => null); if (!k) return;
+        if (!k.ok) console.warn('Fantôme refusé :', k.error); if (n !== envoi || etat !== 'fin') return;
+        if (!k.ok) $('fcible').textContent += ' Ton fantôme n\'a pas pu être enregistré (' + k.error + ').'; else if (k.garde.length) $('fcible').textContent += ' Ton fantôme est enregistré : les autres peuvent te défier.';
     } catch (_) { refuse('le serveur ne répond pas'); }
 }
+async function tableau(scope) { const j = await fetch('scores_api.php?action=leaderboard&game=' + ID_JEU + '&scope=' + scope, { credentials: 'same-origin' }).then(r => r.json()); return j.ok ? j.leaderboard : []; }
 async function classement() {
     try {
-        const j = await fetch('scores_api.php?action=leaderboard&game=' + ID_JEU + '&limit=5&scope=weekly', { credentials: 'same-origin' }).then(r => r.json()); if (!j.ok || !j.leaderboard.length) return;
-        document.querySelectorAll('.lb').forEach(o => { o.hidden = false; const l = o.querySelector('ol'); l.textContent = ''; for (const x of j.leaderboard) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = x.player; b.textContent = nf(x.score); li.append(a, b); l.append(li); } });
+        const [a, b, c] = await Promise.all([tableau('weekly'), tableau('alltime'), api({ action: 'semaine', game: ID_SEM }).catch(() => null)]);
+        tabl.semaine = a; tabl.tout = b; if (c && c.ok) { infoSem = c; moi = c.moi; $('msem').textContent = texteSemaine(); } remplitLb();
     } catch (_) {}
 }
+function remplitLb() {
+    document.querySelectorAll('.lb').forEach(o => {
+        const s = semaine && infoSem && o.closest('#fin'), a = s ? infoSem.classement : tabl.semaine, l = o.querySelector('ol'); o.hidden = !a.length; o.querySelector('h2').textContent = s ? 'Course de la semaine' : 'Cette semaine'; l.textContent = '';
+        for (const x of a.slice(0, 5)) { const li = document.createElement('li'), n = document.createElement('span'), p = document.createElement('b'); n.textContent = x.player; p.textContent = nf(x.score); li.append(n, p); l.append(li); }
+    });
+}
+
+// ---- Course de la semaine : un parcours commun à la guilde, tiré par le serveur, qui change le mardi ----
+function ditSemaine(t) { if (etat === 'fin') { $('fserveur').textContent = t; $('fserveur').hidden = !t; } else $('msem').textContent = t; }
+function texteSemaine() {
+    const c = infoSem.classement, h = Math.max(0, infoSem.fin - Date.now() / 1000) / 3600, r = h >= 48 ? 'dans ' + Math.floor(h / 24) + ' jours' : h >= 1 ? 'dans ' + Math.floor(h) + ' h' : 'dans moins d\'une heure', rang = c.findIndex(x => x.player === moi) + 1;
+    return 'Course de la semaine : ' + (c.length ? rang === 1 ? 'tu es en tête avec ' + nf(c[0].score) : c[0].player + ' en tête avec ' + nf(c[0].score) + (rang ? ', tu es ' + rang + 'e' : '') : 'personne ne l\'a encore courue') + '. Nouveau parcours ' + r + '.';
+}
+// Le fantôme à suivre : celui du joueur juste devant toi. Une fois en tête (ou si personne d'autre n'a couru), ton propre meilleur essai.
+async function lanceSemaine(b) {
+    const t = b.textContent; if (b.disabled) return; b.disabled = true; b.textContent = 'Un instant…'; ditSemaine('');
+    try {
+        if (dernierEnvoi) await Promise.race([dernierEnvoi, dodo(4000)]); // le score qui vient de tomber doit être compté avant de choisir qui suivre
+        const [s, d] = await Promise.all([api({ action: 'semaine', game: ID_SEM }), api({ action: 'defis', game: ID_SEM }).catch(() => ({}))]); if (!s.ok) throw new Error(s.error);
+        infoSem = s; moi = s.moi; const mien = (s.classement.find(x => x.player === moi) || { score: 0 }).score, l = d.ok ? d.defis : [], x = l.filter(q => q.player !== moi && q.score > mien).pop() || l.find(q => q.player === moi); let f = null;
+        if (x) { const j = await api({ action: 'defi', game: ID_SEM, player: x.player, scope: 'weekly' }).catch(() => ({})), tr = j.ok && j.graine === s.graine && Moteur.lisTrace(j.trace); if (tr && tr.n > 1) f = { player: x.player === moi ? 'Ton meilleur essai' : x.player, score: j.score, tr, perso: x.player === moi }; }
+        defi = null; semaine = { graine: s.graine, mien, fant: f }; fermeDefis(); commence();
+    } catch (er) { ditSemaine(er.message === 'no_session' ? 'Ta session a expiré : reconnecte-toi au portail.' : 'La course de la semaine ne répond pas, réessaie dans un instant.'); }
+    b.disabled = false; b.textContent = t;
+}
+$('bsemaine').onclick = () => lanceSemaine($('bsemaine'));
+
+// ---- Scores à doubler : les autres joueurs de la semaine, ton record, puis celui de la guilde ----
+function prepareCibles() {
+    doubles = []; fileD = []; tDouble = -9; gagneDit = finDite = false; cibles = []; if (defi) return;
+    if (semaine) { cibles = infoSem.classement.filter(x => x.player !== moi).slice(0, 10).map((x, i) => ({ nom: x.player, s: x.score, tete: i === 0 })); if (semaine.mien) cibles.push({ nom: 'Ton meilleur essai', s: semaine.mien, perso: true }); cibles.sort((a, b) => a.s - b.s); return; }
+    const autres = tabl.semaine.filter(x => x.player !== moi).slice(0, 10), chef = tabl.tout[0], mien = Math.max(record, ...tabl.tout.filter(x => x.player === moi).map(x => x.score));
+    cibles = autres.map((x, i) => ({ nom: x.player, s: x.score, tete: i === 0 }));
+    if (mien > 0) cibles.push({ nom: 'Ton record', s: mien, perso: true });
+    if (chef && chef.player !== moi) { const k = cibles.find(x => x.nom === chef.player && x.s === chef.score); if (k) k.guilde = true; else cibles.push({ nom: chef.player, s: chef.score, guilde: true }); }
+    cibles.sort((a, b) => a.s - b.s);
+}
+function montreCible(txt, part, cl) { const c = $('cible'); c.hidden = !txt; ecrit('cnom', txt); c.className = cl || ''; $('cjauge').style.transform = `scaleX(${borne(part, 0, 1).toFixed(3)})`; }
+function suitCibles() {
+    if (defi) return suitDefi(); if (fant) finFantome(Moteur.fantome(fant.tr, e.t)); const PERSO = semaine ? 'Meilleur essai battu !' : 'Record personnel battu !';
+    while (cibles.length > doubles.length && e.score > cibles[doubles.length].s) { const k = cibles[doubles.length]; doubles.push(k); fileD.push(k); }
+    // Des scores très proches se doublent d'un coup : une seule annonce pour tous
+    if (fileD.length && e.t - tDouble > 1.5) {
+        tDouble = e.t; const g = fileD.find(k => k.guilde), t = fileD.find(k => k.tete), p = fileD.find(k => k.perso), l = fileD.filter(k => !k.perso), n = l.length && l[l.length - 1].nom;
+        flotte(g ? 'Record de la guilde battu !' : t ? 'Tu doubles ' + t.nom + ' : en tête de la semaine !' : n ? 'Tu doubles ' + n + (l.length > 1 ? ' et ' + (l.length - 1) + (l.length > 2 ? ' autres' : ' autre') : '') + ' !' : PERSO, 'double');
+        if (p && n) flotte(PERSO); Son.joue(g || t ? 'cri' : 'franchi', 0, 0, .9); fileD = [];
+    }
+    const k = cibles[doubles.length], av = doubles.length ? doubles[doubles.length - 1].s : 0; if (!k) return montreCible(cibles.length ? 'Plus personne devant toi' : '', 1, 'pres');
+    const reste = k.s - e.score + 1; montreCible((k.guilde ? 'Record de la guilde, ' + k.nom : k.nom) + ' : encore ' + nf(reste), (e.score - av) / Math.max(1, k.s - av), reste < Math.max(300, k.s * .06) ? 'pres' : '');
+}
+function bilanCibles() {
+    if (defi) return 'Un défi ne compte pas au classement : tu peux le retenter autant que tu veux.';
+    while (cibles.length > doubles.length && e.score > cibles[doubles.length].s) doubles.push(cibles[doubles.length]);
+    const l = doubles.filter(k => !k.perso).map(k => k.nom).reverse(), k = cibles.slice(doubles.length).find(x => !x.perso), r = [];
+    if (l.length) r.push('Tu as doublé ' + (l.length > 4 ? l.slice(0, 3).join(', ') + ' et ' + (l.length - 3) + ' autres' : l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0]) + '.');
+    if (k) { const m = k.s - e.score + 1; r.push('Encore ' + nf(m) + (m > 1 ? ' points' : ' point') + ' pour doubler ' + k.nom + '.'); } return r.join(' ');
+}
+
+// ---- Défis : on rejoue le parcours d'un autre, avec son fantôme ----
+const PARCOURS = 1; // à augmenter ICI et dans games_catalog.php si le semis du moteur change : les anciens fantômes ne colleraient plus au décor
+function finFantome(g) { if (g.fini && !finDite) { finDite = true; flotte(fant.perso ? 'Ton meilleur essai s\'arrêtait ici : ' + nf(fant.score) : fant.player + ' s\'arrête ici : ' + nf(fant.score), 'fant'); } }
+function suitDefi() {
+    const g = Moteur.fantome(defi.tr, e.t), q = e.score - g.p, m = Math.round(g.d - e.d);
+    finFantome(g);
+    if (e.score > defi.score && !gagneDit) { gagneDit = true; flotte('Défi gagné ! Tu bats ' + defi.player, 'double'); Son.joue('cri', 0, 0, .9); }
+    montreCible(gagneDit ? 'Défi gagné, continue !' : g.fini ? 'Encore ' + nf(defi.score - e.score + 1) + ' pour battre ' + defi.player : (q === 0 ? 'À égalité avec ' + defi.player : q > 0 ? 'Tu mènes de ' + nf(q) : defi.player + ' mène de ' + nf(-q)) + (Math.abs(m) > 25 ? ' · ' + Math.abs(m) + ' m ' + (m > 0 ? 'devant' : 'derrière') : ''), 1, 'fant');
+}
+function fermeDefis() { $('defis').hidden = true; }
+async function ouvreDefis(cible) { // cible : { player, scope } quand on arrive du classement du hub
+    $('dtitre').textContent = 'Défier un fantôme'; const l = $('dliste'), t = $('dtexte'); l.textContent = ''; t.textContent = 'On cherche des traces dans le sable…'; $('defis').hidden = false; $('dferme').focus();
+    let j = null; try { j = await api({ action: 'defis', game: ID_JEU }); } catch (_) {}
+    if (!j || !j.ok) { t.textContent = j && j.error === 'no_session' ? 'Ta session a expiré : reconnecte-toi au portail.' : 'Impossible de charger les fantômes pour le moment.'; return; }
+    if (!j.defis.length) { t.textContent = 'Aucun fantôme pour l\'instant. Termine une course : le tien attendra les autres ici.'; return; }
+    t.textContent = 'Même parcours, même départ : bats son score avec son fantôme à côté de toi.'; let liste = j.defis;
+    if (cible) {
+        const x = liste.find(d => d.player === cible.player && d.scope === cible.scope) || liste.find(d => d.player === cible.player);
+        if (x) { liste = [x]; $('dtitre').textContent = 'Défier ' + x.player; } else t.textContent = 'Le fantôme de ' + cible.player + ' n\'est plus disponible. En voici d\'autres :';
+    }
+    for (const x of liste) {
+        const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('b'), a = document.createElement('button');
+        n.textContent = x.player + (x.player === moi ? ' (toi)' : ''); s.textContent = x.record ? 'Record de la guilde' : x.scope === 'weekly' ? 'Cette semaine' : 'Sa meilleure course'; b.textContent = nf(x.score); a.textContent = 'Défier'; a.setAttribute('aria-label', 'Défier ' + x.player);
+        a.onclick = () => lanceDefi(x, a); d.append(n, s); li.append(d, b, a); l.append(li);
+    }
+    if (cible) l.querySelector('button').focus();
+}
+async function lanceDefi(x, b) {
+    b.disabled = true; b.textContent = '…';
+    try {
+        const j = await api({ action: 'defi', game: ID_JEU, player: x.player, scope: x.scope }); if (!j.ok) throw new Error(j.error);
+        const tr = Moteur.lisTrace(j.trace); if (tr.n < 2) throw new Error('trace vide'); if ($('defis').hidden) return; semaine = null; defi = { player: j.player, score: j.score, graine: j.graine >>> 0, tr }; fermeDefis(); commence();
+    } catch (_) { $('dtexte').textContent = 'Ce fantôme n\'est plus disponible.'; b.textContent = 'Défier'; b.disabled = false; }
+}
+document.querySelectorAll('.bdefis').forEach(b => b.onclick = () => ouvreDefis()); $('dferme').onclick = fermeDefis; $('libre').onclick = () => { defi = semaine = null; commence(); };
+
+// ---- Le fantôme : un ver de lumière et son cavalier, qui repassent là où la course est passée ----
+const Fantome = (() => {
+    const N = 46, R2 = 14, pos = new Float32Array(N * (R2 + 1) * 3), nor = new Float32Array(N * (R2 + 1) * 3), al = [], ix = [], g = new T.BufferGeometry(), u = { uOp: { value: 0 }, uT: U.uTemps };
+    for (let i = 0; i < N; i++) for (let j = 0; j <= R2; j++) al.push(i / (N - 1)); for (let i = 0; i < N - 1; i++) for (let j = 0; j < R2; j++) { const a = i * (R2 + 1) + j, b = a + R2 + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(nor, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('aL', new T.Float32BufferAttribute(al, 1)); g.setIndex(ix);
+    const pres = 'smoothstep(12.,34.,length(vM-cameraPosition))'; // s'efface devant la caméra : il ne doit jamais cacher la piste
+    const ver = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, 
+        vertexShader: 'attribute float aL; varying vec3 vM,vN; varying float vL; void main(){ vM=position; vN=normal; vL=aL; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+        fragmentShader: 'uniform float uOp,uT; varying vec3 vM,vN; varying float vL; void main(){ float f=1.-abs(dot(normalize(vN),normalize(cameraPosition-vM))); float o=.5+.5*sin(vL*90.-uT*7.); float a=(.34+.62*pow(f,1.6))*(1.-vL*vL*vL)*(.82+.18*o)*' + pres + '*uOp; gl_FragColor=vec4(mix(vec3(.02,.20,.42),vec3(.55,1.55,2.1),pow(f,1.8)*.85+.15*o),a); }' }));
+    const cav = new T.Mesh(new T.PlaneGeometry(HAUT_CAV, HAUT_CAV), new T.ShaderMaterial({ uniforms: Object.assign({ tC: { value: texCorps } }, u), transparent: true, depthWrite: false, side: T.DoubleSide,
+        vertexShader: 'varying vec2 v; varying vec3 vM; void main(){ v=uv; vec4 m=modelMatrix*vec4(position,1.); vM=m.xyz; gl_Position=projectionMatrix*viewMatrix*m; }',
+        fragmentShader: 'uniform sampler2D tC; uniform float uOp; varying vec2 v; varying vec3 vM; void main(){ vec4 c=texture2D(tC,v); float a=smoothstep(.2,.7,c.a)*.92*' + pres + '*uOp; gl_FragColor=vec4(vec3(.05,.34,.62)+vec3(.9,2.2,2.8)*dot(c.rgb,vec3(.33)),a); }' }));
+    ver.frustumCulled = cav.frustumCulled = false; ver.visible = cav.visible = false; scene.add(ver, cav);
+    const P = Array.from({ length: N }, () => new T.Vector3()), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), ecranP = new T.Vector3(); let op = 0;
+    function place(dt) {
+        const n = $('nomf'); if (!fant || !ver.visible || (etat !== 'jeu' && etat !== 'pause' && etat !== 'fin')) { n.style.opacity = 0; return; }
+        const r = fant.tr, f = Moteur.fantome(r, e.t + (etat === 'jeu' ? acc : 0)); let i = f.i;
+        for (let k = 0; k < N; k++) {
+            const d = f.d - k * 1.45; while (i > 0 && r.d[i] > d) i--;
+            const q = r.d[i + 1] > r.d[i] ? borne((d - r.d[i]) / (r.d[i + 1] - r.d[i]), 0, 1) : 0, x = k ? mel(r.x[i], r.x[i + 1], q) : f.x, h = k ? mel(r.a[i], r.a[i + 1], q) : f.a; P[k].set(d < 0 ? r.x[0] : x, Moteur.sol(x, d) + (d < 0 ? 1.5 : h), -d);
+        }
+        let m = 0;
+        for (let k = 0; k < N; k++) {
+            a.copy(P[Math.max(0, k - 1)]).sub(P[Math.min(N - 1, k + 1)]).normalize(); b.crossVectors(a, vHaut).normalize(); c.crossVectors(b, a); const l = k / (N - 1), ray = Moteur.RV * (k === 0 ? .82 : k === 1 ? 1.05 : l < .5 ? 1 + .05 * (k & 1) : mel(1, .12, Math.pow((l - .5) / .5, 1.4)));
+            for (let j = 0; j <= R2; j++) { const w = j / R2 * Math.PI * 2, s = Math.sin(w), o = Math.cos(w); for (const [t, z] of [[0, 'x'], [1, 'y'], [2, 'z']]) { nor[m + t] = c[z] * o + b[z] * s; pos[m + t] = P[k][z] + nor[m + t] * ray; } m += 3; }
+        }
+        g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+        cav.position.copy(P[4]); cav.position.y += Moteur.RV + HAUT_CAV * .44; cav.quaternion.copy(cam.quaternion);
+        // Côte à côte il se voit bien ; superposé à ton ver, il devient discret
+        const cote = lisse(2, 9, Math.hypot(f.x - e.x, (f.d - e.d) * .35)), but = etat === 'fin' ? 0 : f.fini ? 0 : .3 + .7 * cote; op += (but - op) * (1 - Math.exp(-dt * (f.fini ? 1.2 : 5))); u.uOp.value = op;
+        ecranP.copy(cav.position); ecranP.y += 3.6; const av = -ecranP.clone().applyMatrix4(cam.matrixWorldInverse).z; ecranP.project(cam);
+        const vu = etat === 'jeu' && !f.fini && av > 14 && Math.abs(ecranP.x) < .95 && Math.abs(ecranP.y) < .9; n.style.opacity = vu ? .35 + .65 * cote : 0; if (vu) n.style.transform = `translate(${((ecranP.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-ecranP.y * .5 + .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+    }
+    return { place, montre(v) { ver.visible = cav.visible = v; op = 0; u.uOp.value = 0; $('nomf').textContent = v ? fant.player : ''; $('nomf').style.opacity = 0; } };
+})();
 
 // ---- Événements du moteur → image et son ----
 let ambVue = 0;
@@ -5320,6 +5488,7 @@ const DEMO_SANS = ['faisceau', 'echine', 'arche', 'roche', 'tornade', 'bombardie
 function pasJeu(muet) {
     if (window.__BANC_AUTO) Moteur.pilote(e, cmd); else if (e.demo) { Moteur.pilote(e, cmd); e.vies = 3; e.jauge = Math.min(e.jauge, .6); } else lisCommandes();
     if (e.demo) e.ents = e.ents.filter(n => !DEMO_SANS.includes(n.type)); // l'accueil reste dégagé devant la caméra
+    if (trace && etat === 'jeu') Moteur.note(trace, e);
     Moteur.tick(e, cmd); pousseChemin(e); ecritSillage();
     if (!muet) for (const v of e.evts) evenement(v); e.evts.length = 0;
 }
@@ -5376,7 +5545,7 @@ function image(dt) {
         if (etat === 'fin') { ralenti += (.5 - ralenti) * dt; const ys = Moteur.sol(e.x, e.d) + 1.6; if (depuis < 2.2) e.y += (ys - e.y) * Math.min(1, dt * 1.6); else if (e.y > ys - 9) e.y -= dt * 1.5; e.altitude = e.y - ys + 1.6; for (const [, o] of objets) if (o.userData.type !== 'moissonneuse') o.visible = Math.abs(o.position.z - h0()) > 45; e.d += e.v * dt * ralenti * Math.max(0, 1 - depuis * .4); pousseChemin(e); }
         placeVer(etat === 'fin' ? 1 : acc / Moteur.DT, temps, ouverture());  laboure(dt * ralenti); animeParticules(dt * ralenti); animeDebris(dt * ralenti);
     }
-    sync(e, temps); placeMesas(e.d); camera(dt); if (actif) animeCavalier(e, dt * ralenti, etat === 'menu'); meteo(dt);
+    sync(e, temps); placeMesas(e.d); camera(dt); Fantome.place(dt); if (actif) animeCavalier(e, dt * ralenti, etat === 'menu'); meteo(dt);
     const h = axeP[0], hz = -h.z; U.uTete.value.set(h.x, h.y, hz, e.etat === 'plonge' || (e.altitude < -1) ? 2.4 * lisse(0, 4, -(e.altitude || 0)) : .4); sable.position.set(Math.round(h.x / 1.3) * 1.3, 0, Math.round(h.z / 1.4) * 1.4 );
     transeV += ((e.transe > 0 ? 1 : 0) - transeV) * .08; choc *= Math.exp(-dt * 3.2); pFin.uniforms.choc.value = choc; pFin.uniforms.transe.value = transeV;  matVer.emissiveIntensity = matTete.emissiveIntensity = .05 + U.uEtoiles.value * .35 + transeV * 2.4; matVer.emissive.copy(COUL_REPOS).lerp(COUL_TRANSE, transeV); matTete.emissive.copy(matVer.emissive);
     lueurGorge.intensity = (9 + 40 * transeV) * gueule * (.4 + U.uEtoiles.value); lampe.intensity *= Math.exp(-dt * 6.5); ondeT += dt; for (const c of U.uCrat.value) c.z *= Math.exp(-dt * .12); const cl = e.invul > 0 && etat === 'jeu' && Math.sin(temps * 32) > .2; cavalier.visible = cape.visible = !cl;
@@ -5390,7 +5559,7 @@ let nOmb = 0; function majOmbre() { const b = qualite === 0; soleil.shadow.autoU
 let mesT = 0, mesN = 0, lent = 0;
 function boucle(t) {
     requestAnimationFrame(boucle); const brut = avant ? (t - avant) / 1000 : 0; avant = t; const dt = Math.min(.05, brut);
-    if (etat === 'jeu' || etat === 'menu') { if (gel > 0) gel -= dt; else { acc += dt * (etat === 'jeu' ? 1 : 1); let n = 0; while (acc >= Moteur.DT && n++ < 5) { acc -= Moteur.DT; pasJeu(); if (e.mort) { acc = 0; termine(); break; } } if (acc > Moteur.DT) acc = 0; } if (etat === 'jeu') majHud(); }
+    if (etat === 'jeu' || etat === 'menu') { if (gel > 0) gel -= dt; else { acc += dt * (etat === 'jeu' ? 1 : 1); let n = 0; while (acc >= Moteur.DT && n++ < 5) { acc -= Moteur.DT; pasJeu(); if (e.mort) { acc = 0; termine(); break; } } if (acc > Moteur.DT) acc = 0; } if (etat === 'jeu') { majHud(); suitCibles(); } }
     image(dt); majOmbre(); dessine();
     // Si l'appareil peine, on baisse la définition plutôt que la fluidité
     if (brut > 0 && brut < .3 && etat !== 'pause') { mesT += brut; if (++mesN === 80) { const m = mesT / mesN; mesT = mesN = 0; if (m > .0235) { if (++lent >= 2) { lent = 0; if (qualite > 0) { qualite--; taille(); } else if (!dprF && (devicePixelRatio || 1) >= .75) { dprF = .7; taille(); } } } else lent = 0; } }
@@ -5425,7 +5594,10 @@ async function prechauffe() {
 }
 addEventListener('resize', taille); taille(); accueil(); camPos.set(e.x + 20, e.y + 8, -e.d - 25); camera.z0 = -e.d;
 image(0); ecran('attente'); { const sons = Son.prepare(true); await prechauffe(); if (window.WR3D_CH) WR3D_CH(.95, 'son'); await Promise.race([sons, dodo(8000)]); } avant = 0; ecran('menu');
-if (window.__BANC) window.__WR3D = { cape: () => { let h = 0, m = -9, eY = cP[1]; for (let k = CX * 3; k < cN * 3; k += 3) { h += cP[k + 1] - eY; m = Math.max(m, cP[k + 1] - eY); } return [h / (cN - CX), m]; }, Son, T, scene, museau, tete, get e() { return e; }, set e(v) { e = v; }, commence, pasJeu, image, dessine, Moteur, ecran, taille, cam, rendu, cmd, get etat() { return etat; }, termine, evenement, qual(q) { qualite = q; taille(); }, sondeCam: () => [camPos.toArray(), axeP[0].toArray()] };
+// Lien « Défier » du hub : on montre le défi, et c'est le clic du joueur qui lance (sans clic, le navigateur refuse le son et la capture de la souris)
+{ const q = new URLSearchParams(location.search), p = q.get('defi'); if (p) { history.replaceState(null, '', location.pathname); ouvreDefis({ player: p, scope: q.get('periode') }); }
+  else if (q.has('semaine')) { history.replaceState(null, '', location.pathname); $('dtitre').textContent = 'Course de la semaine'; $('dtexte').textContent = 'Le même parcours pour toute la guilde, autant d\'essais que tu veux : seul ton meilleur score compte.'; const li = document.createElement('li'), b = document.createElement('button'); li.style.justifyContent = 'center'; b.className = 'grand'; b.textContent = 'Partir'; b.onclick = () => { fermeDefis(); lanceSemaine($('bsemaine')); }; li.append(b); $('dliste').replaceChildren(li); $('defis').hidden = false; b.focus(); } }
+if (window.__BANC) window.__WR3D = { get semaine() { return semaine; }, get fant() { return fant; }, get infoSem() { return infoSem; }, Fantome, suitCibles, majHud, tabl, ouvreDefis, get defi() { return defi; }, set defi(v) { defi = fant = v; }, cape: () => { let h = 0, m = -9, eY = cP[1]; for (let k = CX * 3; k < cN * 3; k += 3) { h += cP[k + 1] - eY; m = Math.max(m, cP[k + 1] - eY); } return [h / (cN - CX), m]; }, Son, T, scene, museau, tete, get e() { return e; }, set e(v) { e = v; }, commence, pasJeu, image, dessine, Moteur, ecran, taille, cam, rendu, cmd, get etat() { return etat; }, termine, evenement, qual(q) { qualite = q; taille(); }, sondeCam: () => [camPos.toArray(), axeP[0].toArray()] };
 else requestAnimationFrame(boucle);
 
 }
